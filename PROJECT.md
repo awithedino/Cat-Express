@@ -1,0 +1,237 @@
+# PROJECT.md: Cat Express
+
+The project reference: **what** the game is, how the project is set up, what state it is in, and what is open. How agents must work lives in [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md).
+
+| | |
+|---|---|
+| Last verified | 2026-11-20, against `ProjectSettings/`, `Packages/manifest.json` + `packages-lock.json`, the file tree, `git`, and the live Editor through Unity MCP (Console, project info) |
+| Labels used | **verified** = checked in a file, a command or the live Editor on that date · **unverified** = not checked, or from memory/hearsay · **proposed** = a suggestion, not yet agreed with Ari |
+| Owner | Ari (solo developer). Owns code, art, content and design. |
+
+Keep this file true. If a change makes a statement here false, update it in the same commit (`AGENTS.md` §1).
+
+---
+
+## 1. The game
+
+**Cat Express** is a hybrid-casual phone puzzle game (portrait, one hand, tap only). Toy trains full of sleeping cats are parked in a crowded yard. The player taps a train; it leaves only if nothing is in front of its engine. Leaving trains ride a ring track around the yard, through a tunnel and onto a **loop** with three **stations**. Each carriage carries one cat, and the cat hops off at the station that asks for its colour. Empty trains go home to the cat house. The loop holds a limited number of carriages, so sending trains in the wrong order fills it. There are no timers and no move limit. The only loss is a position where nothing can change and no train can leave.
+
+The working title is **pending a store and trademark search** (GDD §22.4). The Unity `productName` is already "Cat Express".
+
+### 1.1 Design source of truth
+
+| | |
+|---|---|
+| Game design document | `C:\Users\Ari_2\Downloads\Cat-Express-GDD.md`, version 1.0, 2026-11-19, about 1,000 lines. **It is not in this repository** (decision D1). |
+| Behaviour reference | The HTML prototype "Cat Express – Mode B": <https://claude.ai/artifact/TzfTUfegieNBqGcC3pZPRD>. GDD §6 says it matches the prototype; where the two differ, ask Ari. |
+| Rule | This file does **not** copy GDD numbers (timings, prices, capacities). It points to GDD sections. If the GDD changes, only the pointers need checking. |
+
+Where to look in the GDD:
+
+| Need | Section |
+|---|---|
+| Exact rules the Unity build must reproduce | §6 (tap order §6.1, travel §6.2, drops §6.3, stations §6.4, going home §6.5, stuck check §6.6, win §6.7) |
+| Objects and states | §5 (yard, trains and the state diagram, stations, timetable, loop, ring and portals, cat house) |
+| Win, fail, revive | §7 |
+| Boosters, blockers, special trains | §8, §9 |
+| Level data, generator, difficulty | §14 |
+| Architecture, movement model, timings, determinism | §19 (timings table §19.4, testing §19.5) |
+| Screen layout and UI | §11 |
+| Feedback and audio (the sound and effect for each moment) | §12 |
+| Economy, ads, IAP, analytics | §17, §18 |
+| Open questions and decisions log | §22 |
+| Prototype levels 1–8, asset and sound file lists | §23 |
+
+---
+
+## 2. Status and roadmap
+
+GDD §21 defines six phases. Today the project is a **blank Unity template with add-ons installed**. Before phase 2 can start, the "project setup" items in §5 and §10 need Ari's decisions.
+
+| Phase (GDD §21) | State |
+|---|---|
+| 1. Pre-production (lock GDD, names, art list) | In progress. Open items in GDD §22.3–22.4. |
+| 2. Unity core: rules, movement, stuck check, boosters, placeholder UI, the 8 prototype levels | **Not started.** No game scripts exist. Waiting on the setup gaps in §5 (the compile error KI-1 was fixed on 2026-11-20). |
+| 3–6 | Not started |
+
+What exists in the project today (**verified**): `Assets/Scenes/SampleScene.unity` (default scene: perspective camera and a directional light), `Assets/Feel`, `Assets/Plugins/Demigiant`, `Assets/JMO Assets/Toony Colors Pro`, `Assets/Resources/DOTweenSettings.asset`. No game scripts, no asmdefs, no tests, no prefabs, no art or audio from the GDD.
+
+---
+
+## 3. Technical baseline
+
+| Fact | Value |
+|---|---|
+| Unity | **2022.3.62f3** (revision 96770f904ca7). **Verified** in `ProjectSettings/ProjectVersion.txt` and in the live Editor. |
+| C# | C# 9 (Unity 2022.3). `apiCompatibilityLevel: 6` (.NET Standard 2.1; **unverified**, from memory of the enum). The Unity MCP `execute_code` tool can compile newer syntax (Roslyn, C# 12). **Do not copy that syntax into project scripts.** |
+| Render pipeline | Built-in, 3D template. `m_CustomRenderPipeline` is unset. The GDD wants URP 2D (see §5). |
+| Editor default behaviour mode | 3D (`m_DefaultBehaviorMode: 0`). Asset serialization: Force Text. Version control: Visible Meta Files. Enter Play Mode Options: off, so a domain reload runs on every Play. |
+| Input | Legacy Input Manager (`activeInputHandler: 0`). The Input System package is **not** installed. |
+| Colour space | Linear (`m_ActiveColorSpace: 1`) |
+| Active build target | StandaloneWindows64 (Unity MCP project info). The Android build module is installed for 2022.3.62f3; the iOS module is not (**verified**, `PlaybackEngines`). |
+| Player settings | Product name "Cat Express"; company "DefaultCompany"; no bundle id; orientation Auto Rotation (the GDD wants portrait). |
+| Scenes | `Assets/Scenes/SampleScene.unity` only. **Not** in Build Settings (`EditorBuildSettings` has an empty scene list). No boot scene yet. |
+| Content loading | `Resources/` only (`DOTweenSettings.asset`). Addressables not installed. |
+| Assemblies | No game asmdefs. Third-party asmdefs: `DOTween.Modules`, `MoreMountains.*` and `Lofelt.NiceVibrations*` (Feel), `ToonyColorsPro.*` and `KinoBloom.*` (TCP2). |
+| Tests | `com.unity.test-framework` 1.1.33 is installed. No test assemblies yet. |
+| Editor automation | **Unity MCP** (CoplayDev "MCP for Unity", HTTP). Instance `Cat Express@659d2ee39f9aeeb5`, connected and idle on 2026-11-20. Unity CLI `1.0.0-beta.13` is on the PATH. The `com.unity.pipeline` package is not installed, so `unity command` cannot drive the running Editor. |
+| Installed Editors | `2022.3.62f3` and `6000.3.14f1`. **Never open this project with 6000.3**: it would upgrade the project. |
+| Version control | Git, `git-lfs` 3.7.0 installed. `.gitattributes` routes images, audio, models and similar binaries to LFS. The UnityYAMLMerge driver is **not configured** (KI-3). The base is committed on branch `master` (KI-4). |
+
+---
+
+## 4. Packages and add-ons
+
+### 4.1 Unity packages (`Packages/manifest.json` + `packages-lock.json`, **verified**)
+
+Direct dependencies:
+
+| Package | Version | Note |
+|---|---|---|
+| `com.coplaydev.unity-mcp` | git `#main`, locked at hash `81542a7e86292b5c4c21b1782c5af23b567f45ce` | Editor bridge for AI agents. A **floating branch**: re-resolving can pull newer code (KI-6). |
+| `com.unity.feature.development` | 1.0.1 | Feature set; pulls in the packages below it |
+| `com.unity.textmeshpro` | 3.0.7 | GDD's UI text (Fredoka, §3.5) |
+| `com.unity.ugui` | 1.0.0 | UI |
+| `com.unity.timeline` | 1.7.7 | Probably unused (removal candidate) |
+| `com.unity.visualscripting` | 1.9.4 | Probably unused (removal candidate) |
+| `com.unity.collab-proxy` | 2.12.4 | Unity Version Control. The project uses Git (removal candidate). |
+| 31 built-in modules | 1.0.0 | Includes many a 2D phone game doesn't need (cloth, terrain, vehicles, wind, vr, xr, umbra, and others). Removal candidates, low value. |
+
+Pulled in by `com.unity.feature.development` (not in the manifest): `com.unity.ide.rider` 3.0.36, `com.unity.ide.visualstudio` 2.0.22, `com.unity.ide.vscode` 1.2.5, `com.unity.test-framework` 1.1.33, `com.unity.testtools.codecoverage` 1.2.6, `com.unity.performance.profile-analyzer` 1.2.3, `com.unity.editorcoroutines` 1.0.0, `com.unity.nuget.newtonsoft-json` 3.2.1 (usable for level JSON), `com.unity.ext.nunit` 1.0.6, `com.unity.settings-manager` 2.1.0. The lock also has `com.unity.modules.subsystems`.
+
+### 4.2 Third-party add-ons in `Assets/`
+
+| Add-on | Location | Version | What it gives us | Fit for Cat Express |
+|---|---|---|---|---|
+| **Feel** (More Mountains) | `Assets/Feel` | **v3.12** (`Feel/readme.txt`) | MMFeedbacks (feedback players), MMTools, bundled **Nice Vibrations** haptics, demo scenes for Built-in, HDRP and URP | Good fit for juice (GDD §12) and haptics (§10). Its `FeelDemos*` demo folders are not needed by the game. |
+| **DOTween** (Demigiant) | `Assets/Plugins/Demigiant/DOTween`, settings in `Assets/Resources/DOTweenSettings.asset` | **Unverified** (readme mentions 1.2.815+ and 2026; free vs Pro not checked) | Tweening | Presentation only (§6). Its `DOTween.Modules` assembly compiles since KI-1 was fixed (2026-11-20). |
+| **Toony Colors Pro 2** (JMO Assets) | `Assets/JMO Assets/Toony Colors Pro` | **Unverified** (its docs mention both 2.2 and 2.4.0) | 3D toon shaders, with demos and a Kino Bloom sample | 3D shader pack; the game is 2D sprites. Removal candidate. Produces 2 baseline warnings. |
+
+None of the three has been used by any game code yet.
+
+### 4.3 In the GDD but not installed
+
+URP and a 2D Renderer asset (§19.1), Unity Splines (§19.1), LevelPlay ads, Unity IAP, an analytics package (§19.2, §17), the Input System (not required by the GDD), Addressables (not required). Ads, IAP and analytics are phase 5; the rest are in §5.
+
+---
+
+## 5. GDD vs the project today
+
+Every row that changes a package or a Project Setting **needs Ari's explicit approval** (`AGENTS.md` §1). Nothing in this table has been changed.
+
+| Topic | GDD says | Project is | Change needed |
+|---|---|---|---|
+| Render pipeline | URP 2D renderer (§19.1) | Built-in; no URP package | Add the URP package and a 2D Renderer asset, then assign it in Graphics and Quality settings |
+| Splines | Unity Splines for loop, ring and routes (§19.1) | Not installed | Add `com.unity.splines`, or decide to use the GDD §19.3 distance-along-path model with hand-built paths |
+| 2D vs 3D | 2D orthographic, top-down | `SampleScene` camera is perspective (`orthographic: 0`), has a directional light; default behaviour mode is 3D | Switch the Editor to 2D mode and fix the scene camera. In 3D mode imported PNGs default to **Texture**, not Sprite. |
+| Orientation | Portrait (§1) | Auto Rotation | Player setting |
+| Platforms | iOS and Android phones | Standalone target; Android module present, iOS absent | Install modules in Unity Hub; switch the platform. iOS builds need a Mac or cloud build. |
+| Haptics | Haptics on departure, toot, station done (§10) | `MOREMOUNTAINS_NICEVIBRATIONS_INSTALLED` is defined for **Standalone only**; Android and iPhone define lists lack it | Check on the first platform switch that Feel adds it. If not, haptic code won't compile on mobile. (**Unverified**) |
+| UI font | Fredoka, check Vietnamese diacritics (§3.5) | TextMeshPro present; no font asset | Create a TMP font asset; check glyph coverage |
+| Input | Tap only | Legacy Input Manager | None required. Recorded so nobody assumes the Input System exists. |
+| Art and sound | `sprites/` and `sfx/` delivered (§23.3, §23.4) | Not imported | Import under `Assets/` (LFS rules apply). Sprite settings and pixels-per-unit need agreeing. |
+| Level data | 8 prototype levels (§14.4, §23.2) | None | **The GDD gives full cell data for level 3 only** (§14.1). The other seven levels need the prototype source or the generator output. See R6. |
+| Tools | `gen_train.py`, `retune_b.py`, `make_sfx.py` (§19.8) | Not in the repository | Decide where they live and whether to port or call them (D9) |
+| Player identity | n/a | Company "DefaultCompany", no bundle id | Set before the first mobile build |
+| Unused add-ons and packages | n/a | TCP2, Visual Scripting, Timeline, collab-proxy, Feel demo folders, many modules | Optional cleanup; needs approval |
+
+---
+
+## 6. Architecture rules (proposed, from GDD §19 and the add-ons we have)
+
+These follow from the GDD's own testing goals (§19.5: the same input gives the same result, and CI replays every level's stored solution). **Proposed**: confirm them before the first game script is written (D5, D10).
+
+1. **Rules are plain C#**, with no `MonoBehaviour` and no `UnityEngine` types. The same code runs the game, the hint, the stuck check and the solver. Enforce it with a separate asmdef that sets `noEngineReferences`, so the solver and CI can run it headless.
+2. **Fixed-timestep simulation** with its own clock. Prefer integer tick counts over float seconds, so replays stay stable.
+3. **Gameplay timings live in the simulation, on simulation time**: cat flight, the station "done" pause, the stuck grace, crane lift, tunnel and loop-gap rules (values in GDD §19.4 and §5.5). They must **never** be tween or feedback durations, or the CI solution replay (§19.5) cannot be deterministic.
+4. **DOTween and Feel are presentation only.** They react to simulation events. The simulation never waits for a tween callback and never reads a tween's state.
+5. **One tweening convention** (DOTween or Feel's own MMTween/MMF_Player) for cosmetic motion. Which one is open (D5). Don't mix them in one feature.
+6. **Views read state, don't own it.** `TrainView`, `StationView` and the like draw `YardState`, `Loop` and `Stations` (GDD §19.2 layers).
+7. **Unity 2022.3 limits:** C# 9 only; `Awaitable` is not available (it arrived in Unity 2023.1). `destroyCancellationToken` and coroutines are available.
+8. **Tuning values** (§14.3 levers, §8 prices, §17 economy) are all marked TBD in the GDD. When they are implemented they live in config assets, never as literals in rule code. The location is not created yet.
+
+Planned layout (**proposed, not created**; names depend on the final game name, D10):
+
+```
+Assets/CatExpress/
+  Scripts/Core/      pure C# rules + solver (asmdef, noEngineReferences)
+  Scripts/Game/      MonoBehaviours and views (asmdef)
+  Scripts/Editor/    level tooling, validators
+  Tests/EditMode/    rule tests; solution replay
+  Tests/PlayMode/
+  Prefabs/  Scenes/  Data/  Art/  Audio/
+```
+
+---
+
+## 7. Console baseline (live Editor, 2026-11-20)
+
+"No new Console errors or warnings" means: nothing beyond this list.
+
+**Errors:** none. After KI-1 was fixed (2026-11-20, 00:47) a forced recompile and an enter/exit of Play mode left the Console empty (**verified**, live Editor).
+
+**Warnings:** none showing now. Before the fix the Console held these two third-party warnings (**verified**), and they may reappear after a full rebuild or a reimport of TCP2. They count as baseline, not as new:
+- `Assets/JMO Assets/Toony Colors Pro/Demo TCP2/Common Demo Assets/Scripts/TCP2_Demo_Interactive_Environment.cs(25,5)`: `CS0618`, `RenderSettings.customReflection` is obsolete.
+- `Assets/JMO Assets/Toony Colors Pro/Demo TCP2/TCP2 Demo Assets/Misc/TCP2_Demo_PBS.cs(257,5)`: same `CS0618`.
+
+---
+
+## 8. Known issues
+
+| ID | Issue | State |
+|---|---|---|
+| **KI-1** | **`DOTween.Modules` did not compile.** `ProjectSettings.asset` defined `DOTWEEN_EPO` for every platform, but the EPO Outline asset is not installed, so `DOTweenModuleEPOOutline.cs` (guarded by `#if DOTWEEN_EPO \|\| EPO_DOTWEEN`) failed with `CS0246`, and `Library/ScriptAssemblies` had no `DOTween.Modules.dll`. **Fixed on 2026-11-20 with Ari's approval (D3, option a):** `DOTWEEN_EPO` was removed from the scripting defines of every platform that had it, through the live Editor (`PlayerSettings.SetScriptingDefineSymbols`), then saved. The other defines are unchanged (`DOTWEEN` everywhere; `MOREMOUNTAINS_NICEVIBRATIONS_INSTALLED` on Standalone). **Verified:** the defines are saved in `ProjectSettings.asset`; `DOTween.Modules.dll` now builds; the Console is empty after a forced recompile; Play mode enters and exits. If EPO Outline is ever installed, `DOTWEEN_EPO` must be added back. | **Fixed** (2026-11-20) |
+| KI-2 | Two `CS0618` warnings in third-party TCP2 demo scripts | Baseline, ignore |
+| KI-3 | `.gitattributes` routes Unity YAML to `merge=unityyamlmerge`, but `git config merge.unityyamlmerge.driver` is empty. Scene and prefab merges would fall back to a text merge. The tool exists at `C:/Program Files/Unity/Hub/Editor/2022.3.62f3/Editor/Data/Tools/UnityYAMLMerge.exe`. | Open, needs Ari (D2) |
+| KI-4 | The repository had **no commits**. At Ari's request the base (docs, `.gitattributes`, `.gitignore`, `Assets/`, `Packages/`, `ProjectSettings/`) was committed to `master` on 2026-11-20, so `master` is the main branch for now. The tooling still reports the main branch as `main`, and there is no remote yet. | Mostly resolved; naming open (D2) |
+| KI-5 | `SampleScene` is not in Build Settings | Open, minor |
+| KI-6 | `com.coplaydev.unity-mcp` tracks a git branch (`#main`), so it can change when packages re-resolve. The lock pins `81542a7`. | Open, minor |
+| KI-7 | Mobile haptics define (see §5) | Unverified |
+
+---
+
+## 9. Risks and open design questions (from a careful read of the GDD)
+
+These are **questions for Ari and the prototype**, not decisions. Some come from the advisor review of the GDD; each is **unverified** against the prototype.
+
+| ID | Question | Why it matters |
+|---|---|---|
+| R1 | **Possible tunnel soft-lock.** Trains on the loop all move at the same speed, so the gaps between them never merge. A train waiting in the tunnel counts as "on its way" (§6.6 condition 2), so the stuck check never fires. If every loop train is unmatched and no single gap fits the waiting train, the game could wait forever with no fail panel. Does the 92% loop-size rule (§5.5) guarantee one contiguous gap? | A hang with no fail panel is the worst failure for a no-timer game. If it can happen, the rule needs a fix and a CI test for the case. |
+| R2 | **Solver vs real time.** The solver uses an instant model (§14.2). In real time a train can pass a station during its done pause and have to lap again. | Why the solution-replay CI test (§19.5) must be mandatory and must run the real simulation. |
+| R3 | **Hint can dead-end.** §8 describes a heuristic hint ("a train that can leave and fits, preferring a wanted colour"), not backed by the solver. | A hint that steers the player into a loss is a bad experience. Consider using the stored solution. |
+| R4 | **Loop size vs capacity boosters.** §5.5 draws the loop for "cap + 2" carriages; the +2 loop booster (§8) and the Extra track revive (+3, §7.2) can raise capacity further. | Trains could overlap on screen in the worst case. Confirm what the prototype does. |
+| R5 | **GDD inconsistency.** The §4.2 flowchart checks the path first and loop space second; §6.1 checks loop space first (and says a refused tap is not a toot). | Treat §6.1 as canonical (it says it matches the prototype); confirm. |
+| R6 | **Level data is not in the GDD** except level 3 (§14.1 vs §23.2, which gives only lengths and colours). | Phase 2's exit criterion (all 8 levels replay to a win) needs the real cell layouts and solutions. |
+| R7 | **Python tools are outside the repo** (`gen_train.py`, `retune_b.py`, `make_sfx.py`). | Where they live, and port vs call, is undecided (§19.8). |
+| R8 | **Fredoka and Vietnamese diacritics** (§3.5) | Check TMP font-asset glyph coverage before committing to the font. |
+| R9 | **Game name and mascot name are pending a trademark search** (§22.4). | Renaming namespaces, asmdefs and folders later is costly. See D10. |
+
+---
+
+## 10. Open decisions for Ari
+
+Nothing below has been done. Items marked ⚙ change a package or Project Setting, and need explicit approval.
+
+| ID | Decision |
+|---|---|
+| D1 | Copy the GDD into the repo (suggested: a root `Docs/` folder, **not** under `Assets/`), or keep it outside? |
+| D2 | Git: the first commit is done (on `master`, 2026-11-20). Still open: keep `master` as the main branch name or rename to `main`? Add a remote? Configure the UnityYAMLMerge driver (a local `git config` change)? |
+| D3 ⚙ | **Done 2026-11-20:** KI-1 fixed by removing `DOTWEEN_EPO` (option a), as Ari approved. |
+| D4 ⚙ | "Project setup pass" from §5: URP 2D, Splines, 2D mode and a 2D camera, portrait, platform modules and switch, player identity. Approve as one batch or item by item? |
+| D5 | One tweening convention: DOTween or Feel's MMTween/MMF_Player? Confirm the proposed architecture rules in §6. |
+| D6 ⚙ | Remove unused packages and add-ons (TCP2, Visual Scripting, Timeline, collab-proxy, Feel demos, extra modules)? |
+| D7 | Create `.claude/rules/*.md` and `README.md`? Both are referenced by `CLAUDE.md` and `AGENTS.md` but do not exist. |
+| D8 | Language and formatting preferences for summaries (the template line is still open in `CLAUDE.md` §0). |
+| D9 | Level data: JSON (solver and CI friendly) or ScriptableObjects (authoring friendly)? Where are the prototype source and Python tools, and port or call? |
+| D10 | Namespace and asmdef names: use `CatExpress` now, or a neutral name until the trademark search is done? |
+| D11 | Sub-model delegation rules: recorded in `CLAUDE.md` and `AGENTS.md`. Adjust if they are not what you meant. |
+
+---
+
+## 11. Change log
+
+| Date | Change |
+|---|---|
+| 2026-11-20 | Created. Filled from the GDD v1.0, the project files and the live Editor. Packages, add-ons, gaps, baseline and decisions recorded. |
+| 2026-11-20 | KI-1 fixed with Ari's approval: `DOTWEEN_EPO` removed from the scripting defines of all platforms (Project Settings change). Console baseline updated; D3 closed. |
+| 2026-11-20 | First commit: the project base, on `master`, at Ari's request. KI-4 and D2 updated. Commit message format recorded in `CLAUDE.md`. |
