@@ -54,7 +54,7 @@ GDD §21 defines six phases. Today the project is a **blank Unity template with 
 | Phase (GDD §21) | State |
 |---|---|
 | 1. Pre-production (lock GDD, names, art list) | In progress. Open items in GDD §22.3–22.4. |
-| 2. Unity core: rules, movement, stuck check, boosters, placeholder UI, the 8 prototype levels | **Started.** M0 foundations and M0.1 level data format done on branch `chore/foundations` (not yet merged). **M1 started** on branch `feat/core-rules` (cut from `chore/foundations`): Step 0 done, the golden traces and `ReferenceLayout` numbers for the 8 levels are in `Assets/CatExpress/Data/Levels/Golden/` (uncommitted). No rules code yet. The setup gaps in §5 are needed before M3. |
+| 2. Unity core: rules, movement, stuck check, boosters, placeholder UI, the 8 prototype levels | **Started.** M0 foundations and M0.1 level data format done on branch `chore/foundations` (not yet merged). **M1 started** on branch `feat/core-rules` (cut from `chore/foundations`): Step 0 done, the golden traces and `ReferenceLayout` numbers for the 8 levels are in `Assets/CatExpress/Data/Levels/Golden/` (committed). **M1 core rules built** on that branch: simulation, layout, boosters, hint, replay and probe bots; all 16 golden replays and the S1 soft-lock regression pass, deviations agreed by Ari (details in the plan's M1 status); the code is not yet committed or merged. The setup gaps in §5 are needed before M3. |
 | 3–6 | Not started |
 
 The plan for phases 2–6 is in `Docs/IMPLEMENTATION_PLAN.md` (approved v0.3; M0 and M0.1 done on its branch). Its first steps need no Project Settings change (foundations, then the core rules in plain C#).
@@ -161,11 +161,11 @@ Layout (names depend on the final game name, D10; `CatExpress` is used provision
 
 ```
 Assets/CatExpress/
-  Scripts/Core/      exists: pure C# rules + solver (asmdef, noEngineReferences); LevelData/ holds the level model and validator (M0.1)
+  Scripts/Core/      exists: pure C# rules + solver (asmdef, noEngineReferences); LevelData/ holds the level model and validator (M0.1); Layout/ (reference layout, loop sizing, routes), Sim/ (simulation, state, events) and Bots/ (replay bot, soft-lock probe) built in M1
   Scripts/Levels/    exists (M0.1): level JSON reader, formatter, hash, checks, migration (asmdef, noEngineReferences, Newtonsoft)
   Scripts/Game/      exists (M0): MonoBehaviours and views (asmdef)
   Scripts/Editor/    exists (M0.1): level menu commands (Editor-only asmdef); the Level Lab window comes in M6
-  Tests/EditMode/    exists: smoke, level and schema tests; rule tests and solution replay from M1
+  Tests/EditMode/    exists: smoke, level, schema, reference layout, rule, soft-lock probe and golden replay tests (110 pass, 2026-11-20)
   Tests/PlayMode/    PLANNED
   Data/Levels/       exists (M0.1): lvl-0001.json to lvl-0008.json, Playlist.json
   RailReference/ exists: isolated presentation reference kit; no runtime scripts
@@ -262,4 +262,5 @@ Nothing below has been done. Items marked ⚙ change a package or Project Settin
 | 2026-11-20 | Read Ari's Pixel Pop project (read-only) and recorded its camera angle (orthographic, 70° pitch), aspect handling (9:19.5 target, base ortho size 11) and canvas setup (Overlay, 1080 × 1920, Expand) in `.claude/rules/unity-ui.md` and `unity-scenes-prefabs.md`. D14 decision 1 answered; §5 "2D vs 3D" row updated. Scene camera and Player settings not changed. |
 | 2026-11-20 | At Ari's request, GDD §19.1 (repo copy) and plan §4.3 changed from flat 2D top-down to the tilted orthographic camera. `ReferenceLayout` is unchanged; the M3 spike gains the foreshortening and ray-plane hit-test checks. Remaining flat-2D wording listed in §5. |
 | 2026-11-20 | Committed the pending work as three commits on `chore/foundations` (M0.1, rail kit, conventions) and cut `feat/core-rules`. M1 Step 0 done: 16 prototype runs (8 levels, settled and asap) all win; golden traces and reference layout saved in `Data/Levels/Golden/`. 69 EditMode tests still pass; Console has only the known MCP reconnect line. |
+| 2026-11-20 | **M1 built** on `feat/core-rules`: `Core/Layout`, `Core/Sim`, `Core/Bots` and three test files. `ReferenceLayout` matches the oracle for all 8 levels; all 16 golden replays win with matching events; the recorded §2.4 game is reported stuck by S1; a 1,280-game probe finds no silent freeze. 110 EditMode tests pass, Console clean. Deviations and ported quirks are in the plan's M1 status. No Play-mode check (nothing Unity-facing yet). |
 | 2026-11-20 | Added the isolated presentation reference kit and import plan: all 333 recovered meshes, dependency materials/textures/shaders, 55 non-music clips, two 15-prefab sanitised hierarchy sets, and 23 compact curated model/VFX/environment prefabs created through the live Editor. |

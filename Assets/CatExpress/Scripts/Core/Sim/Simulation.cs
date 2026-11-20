@@ -1,0 +1,806 @@
+using System;
+using System.Collections.Generic;
+using CatExpress.Core.Layout;
+using CatExpress.Core.LevelData;
+
+namespace CatExpress.Core.Sim
+{
+    /// <summary>
+    /// The whole game state of one level and the rules that move it (GDD sections 5, 6, 19.3; plan 4.2).
+    /// Pure C#: no engine types, no clock, no randomness. Time is the tick counter, 60 per second.
+    /// Call <see cref="Tap"/> between ticks and <see cref="Tick"/> to advance; read state and drain events.
+    /// It is a literal port of the prototype's update(): same order, same expressions, in reference-stage pixels.
+    /// The one approved change is the tunnel-stuck rule (plan S1) in <see cref="IsStuck"/>.
+    /// </summary>
+    public sealed class Simulation
+    {
+        /// <summary>Seconds per tick.</summary>
+        public const double Dt = 1.0 / 60.0;
+
+        const double MergeNearCells = 0.7;
+        const double CraneStartLift = 0.001;
+
+        readonly ReferenceLayout _layout;
+        readonly SimTuning _tuning;
+        readonly List<Train> _trains = new List<Train>();
+        readonly List<Station> _stations = new List<Station>();
+        readonly List<Flyer> _flyers = new List<Flyer>();
+        readonly List<Train> _tunnelQueue = new List<Train>();
+        readonly Queue<TimetableEntry> _queue = new Queue<TimetableEntry>();
+        readonly Queue<SimEvent> _events = new Queue<SimEvent>();
+        readonly double[] _prevCarS;
+        readonly bool[] _hasPrevCarS;
+
+        int _stuckSince = -1;
+        int _stuckHintUntil;
+        bool _craneArmed;
+        int _hintTrain = -1;
+
+        public Simulation(LevelDef level, ReferenceLayout layout = null, SimTuning tuning = null)
+        {
+            if (level == null)
+            {
+                throw new ArgumentNullException(nameof(level));
+            }
+
+            Level = level;
+            _layout = layout ?? ReferenceLayout.Compute(level);
+            _tuning = tuning ?? new SimTuning();
+
+            Cap = level.Cap;
+            CraneBoosters = 1;
+            ExtraLoopBoosters = 1;
+
+            for (var i = 0; i < level.Timetable.Count; i++)
+            {
+                _queue.Enqueue(level.Timetable[i]);
+            }
+
+            for (var k = 0; k < LevelDef.DefaultStations; k++)
+            {
+                var st = new Station(k);
+                if (_queue.Count > 0)
+                {
+                    Open(st, _queue.Dequeue());
+                }
+
+                _stations.Add(st);
+            }
+
+            var longest = 0;
+            for (var i = 0; i < level.Trains.Count; i++)
+            {
+                _trains.Add(new Train(level.Trains[i]));
+                longest = Math.Max(longest, level.Trains[i].Cells.Count);
+            }
+
+            _prevCarS = new double[longest];
+            _hasPrevCarS = new bool[longest];
+        }
+
+        public LevelDef Level { get; }
+
+        public ReferenceLayout Layout => _layout;
+
+        public SimTuning Tuning => _tuning;
+
+        /// <summary>Ticks run so far.</summary>
+        public int Ticks { get; private set; }
+
+        /// <summary>Loop capacity in carriages (the +2 booster raises it).</summary>
+        public int Cap { get; private set; }
+
+        public int CraneBoosters { get; private set; }
+
+        public int ExtraLoopBoosters { get; private set; }
+
+        public bool CraneArmed => _craneArmed;
+
+        /// <summary>True once the level is won or out of moves.</summary>
+        public bool Ended { get; private set; }
+
+        public bool Won { get; private set; }
+
+        /// <summary>Taps that bumped into another train ("Toot!"). Not counted for "No room!".</summary>
+        public int Toots { get; private set; }
+
+        public IReadOnlyList<Train> Trains => _trains;
+
+        public IReadOnlyList<Station> Stations => _stations;
+
+        public IReadOnlyList<Flyer> Flyers => _flyers;
+
+        /// <summary>Trains waiting in the tunnel, the next one to emerge first.</summary>
+        public IReadOnlyList<Train> TunnelQueue => _tunnelQueue;
+
+        /// <summary>Colours still waiting to be given to a station.</summary>
+        public int QueuedRequests => _queue.Count;
+
+        /// <summary>The train the last hint pointed at, or -1. Cleared by a tap.</summary>
+        public int HintTrainId => _hintTrain;
+
+        /// <summary>Carriages of the trains committed to the loop (exit, tunnel, emerge, loop). Depot trains no longer count.</summary>
+        public int Load
+        {
+            get
+            {
+                var sum = 0;
+                for (var i = 0; i < _trains.Count; i++)
+                {
+                    if (Committed(_trains[i]))
+                    {
+                        sum += _trains[i].Carriages;
+                    }
+                }
+
+                return sum;
+            }
+        }
+
+        public bool TryDequeueEvent(out SimEvent e)
+        {
+            if (_events.Count > 0)
+            {
+                e = _events.Dequeue();
+                return true;
+            }
+
+            e = default;
+            return false;
+        }
+
+        public int PendingEvents => _events.Count;
+
+        static bool Committed(Train t) =>
+            t.State == TrainState.Exit || t.State == TrainState.Tunnel || t.State == TrainState.Emerge || t.State == TrainState.Loop;
+
+        void Emit(SimEventKind kind, int subject, int other = -1, int value = 0) =>
+            _events.Enqueue(new SimEvent(kind, Ticks, subject, other, value));
+
+        void Open(Station st, TimetableEntry entry)
+        {
+            st.Color = entry.Color;
+            st.Required = entry.Count;
+            st.Need = entry.Count;
+            st.Have = 0;
+            st.State = StationState.Open;
+        }
+
+        Train Find(int id)
+        {
+            for (var i = 0; i < _trains.Count; i++)
+            {
+                if (_trains[i].Id == id)
+                {
+                    return _trains[i];
+                }
+            }
+
+            return null;
+        }
+
+        // ---------------------------------------------------------------- yard: probe and tap
+
+        /// <summary>Walks from the engine in its direction. Free if it leaves the board; otherwise the first parked train in the way.</summary>
+        public bool Probe(Train t, out Train blocker)
+        {
+            var (dx, dy) = t.Def.Direction;
+            var x = t.Def.Cells[0].X;
+            var y = t.Def.Cells[0].Y;
+            while (true)
+            {
+                x += dx;
+                y += dy;
+                if (x < 0 || y < 0 || x >= Level.W || y >= Level.H)
+                {
+                    blocker = null;
+                    return true;
+                }
+
+                for (var i = 0; i < _trains.Count; i++)
+                {
+                    var o = _trains[i];
+                    if (o.State != TrainState.Idle)
+                    {
+                        continue;
+                    }
+
+                    for (var c = 0; c < o.Def.Cells.Count; c++)
+                    {
+                        if (o.Def.Cells[c].X == x && o.Def.Cells[c].Y == y)
+                        {
+                            blocker = o;
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>A tap on a parked train (GDD 6.1): no room, crane lift, blocked, or departure, in that order.</summary>
+        public TapResult Tap(int trainId)
+        {
+            var t = Find(trainId);
+            if (Ended || t == null || t.State != TrainState.Idle)
+            {
+                return TapResult.Ignored;
+            }
+
+            _hintTrain = -1;
+            if (Load + t.Carriages > Cap)
+            {
+                _craneArmed = false;
+                Emit(SimEventKind.NoRoom, t.Id);
+                return TapResult.NoRoom;
+            }
+
+            if (_craneArmed)
+            {
+                _craneArmed = false;
+                CraneBoosters--;
+                StartExit(t, true);
+                t.Lift = CraneStartLift;
+                Emit(SimEventKind.CraneLifted, t.Id);
+                return TapResult.CraneLifted;
+            }
+
+            if (!Probe(t, out var blocker))
+            {
+                Toots++;
+                Emit(SimEventKind.Toot, t.Id, blocker.Id);
+                return TapResult.Blocked;
+            }
+
+            StartExit(t, false);
+            Emit(SimEventKind.TrainDeparted, t.Id);
+            return TapResult.Departed;
+        }
+
+        void StartExit(Train t, bool lifted)
+        {
+            t.State = TrainState.Exit;
+            t.Lifted = lifted;
+            if (!lifted)
+            {
+                t.Route = _layout.ExitRoute(t.Def);
+                t.RouteDistance = 0;
+                t.MergeAt = _layout.MergeAt(t.Route, t.Length);
+            }
+        }
+
+        // ---------------------------------------------------------------- boosters and hint
+
+        /// <summary>Arms or disarms the crane. The next tap lifts that train over its blockers.</summary>
+        public bool ArmCrane()
+        {
+            if (Ended || CraneBoosters <= 0)
+            {
+                return false;
+            }
+
+            _craneArmed = !_craneArmed;
+            _stuckSince = -1;
+            Emit(SimEventKind.CraneArmed, -1, -1, _craneArmed ? 1 : 0);
+            return true;
+        }
+
+        /// <summary>The +2 loop booster: raises the capacity. The physical loop is not resized.</summary>
+        public bool UseExtraLoop()
+        {
+            if (Ended || ExtraLoopBoosters <= 0)
+            {
+                return false;
+            }
+
+            ExtraLoopBoosters--;
+            Cap += _tuning.ExtraLoopCars;
+            _stuckSince = -1;
+            Emit(SimEventKind.LoopExtended, -1, -1, Cap);
+            return true;
+        }
+
+        /// <summary>Raises the capacity without using a booster and without resizing the loop (for probes that model the booster).</summary>
+        internal void RaiseCapacity(int cars)
+        {
+            Cap += cars;
+        }
+
+        /// <summary>The prototype's hint (plan S4): a train that can leave now, preferring a colour a station wants. Returns its id or -1.</summary>
+        public int RequestHint()
+        {
+            if (Ended)
+            {
+                return -1;
+            }
+
+            var load = Load;
+            Train first = null;
+            for (var i = 0; i < _trains.Count; i++)
+            {
+                var t = _trains[i];
+                if (t.State != TrainState.Idle || !Probe(t, out _) || load + t.Carriages > Cap)
+                {
+                    continue;
+                }
+
+                if (first == null)
+                {
+                    first = t;
+                }
+
+                if (WantsColour(t.Color))
+                {
+                    first = t;
+                    break;
+                }
+            }
+
+            _hintTrain = first == null ? -1 : first.Id;
+            if (first != null)
+            {
+                Emit(SimEventKind.Hint, first.Id);
+            }
+
+            return _hintTrain;
+        }
+
+        bool WantsColour(int colour)
+        {
+            for (var i = 0; i < _stations.Count; i++)
+            {
+                if (_stations[i].State == StationState.Open && _stations[i].Need > 0 && _stations[i].Color == colour)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // ---------------------------------------------------------------- loop geometry helpers
+
+        static double Mod(double a, double m) => ((a % m) + m) % m;
+
+        /// <summary>Loop position of carriage <paramref name="i"/>, or false while it has not entered yet or has left for the depot.</summary>
+        bool TryCarLoopS(Train t, int i, out double s)
+        {
+            var d = i * _layout.Car;
+            if (t.LoopDistance < d || (t.State == TrainState.Depot && t.DepotDistance >= d))
+            {
+                s = 0;
+                return false;
+            }
+
+            s = Mod(t.HeadS - d, _layout.P);
+            return true;
+        }
+
+        /// <summary>Can this train come out of the output portal now? Needs a free window on the loop and nobody else emerging.</summary>
+        bool GapFree(Train t)
+        {
+            var need = (t.Length + LoopSizing.GapCars) * _layout.Car;
+            for (var n = 0; n < _trains.Count; n++)
+            {
+                var o = _trains[n];
+                if (o == t || (o.State != TrainState.Loop && o.State != TrainState.Depot))
+                {
+                    continue;
+                }
+
+                for (var i = 0; i < o.Length; i++)
+                {
+                    if (!TryCarLoopS(o, i, out var s))
+                    {
+                        continue;
+                    }
+
+                    var ahead = Mod(s - _layout.Se, _layout.P);
+                    if (ahead < _layout.Car * 1.0 || ahead > _layout.P - need)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            for (var n = 0; n < _trains.Count; n++)
+            {
+                if (_trains[n] != t && _trains[n].State == TrainState.Emerge)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Two trains reaching the input portal from opposite sides take turns (prototype mergeClear), ported literally.
+        /// The prototype's test <c>o.rd &gt; t.rd - 1e9</c> is always true; it is kept as written.
+        /// </summary>
+        bool MergeClear(Train t, double step)
+        {
+            var near = _layout.Cs * MergeNearCells;
+            if (t.RouteDistance + step < t.MergeAt - near || t.RouteDistance >= t.MergeAt)
+            {
+                return true;
+            }
+
+            for (var n = 0; n < _trains.Count; n++)
+            {
+                var o = _trains[n];
+                if (o == t || o.State != TrainState.Exit || o.Lifted || o.Route == null)
+                {
+                    continue;
+                }
+
+                var inZone = o.RouteDistance >= o.MergeAt - near && o.RouteDistance < o.MergeAt + o.Length * _layout.Cs + _layout.Cs * 0.3;
+                var closer = o.RouteDistance < o.MergeAt - near && (o.MergeAt - o.RouteDistance) < (t.MergeAt - t.RouteDistance) - 1;
+                if (inZone && o.RouteDistance > t.RouteDistance - 1e9 && (o.RouteDistance - o.MergeAt) > (t.RouteDistance - t.MergeAt))
+                {
+                    return false;
+                }
+
+                if (closer && (o.MergeAt - o.RouteDistance) < near * 1.5)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // ---------------------------------------------------------------- the tick
+
+        /// <summary>Advances the game by one tick (1/60 s), in the prototype's update() order.</summary>
+        public void Tick()
+        {
+            Ticks++;
+            var step = _layout.YardSpeed * Dt;
+            var lstep = _layout.LoopSpeed * Dt;
+
+            for (var n = 0; n < _trains.Count; n++)
+            {
+                var t = _trains[n];
+                switch (t.State)
+                {
+                    case TrainState.Exit:
+                        MoveExit(t, step);
+                        break;
+                    case TrainState.Loop:
+                        MoveLoop(t, lstep);
+                        break;
+                    case TrainState.Depot:
+                        MoveDepot(t, lstep);
+                        break;
+                    case TrainState.Emerge:
+                        MoveEmerge(t, lstep);
+                        break;
+                }
+            }
+
+            // The tunnel queue: the next train comes out when the loop has a gap.
+            if (_tunnelQueue.Count > 0 && GapFree(_tunnelQueue[0]))
+            {
+                var t = _tunnelQueue[0];
+                _tunnelQueue.RemoveAt(0);
+                t.State = TrainState.Emerge;
+                t.Route = _layout.EmergeRoute(t.Length);
+                t.RouteDistance = 0;
+                Emit(SimEventKind.TrainEmerged, t.Id);
+            }
+
+            for (var i = _flyers.Count - 1; i >= 0; i--)
+            {
+                var f = _flyers[i];
+                if (Ticks >= f.LandTick)
+                {
+                    _flyers.RemoveAt(i);
+                    f.Station.Have++;
+                    Emit(SimEventKind.CatLanded, f.Station.Index, f.FromTrain, f.Slot);
+                }
+            }
+
+            for (var k = 0; k < _stations.Count; k++)
+            {
+                var st = _stations[k];
+                if (st.State == StationState.Open && st.Need == 0 && st.Have >= st.Required)
+                {
+                    st.State = StationState.Done;
+                    st.DoneAtTick = Ticks;
+                    Emit(SimEventKind.StationDone, st.Index);
+                }
+                else if (st.State == StationState.Done && Ticks - st.DoneAtTick >= _tuning.DonePauseTicks)
+                {
+                    if (_queue.Count > 0)
+                    {
+                        Open(st, _queue.Dequeue());
+                        Emit(SimEventKind.StationOpened, st.Index, st.Color);
+                    }
+                    else
+                    {
+                        st.State = StationState.Closed;
+                        st.Color = -1;
+                        Emit(SimEventKind.StationClosed, st.Index);
+                    }
+                }
+            }
+
+            if (!Ended && AnyTrainLeft())
+            {
+                if (IsStuck())
+                {
+                    if (_stuckSince < 0)
+                    {
+                        _stuckSince = Ticks;
+                    }
+                    else if (Ticks - _stuckSince >= _tuning.StuckGraceTicks)
+                    {
+                        if (CraneBoosters > 0 || ExtraLoopBoosters > 0)
+                        {
+                            if (Ticks >= _stuckHintUntil)
+                            {
+                                _stuckHintUntil = Ticks + _tuning.StuckHintTicks;
+                                Emit(SimEventKind.StuckHint, -1);
+                            }
+                        }
+                        else
+                        {
+                            Ended = true;
+                            Emit(SimEventKind.OutOfMoves, -1);
+                        }
+                    }
+                }
+                else
+                {
+                    _stuckSince = -1;
+                }
+            }
+
+            if (!Ended && !AnyTrainLeft() && AllStationsClosed() && _flyers.Count == 0)
+            {
+                Ended = true;
+                Won = true;
+                Emit(SimEventKind.Won, -1);
+            }
+        }
+
+        bool AnyTrainLeft()
+        {
+            for (var i = 0; i < _trains.Count; i++)
+            {
+                if (_trains[i].State != TrainState.Gone)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        bool AllStationsClosed()
+        {
+            for (var i = 0; i < _stations.Count; i++)
+            {
+                if (_stations[i].State != StationState.Closed)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        void MoveExit(Train t, double step)
+        {
+            if (t.Lifted)
+            {
+                // Crane: lift the train off the board, then drop it into the tunnel queue.
+                t.Lift += Dt / _tuning.CraneLiftSeconds;
+                if (t.Lift >= 1)
+                {
+                    EnterTunnel(t);
+                }
+
+                return;
+            }
+
+            if (!MergeClear(t, step))
+            {
+                return;
+            }
+
+            t.RouteDistance += step;
+            if (t.RouteDistance >= t.Route.Length)
+            {
+                EnterTunnel(t);
+            }
+        }
+
+        void EnterTunnel(Train t)
+        {
+            t.State = TrainState.Tunnel;
+            _tunnelQueue.Add(t);
+            Emit(SimEventKind.TrainInTunnel, t.Id);
+        }
+
+        void MoveLoop(Train t, double lstep)
+        {
+            var hasPrev = _hasPrevCarS;
+            for (var i = 0; i < t.Length; i++)
+            {
+                hasPrev[i] = TryCarLoopS(t, i, out _prevCarS[i]);
+            }
+
+            var prevHead = Mod(t.HeadS, _layout.P);
+            t.HeadS += lstep;
+            t.LoopDistance += lstep;
+
+            for (var i = 1; i < t.Length; i++)
+            {
+                if (!hasPrev[i] || !TryCarLoopS(t, i, out var b) || !t.CarHasCat[i])
+                {
+                    continue;
+                }
+
+                var a = _prevCarS[i];
+                for (var k = 0; k < _stations.Count; k++)
+                {
+                    var st = _stations[k];
+                    if (st.State != StationState.Open || st.Color != t.Color || st.Need <= 0)
+                    {
+                        continue;
+                    }
+
+                    if (Crossed(a, b, _layout.StationTop[k]) || Crossed(a, b, _layout.StationBottom[k]))
+                    {
+                        st.Need--;
+                        t.CarHasCat[i] = false;
+                        t.Pass--;
+                        var slot = st.Required - st.Need - 1;
+                        _flyers.Add(new Flyer(st, slot, Ticks + _tuning.HopTicks, t.Id, i));
+                        Emit(SimEventKind.CatHopped, t.Id, st.Index, slot);
+                        break;
+                    }
+                }
+            }
+
+            var hs = Mod(t.HeadS, _layout.P);
+            if (prevHead < _layout.Sw && hs >= _layout.Sw && t.Pass == 0)
+            {
+                t.State = TrainState.Depot;
+                t.DepotDistance = 0;
+                t.HeadS = _layout.Sw;
+                Emit(SimEventKind.TrainHome, t.Id);
+            }
+        }
+
+        // Did the carriage cross the point s0 between its previous position a and its new position b? Handles the wrap round the loop.
+        static bool Crossed(double a, double b, double s0) => a <= b ? (a < s0 && b >= s0) : (a < s0 || b >= s0);
+
+        void MoveDepot(Train t, double lstep)
+        {
+            t.DepotDistance += lstep;
+            t.LoopDistance += lstep;
+            t.HeadS = _layout.Sw + t.DepotDistance;
+            var headX = _layout.X1 + _layout.R + t.DepotDistance;
+            if (headX - (t.Length - 1) * _layout.Car > _layout.HouseIn + _layout.Car)
+            {
+                t.State = TrainState.Gone;
+                Emit(SimEventKind.TrainGone, t.Id);
+            }
+        }
+
+        void MoveEmerge(Train t, double lstep)
+        {
+            t.RouteDistance += lstep;
+            if (t.RouteDistance >= t.Route.Length)
+            {
+                t.State = TrainState.Loop;
+                t.HeadS = _layout.Se;
+                t.LoopDistance = 0;
+                Emit(SimEventKind.TrainOnLoop, t.Id);
+            }
+        }
+
+        // ---------------------------------------------------------------- stuck
+
+        /// <summary>
+        /// Nothing can move any more (GDD 6.6) with the approved tunnel-stuck rule S1: a train in the tunnel only counts as
+        /// progress while it can still come out at some rotation of the loop. The prototype counted any tunnel train.
+        /// </summary>
+        public bool IsStuck()
+        {
+            if (_flyers.Count > 0)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < _stations.Count; i++)
+            {
+                if (_stations[i].State == StationState.Done)
+                {
+                    return false;
+                }
+            }
+
+            for (var i = 0; i < _trains.Count; i++)
+            {
+                var t = _trains[i];
+                if (t.State == TrainState.Exit || t.State == TrainState.Emerge || t.State == TrainState.Depot)
+                {
+                    return false;
+                }
+
+                if (t.State == TrainState.Loop && (t.Pass == 0 || WantsColour(t.Color)))
+                {
+                    return false;
+                }
+            }
+
+            if (_tunnelQueue.Count > 0 && TunnelHeadCanEverEmerge())
+            {
+                return false;
+            }
+
+            var load = Load;
+            for (var i = 0; i < _trains.Count; i++)
+            {
+                var t = _trains[i];
+                if (t.State == TrainState.Idle && Probe(t, out _) && load + t.Carriages <= Cap)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>The loop turns as one rigid body, so the gaps between its cars never change while nobody unloads. True if the biggest one fits the tunnel head's entry window (length + 1.6 + 1 cars).</summary>
+        public bool TunnelHeadCanEverEmerge()
+        {
+            if (_tunnelQueue.Count == 0)
+            {
+                return true;
+            }
+
+            var window = (_tunnelQueue[0].Length + LoopSizing.GapCars + LoopSizing.SpareCars) * _layout.Car;
+            return LargestLoopGap() >= window;
+        }
+
+        /// <summary>The largest gap between consecutive cars round the loop, in pixels (the whole loop if it is empty).</summary>
+        public double LargestLoopGap()
+        {
+            var positions = new List<double>();
+            for (var n = 0; n < _trains.Count; n++)
+            {
+                var o = _trains[n];
+                if (o.State != TrainState.Loop && o.State != TrainState.Depot)
+                {
+                    continue;
+                }
+
+                for (var i = 0; i < o.Length; i++)
+                {
+                    if (TryCarLoopS(o, i, out var s))
+                    {
+                        positions.Add(s);
+                    }
+                }
+            }
+
+            if (positions.Count == 0)
+            {
+                return _layout.P;
+            }
+
+            positions.Sort();
+            var largest = positions[0] + _layout.P - positions[positions.Count - 1];
+            for (var i = 1; i < positions.Count; i++)
+            {
+                largest = Math.Max(largest, positions[i] - positions[i - 1]);
+            }
+
+            return largest;
+        }
+    }
+}
