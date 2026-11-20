@@ -1,0 +1,46 @@
+{
+  "schema": 2,
+  "id": "lvl-0008",
+  "name": "Grand junction",
+  "origin": "prototype",
+  "stage": "ready",
+  "grid": { "w": 6, "h": 6 },
+  "rules": { "cap": 7 },
+  "trains": [
+    { "id": 0, "color": 0, "cells": [[1, 2], [2, 2], [3, 2], [3, 3]] },
+    { "id": 1, "color": 3, "cells": [[5, 5], [5, 4], [4, 4]] },
+    { "id": 2, "color": 0, "cells": [[5, 2], [5, 1], [4, 1], [4, 0]] },
+    { "id": 3, "color": 3, "cells": [[5, 3], [4, 3], [4, 2]] },
+    { "id": 4, "color": 2, "cells": [[1, 1], [2, 1], [2, 0], [3, 0]] },
+    { "id": 5, "color": 1, "cells": [[0, 0], [1, 0]] },
+    { "id": 6, "color": 3, "cells": [[3, 5], [3, 4], [2, 4]] },
+    { "id": 7, "color": 2, "cells": [[2, 5], [1, 5], [1, 4]] },
+    { "id": 8, "color": 1, "cells": [[0, 2], [0, 3], [0, 4]] },
+    { "id": 9, "color": 2, "cells": [[2, 3], [1, 3]] }
+  ],
+  "timetable": [
+    { "color": 1 },
+    { "color": 0 },
+    { "color": 2 },
+    { "color": 2 },
+    { "color": 0 },
+    { "color": 3 },
+    { "color": 3 }
+  ],
+  "solution": {
+    "taps": [1, 3, 2, 4, 5, 8, 0, 6, 7, 9],
+    "for": "sha256:d4e8ba12b19784c7e3822acec6dc5ef7920f37db01485e2263868f56ffad5a15"
+  },
+  "metrics": {
+    "for": "sha256:d4e8ba12b19784c7e3822acec6dc5ef7920f37db01485e2263868f56ffad5a15",
+    "simVersion": "proto-instant-1",
+    "escapeRounds": 4,
+    "randomWinRate": {
+      "model": "instant",
+      "bot": "prototype-offline",
+      "wins": 121,
+      "games": 400,
+      "inferred": true
+    }
+  }
+}

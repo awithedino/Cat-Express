@@ -1,0 +1,21 @@
+{
+    "name": "CatExpress.Editor",
+    "rootNamespace": "CatExpress.EditorTools",
+    "references": [
+        "CatExpress.Core",
+        "CatExpress.Levels"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

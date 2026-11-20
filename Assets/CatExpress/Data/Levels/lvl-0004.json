@@ -1,0 +1,39 @@
+{
+  "schema": 2,
+  "id": "lvl-0004",
+  "name": "Rush hour",
+  "origin": "prototype",
+  "stage": "ready",
+  "grid": { "w": 5, "h": 4 },
+  "rules": { "cap": 5 },
+  "trains": [
+    { "id": 0, "color": 2, "cells": [[3, 1], [4, 1], [4, 2]] },
+    { "id": 1, "color": 2, "cells": [[0, 0], [0, 1], [0, 2]] },
+    { "id": 2, "color": 2, "cells": [[2, 0], [3, 0], [4, 0]] },
+    { "id": 3, "color": 1, "cells": [[2, 2], [2, 1], [1, 1], [1, 0]] },
+    { "id": 4, "color": 0, "cells": [[4, 3], [3, 3], [2, 3]] },
+    { "id": 5, "color": 0, "cells": [[1, 3], [1, 2]] }
+  ],
+  "timetable": [
+    { "color": 1 },
+    { "color": 2 },
+    { "color": 2 },
+    { "color": 0 }
+  ],
+  "solution": {
+    "taps": [1, 4, 3, 0, 2, 5],
+    "for": "sha256:5a46f9604aa37aa9730351316ddc147659941ffa99edd04fa6caa263ea261e34"
+  },
+  "metrics": {
+    "for": "sha256:5a46f9604aa37aa9730351316ddc147659941ffa99edd04fa6caa263ea261e34",
+    "simVersion": "proto-instant-1",
+    "escapeRounds": 3,
+    "randomWinRate": {
+      "model": "instant",
+      "bot": "prototype-offline",
+      "wins": 102,
+      "games": 400,
+      "inferred": true
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "cat-express/playlist.v1.schema.json",
+  "title": "Cat Express level playlist, schema 1",
+  "description": "The playlist is the truth for level order (the level number is the position), sections, boss and hard levels (docs/LEVEL_DATA_DESIGN.md section 7).",
+  "type": "object",
+  "required": ["schema", "levels"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 1 },
+    "levels": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^lvl-[0-9]{4}$" },
+          "section": { "type": "string" },
+          "boss": { "type": "boolean", "description": "Omitted when false. Every 10th level (GDD 14.5)." },
+          "hard": { "type": "boolean", "description": "Omitted when false. Every 5th level from level 51 (GDD 14.5)." },
+          "introduces": { "type": "string", "description": "The new element this level introduces." },
+          "note": { "type": "string", "description": "Localisation key." }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "levels": [
+    { "id": "lvl-0001", "section": "core" },
+    { "id": "lvl-0002", "section": "core" },
+    { "id": "lvl-0003", "section": "core" },
+    { "id": "lvl-0004", "section": "core" },
+    { "id": "lvl-0005", "section": "core" },
+    { "id": "lvl-0006", "section": "core" },
+    { "id": "lvl-0007", "section": "core" },
+    { "id": "lvl-0008", "section": "core" }
+  ]
+}
