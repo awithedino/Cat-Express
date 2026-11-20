@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: FloorRenderTextureMaterial
+  m_Shader: {fileID: 4800000, guid: dae05920633733c41a361b50f42223bd, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties:
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+      _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+      _NoiseTex:
+        m_Texture: {fileID: 2800000, guid: f9a9611714e8f3f4b998b59c70eb72c3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: {}
+    m_Floats:
+      _BackgroundWaveColorStrength: 0.5
+      _BumpScale: 1
+      _Cutoff: 0.5
+      _DEBUGal: 1
+      _DetailNormalMapScale: 1
+      _DstBlend: 0
+      _GlossMapScale: 1
+      _Glossiness: 0.5
+      _GlossyReflections: 1
+      _Metallic: 0
+      _Mode: 0
+      _NoiseScale: 5.84
+      _OcclusionStrength: 1
+      _OutlineOffset: 0
+      _OutlineWidth: 0.005
+      _Parallax: 0.02
+      _PerlinTexStrength: 0
+      _PolarRayAngle: 0
+      _PolarRayWidth: 0
+      _ShadowStrength: 0.766
+      _SmoothnessTextureChannel: 0
+      _SpecularHighlights: 1
+      _SrcBlend: 1
+      _UVSec: 0
+      _Water: 1
+      _WaveMaxSize: 0.046
+      _WaveOffset: 0.005
+      _WaveSpeed: 1.72
+      _WaveValue: 0.08
+      _WaveWidth: 0.06
+      _WaveWidthMax: 0.005
+      _WaveWidthMin: 0.005
+      _ZWrite: 1
+    m_Colors:
+      _Albedo: {r: 1, g: 1, b: 1, a: 1}
+      _BackgroundColor: {r: 0.34377003, g: 0.80565125, b: 0.8396226, a: 1}
+      _BackgroundWaveColor: {r: 0.36792448, g: 0.36082825, b: 0.35195795, a: 1}
+      _BackgroundWaveOffset: {r: 0, g: 0, b: 0, a: 0}
+      _Color: {r: 1, g: 1, b: 1, a: 1}
+      _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+      _InnerWaterColor: {r: 0.7924528, g: 0.68888724, b: 0.57864004, a: 1}
+      _OuterWaterColor: {r: 0.3021255, g: 0.39408314, b: 0.39929333, a: 1}
+      _OutlineColor: {r: 0.24528295, g: 0.07735073, b: 0, a: 1}
+      _ShadowColor: {r: 1, g: 0, b: 0.9063344, a: 1}
+      _WaveColor: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []

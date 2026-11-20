@@ -1,0 +1,4279 @@
+{
+  "schema": 1,
+  "generatedOn": "2026-11-20",
+  "source": {
+    "product": "Rail",
+    "version": "4.03",
+    "unityVersion": "2022.3.62f2"
+  },
+  "target": {
+    "product": "Cat Express",
+    "unityVersion": "2022.3.62f3",
+    "root": "Assets/CatExpress/RailReference"
+  },
+  "status": "imported-reference-assets-sanitised",
+  "inventory": {
+    "assetFilesExcludingMeta": 557,
+    "meshAssets": 333,
+    "materials": 43,
+    "textures": 38,
+    "spriteAssets": 19,
+    "activeRecoveredShaders": 10,
+    "nonMusicAudioClips": 55,
+    "animationAssets": 4,
+    "prefabs": 53,
+    "curatedEnvironmentPrefabs": 4,
+    "curatedModelPrefabs": 14,
+    "curatedVfxPrefabs": 5,
+    "scriptsOrAssemblies": 0
+  },
+  "curatedPrefabs": {
+    "environment": [
+      "GroundFloor",
+      "RecoveredSceneArrangement",
+      "RiverReference",
+      "WorldPivotReference"
+    ],
+    "models": [
+      "BarrierStraight",
+      "CarriageVariant0",
+      "CarriageVariant1",
+      "EngineVariant0",
+      "EngineVariant1",
+      "Handcar",
+      "RailCorner",
+      "RailStraight",
+      "RailTripleLeft",
+      "RailTripleRight",
+      "SemaphoreStraight",
+      "StationPlatform",
+      "SwitchHardware",
+      "TunnelModel"
+    ],
+    "vfx": [
+      "CarConnect",
+      "CarCrash",
+      "RailRotate",
+      "TrainSteam",
+      "TunnelCrash"
+    ],
+    "validation": {
+      "missingScripts": 0,
+      "monoBehaviours": 0,
+      "nullMeshReferences": 0,
+      "nullMaterialSlots": 0,
+      "missingOrErrorShaders": 0,
+      "particleSystems": 5,
+      "prefabCount": 23
+    }
+  },
+  "tileCodes": {
+    "L": "locomotive",
+    "O": "obstacle",
+    "R": "rail",
+    "P": "pressure-plate rail",
+    "W": "switch",
+    "T": "tunnel",
+    "E": "semaphore",
+    "B": "barrier",
+    "S": "station",
+    "C": "car swap",
+    "Z": "colour switch plate"
+  },
+  "prefabs": [
+    {
+      "name": "BarrierTile",
+      "purpose": "crossing barrier and base",
+      "originalSourcePath": "GameObject/BarrierTile.prefab",
+      "sourceGuid": "92952937f028a5b4e82557e99abdca26",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/BarrierTile.prefab",
+      "cleanGuid": "511c0a9b51df38940b87fd28d17d90e9",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/BarrierTile.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 34,
+      "originalStats": {
+        "hierarchyObjects": 177,
+        "monoBehaviourRecords": 34,
+        "meshFilters": 104,
+        "meshRenderers": 104,
+        "particleSystems": 1,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 177,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 104,
+        "meshRenderers": 104,
+        "particleSystems": 1,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "cleanStats": {
+        "hierarchyObjects": 177,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 104,
+        "meshRenderers": 104,
+        "particleSystems": 1,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      }
+    },
+    {
+      "name": "Car",
+      "purpose": "carriage variants, handcar parts, coupling and impact effects",
+      "originalSourcePath": "GameObject/Car.prefab",
+      "sourceGuid": "0b7ef04a1e7f3d6429e8504cbc9f50a2",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/Car.prefab",
+      "cleanGuid": "9ee6aa9a9b1f59e4faffecc4e096d0ed",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/Car.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 10,
+      "originalStats": {
+        "hierarchyObjects": 68,
+        "monoBehaviourRecords": 10,
+        "meshFilters": 22,
+        "meshRenderers": 24,
+        "particleSystems": 3,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 1
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 68,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 22,
+        "meshRenderers": 24,
+        "particleSystems": 3,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 1
+      },
+      "cleanStats": {
+        "hierarchyObjects": 68,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 22,
+        "meshRenderers": 24,
+        "particleSystems": 3,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 1
+      }
+    },
+    {
+      "name": "CarSwapTile",
+      "purpose": "car-swap track assembly",
+      "originalSourcePath": "GameObject/CarSwapTile.prefab",
+      "sourceGuid": "b111059c7b940c34eb05311830ca2b4b",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/CarSwapTile.prefab",
+      "cleanGuid": "6c9ecd6977b1c004eaef066fcd16e440",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/CarSwapTile.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 34,
+      "originalStats": {
+        "hierarchyObjects": 172,
+        "monoBehaviourRecords": 34,
+        "meshFilters": 102,
+        "meshRenderers": 102,
+        "particleSystems": 1,
+        "colliders": 2,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 172,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 102,
+        "meshRenderers": 102,
+        "particleSystems": 1,
+        "colliders": 2,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "cleanStats": {
+        "hierarchyObjects": 172,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 102,
+        "meshRenderers": 102,
+        "particleSystems": 1,
+        "colliders": 2,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      }
+    },
+    {
+      "name": "DecorationScene",
+      "purpose": "floor, lights, river, and environment root",
+      "originalSourcePath": "GameObject/DecorationScene.prefab",
+      "sourceGuid": "e87557d169ce11f4cb600ce27a8214c0",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/DecorationScene.prefab",
+      "cleanGuid": "24e67a8cc843a8949b00970f55989e45",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/DecorationScene.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 3,
+      "originalStats": {
+        "hierarchyObjects": 4,
+        "monoBehaviourRecords": 3,
+        "meshFilters": 1,
+        "meshRenderers": 1,
+        "particleSystems": 0,
+        "colliders": 1,
+        "lights": 1,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 4,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 1,
+        "meshRenderers": 1,
+        "particleSystems": 0,
+        "colliders": 1,
+        "lights": 1,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "cleanStats": {
+        "hierarchyObjects": 4,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 1,
+        "meshRenderers": 1,
+        "particleSystems": 0,
+        "colliders": 1,
+        "lights": 1,
+        "audioSources": 0,
+        "animators": 0
+      }
+    },
+    {
+      "name": "LocomotiveTile",
+      "purpose": "engine variants and embedded steam/impact effects",
+      "originalSourcePath": "GameObject/LocomotiveTile.prefab",
+      "sourceGuid": "952d93a088921a843a52c67efb109b88",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/LocomotiveTile.prefab",
+      "cleanGuid": "bff332dd3e4043048bb025d8bd214757",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/LocomotiveTile.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 413,
+      "originalStats": {
+        "hierarchyObjects": 2620,
+        "monoBehaviourRecords": 413,
+        "meshFilters": 1538,
+        "meshRenderers": 1546,
+        "particleSystems": 27,
+        "colliders": 3,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 4
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 2620,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 1538,
+        "meshRenderers": 1546,
+        "particleSystems": 27,
+        "colliders": 3,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 4
+      },
+      "cleanStats": {
+        "hierarchyObjects": 2620,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 1538,
+        "meshRenderers": 1546,
+        "particleSystems": 27,
+        "colliders": 3,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 4
+      }
+    },
+    {
+      "name": "PressurePlateTile",
+      "purpose": "track button and press effects",
+      "originalSourcePath": "GameObject/PressurePlateTile.prefab",
+      "sourceGuid": "9a9dfb63faf532c4da74f680b3a306e0",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/PressurePlateTile.prefab",
+      "cleanGuid": "d1cd40b85282af14e85d2790505dd83f",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/PressurePlateTile.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 34,
+      "originalStats": {
+        "hierarchyObjects": 179,
+        "monoBehaviourRecords": 34,
+        "meshFilters": 104,
+        "meshRenderers": 104,
+        "particleSystems": 3,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 179,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 104,
+        "meshRenderers": 104,
+        "particleSystems": 3,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "cleanStats": {
+        "hierarchyObjects": 179,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 104,
+        "meshRenderers": 104,
+        "particleSystems": 3,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      }
+    },
+    {
+      "name": "RailBaseDestroyAnim",
+      "purpose": "dependency prefab retained for reference",
+      "originalSourcePath": "GameObject/RailBaseDestroyAnim.prefab",
+      "sourceGuid": "ae37012d90eca4448860ea6d47d60526",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/RailBaseDestroyAnim.prefab",
+      "cleanGuid": "2a56d05cadb67054a8645a77ee80c326",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/RailBaseDestroyAnim.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 1,
+      "originalStats": {
+        "hierarchyObjects": 1,
+        "monoBehaviourRecords": 1,
+        "meshFilters": 0,
+        "meshRenderers": 0,
+        "particleSystems": 0,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 1,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 0,
+        "meshRenderers": 0,
+        "particleSystems": 0,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "cleanStats": {
+        "hierarchyObjects": 1,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 0,
+        "meshRenderers": 0,
+        "particleSystems": 0,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      }
+    },
+    {
+      "name": "RailTile",
+      "purpose": "straight, corner, and multi-connection rail assembly",
+      "originalSourcePath": "GameObject/RailTile.prefab",
+      "sourceGuid": "371062e3280637d46a6fabf7a1abb2a8",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/RailTile.prefab",
+      "cleanGuid": "5c1d75944df4191488d5bbe9d2a5bbf5",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/RailTile.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 33,
+      "originalStats": {
+        "hierarchyObjects": 170,
+        "monoBehaviourRecords": 33,
+        "meshFilters": 100,
+        "meshRenderers": 100,
+        "particleSystems": 1,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 170,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 100,
+        "meshRenderers": 100,
+        "particleSystems": 1,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "cleanStats": {
+        "hierarchyObjects": 170,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 100,
+        "meshRenderers": 100,
+        "particleSystems": 1,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      }
+    },
+    {
+      "name": "River",
+      "purpose": "dependency prefab retained for reference",
+      "originalSourcePath": "GameObject/River.prefab",
+      "sourceGuid": "c7e28a2ce0d897041b88d745bb9a26bf",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/River.prefab",
+      "cleanGuid": "3216743ef4261e543952702977a58492",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/River.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 0,
+      "originalStats": {
+        "hierarchyObjects": 1,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 0,
+        "meshRenderers": 0,
+        "particleSystems": 0,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 1,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 0,
+        "meshRenderers": 0,
+        "particleSystems": 0,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "cleanStats": {
+        "hierarchyObjects": 1,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 0,
+        "meshRenderers": 0,
+        "particleSystems": 0,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      }
+    },
+    {
+      "name": "SemaphoreTile",
+      "purpose": "semaphore body and lamp parts",
+      "originalSourcePath": "GameObject/SemaphoreTile.prefab",
+      "sourceGuid": "a6fdc0414f7f0f944abe9720e8a5b8ac",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/SemaphoreTile.prefab",
+      "cleanGuid": "67aa94f81835f2041b78d593f6826ae9",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/SemaphoreTile.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 29,
+      "originalStats": {
+        "hierarchyObjects": 193,
+        "monoBehaviourRecords": 29,
+        "meshFilters": 116,
+        "meshRenderers": 116,
+        "particleSystems": 1,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 193,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 116,
+        "meshRenderers": 116,
+        "particleSystems": 1,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "cleanStats": {
+        "hierarchyObjects": 193,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 116,
+        "meshRenderers": 116,
+        "particleSystems": 1,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      }
+    },
+    {
+      "name": "StationTile",
+      "purpose": "platform, signs, and station rail assembly",
+      "originalSourcePath": "GameObject/StationTile.prefab",
+      "sourceGuid": "f4223fcbb39fa8846b0700a485e711ec",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/StationTile.prefab",
+      "cleanGuid": "f56b635816ec2494ba5fdc5bcd23a7f0",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/StationTile.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 59,
+      "originalStats": {
+        "hierarchyObjects": 311,
+        "monoBehaviourRecords": 59,
+        "meshFilters": 193,
+        "meshRenderers": 195,
+        "particleSystems": 1,
+        "colliders": 13,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 1
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 309,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 191,
+        "meshRenderers": 193,
+        "particleSystems": 1,
+        "colliders": 13,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 1
+      },
+      "cleanStats": {
+        "hierarchyObjects": 309,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 191,
+        "meshRenderers": 193,
+        "particleSystems": 1,
+        "colliders": 13,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 1
+      }
+    },
+    {
+      "name": "SwitchRailTile",
+      "purpose": "switch rail, lever, base, and button",
+      "originalSourcePath": "GameObject/SwitchRailTile.prefab",
+      "sourceGuid": "b5cad02eb58f6e144a770e60507279d1",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/SwitchRailTile.prefab",
+      "cleanGuid": "9f66de3293662564daf564efb9bcd083",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/SwitchRailTile.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 28,
+      "originalStats": {
+        "hierarchyObjects": 174,
+        "monoBehaviourRecords": 28,
+        "meshFilters": 108,
+        "meshRenderers": 108,
+        "particleSystems": 1,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 174,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 108,
+        "meshRenderers": 108,
+        "particleSystems": 1,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "cleanStats": {
+        "hierarchyObjects": 174,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 108,
+        "meshRenderers": 108,
+        "particleSystems": 1,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      }
+    },
+    {
+      "name": "TunnelTile",
+      "purpose": "tunnel shell and impact effect",
+      "originalSourcePath": "GameObject/TunnelTile.prefab",
+      "sourceGuid": "a9a29fb4d0c57994cad53ea1e920ba13",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/TunnelTile.prefab",
+      "cleanGuid": "db37000f4271725478bd714c75a541e8",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/TunnelTile.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 34,
+      "originalStats": {
+        "hierarchyObjects": 173,
+        "monoBehaviourRecords": 34,
+        "meshFilters": 102,
+        "meshRenderers": 102,
+        "particleSystems": 2,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 173,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 102,
+        "meshRenderers": 102,
+        "particleSystems": 2,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "cleanStats": {
+        "hierarchyObjects": 173,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 102,
+        "meshRenderers": 102,
+        "particleSystems": 2,
+        "colliders": 1,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      }
+    },
+    {
+      "name": "VFX_RailPlacement",
+      "purpose": "standalone rail-placement particle effect",
+      "originalSourcePath": "GameObject/VFX_RailPlacement.prefab",
+      "sourceGuid": "842cd0015a6fd02498a8039296763df9",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/VFX_RailPlacement.prefab",
+      "cleanGuid": "a446fbcc620d968469623e1886b1ff0e",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/VFX_RailPlacement.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 0,
+      "originalStats": {
+        "hierarchyObjects": 1,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 0,
+        "meshRenderers": 0,
+        "particleSystems": 1,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 1,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 0,
+        "meshRenderers": 0,
+        "particleSystems": 1,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "cleanStats": {
+        "hierarchyObjects": 1,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 0,
+        "meshRenderers": 0,
+        "particleSystems": 1,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      }
+    },
+    {
+      "name": "WorldPivot",
+      "purpose": "shared world root",
+      "originalSourcePath": "GameObject/WorldPivot.prefab",
+      "sourceGuid": "2c692ffcd875ee34899dc99404cfd530",
+      "sourceGuidSanitisedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/WorldPivot.prefab",
+      "cleanGuid": "21dbc7a17203ecc44bd6edb55acce981",
+      "sanitisedPath": "CatExpress/RailReference/Prefabs/Sanitized/WorldPivot.prefab",
+      "sanitised": true,
+      "removedMonoBehaviourRecords": 2,
+      "originalStats": {
+        "hierarchyObjects": 1,
+        "monoBehaviourRecords": 2,
+        "meshFilters": 0,
+        "meshRenderers": 0,
+        "particleSystems": 0,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "sourceGuidSanitisedStats": {
+        "hierarchyObjects": 1,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 0,
+        "meshRenderers": 0,
+        "particleSystems": 0,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      },
+      "cleanStats": {
+        "hierarchyObjects": 1,
+        "monoBehaviourRecords": 0,
+        "meshFilters": 0,
+        "meshRenderers": 0,
+        "particleSystems": 0,
+        "colliders": 0,
+        "lights": 0,
+        "audioSources": 0,
+        "animators": 0
+      }
+    }
+  ],
+  "audioEvents": [
+    {
+      "category": "UI",
+      "event": "BuildSystemSwitchBuild",
+      "clips": [
+        "AudioClip/button 3.wav"
+      ]
+    },
+    {
+      "category": "UI",
+      "event": "BuildSystemSwitchDestroy",
+      "clips": [
+        "AudioClip/ground noises 4.wav"
+      ]
+    },
+    {
+      "category": "UI",
+      "event": "CancelButton",
+      "clips": [
+        "AudioClip/button_regular.wav"
+      ]
+    },
+    {
+      "category": "UI",
+      "event": "ClearButton",
+      "clips": [
+        "AudioClip/revers.wav"
+      ]
+    },
+    {
+      "category": "UI",
+      "event": "FastForwardButton",
+      "clips": [
+        "AudioClip/ffwhistle.wav"
+      ]
+    },
+    {
+      "category": "UI",
+      "event": "FastForwardCancelButton",
+      "clips": [
+        "AudioClip/menu fail.wav"
+      ]
+    },
+    {
+      "category": "UI",
+      "event": "GridMove",
+      "clips": [
+        "AudioClip/Rail1.wav"
+      ]
+    },
+    {
+      "category": "UI",
+      "event": "PlayButton",
+      "clips": [
+        "AudioClip/button 5_preprocessed.wav",
+        "AudioClip/start whistle.wav"
+      ]
+    },
+    {
+      "category": "UI",
+      "event": "RegularButton",
+      "clips": [
+        "AudioClip/klik 7.wav"
+      ]
+    },
+    {
+      "category": "UI",
+      "event": "UndoButton",
+      "clips": [
+        "AudioClip/UI_Undo_Button.ogg"
+      ]
+    },
+    {
+      "category": "UI",
+      "event": "SlowMotionButton",
+      "clips": [
+        "AudioClip/steam_fade.ogg"
+      ]
+    },
+    {
+      "category": "UI",
+      "event": "SlowMotionCancelButton",
+      "clips": [
+        "AudioClip/menu fail.wav"
+      ]
+    },
+    {
+      "category": "UI",
+      "event": "BuildSystemSemaphoreButton",
+      "clips": [
+        "AudioClip/Barrier_Build_01.ogg"
+      ]
+    },
+    {
+      "category": "MenuUI",
+      "event": "LevelSelectButton",
+      "clips": [
+        "AudioClip/button 4.wav"
+      ]
+    },
+    {
+      "category": "MenuUI",
+      "event": "LevelSelectComplete",
+      "clips": [
+        "AudioClip/Rail1 1.wav"
+      ]
+    },
+    {
+      "category": "MenuUI",
+      "event": "LevelSelectMove",
+      "clips": [
+        "AudioClip/Menu_LevelButton_Move_01.ogg",
+        "AudioClip/Menu_LevelButton_Move_02.ogg"
+      ]
+    },
+    {
+      "category": "MenuUI",
+      "event": "LockedLevelButton",
+      "clips": [
+        "AudioClip/Menu_LevelButton_Locked_01.ogg"
+      ]
+    },
+    {
+      "category": "MenuUI",
+      "event": "RegularMenuButton",
+      "clips": [
+        "AudioClip/button17.wav"
+      ]
+    },
+    {
+      "category": "MenuUI",
+      "event": "WorldSelect",
+      "clips": [
+        "AudioClip/Menu_WorldSelection_01.ogg",
+        "AudioClip/Menu_WorldSelection_02.ogg",
+        "AudioClip/Menu_WorldSelection_03.ogg"
+      ]
+    },
+    {
+      "category": "MenuUI",
+      "event": "InactiveButton",
+      "clips": [
+        "AudioClip/Menu_Inactive_Button.ogg"
+      ]
+    },
+    {
+      "category": "MenuUI",
+      "event": "OutOfBoundsWorld",
+      "clips": [
+        "AudioClip/Menu_Out_Of_Bounds_World.ogg"
+      ]
+    },
+    {
+      "category": "LevelFlow",
+      "event": "LevelComplete",
+      "clips": [
+        "AudioClip/next level.wav"
+      ]
+    },
+    {
+      "category": "LevelFlow",
+      "event": "LevelEnter",
+      "clips": [
+        "AudioClip/bell open.wav"
+      ]
+    },
+    {
+      "category": "LevelFlow",
+      "event": "LevelExit",
+      "clips": [
+        "AudioClip/level exit.wav"
+      ]
+    },
+    {
+      "category": "LevelFlow",
+      "event": "LevelFail",
+      "clips": [
+        "AudioClip/fail.wav"
+      ]
+    },
+    {
+      "category": "Barriers",
+      "event": "BarrierClose",
+      "clips": [
+        "AudioClip/Barrier_Close_02.ogg"
+      ]
+    },
+    {
+      "category": "Barriers",
+      "event": "BarrierFailClose",
+      "clips": [
+        "AudioClip/Barrier_Fail_Close_01.ogg"
+      ]
+    },
+    {
+      "category": "Barriers",
+      "event": "BarrierOpen",
+      "clips": [
+        "AudioClip/Barrier_Open_02.ogg"
+      ]
+    },
+    {
+      "category": "Barriers",
+      "event": "SemaphoreOpen",
+      "clips": [
+        "AudioClip/Semaphore_Open_01.ogg"
+      ]
+    },
+    {
+      "category": "Car",
+      "event": "CarCrash",
+      "clips": [
+        "AudioClip/car_crash.wav"
+      ]
+    },
+    {
+      "category": "Car",
+      "event": "CarDerail",
+      "clips": [
+        "AudioClip/metal screech.wav"
+      ]
+    },
+    {
+      "category": "Car",
+      "event": "CarRiding",
+      "clips": [
+        "AudioClip/move 3.wav"
+      ]
+    },
+    {
+      "category": "Car",
+      "event": "TrolleyCrash",
+      "clips": [
+        "AudioClip/zderzenie drezyn mellow.wav"
+      ]
+    },
+    {
+      "category": "Car",
+      "event": "TrolleyRiding",
+      "clips": [
+        "AudioClip/wagoniki move 2.wav"
+      ]
+    },
+    {
+      "category": "Locomotive",
+      "event": "LocomotiveConnectCorrect",
+      "clips": [
+        "AudioClip/wagonik4.wav"
+      ]
+    },
+    {
+      "category": "Locomotive",
+      "event": "LocomotiveConnectWrong",
+      "clips": [
+        "AudioClip/klank.wav"
+      ]
+    },
+    {
+      "category": "Rail",
+      "event": "RailBuild",
+      "clips": [
+        "AudioClip/button.wav"
+      ]
+    },
+    {
+      "category": "Rail",
+      "event": "RailButtonPass",
+      "clips": [
+        "AudioClip/button.wav"
+      ]
+    },
+    {
+      "category": "Rail",
+      "event": "RailDestroy",
+      "clips": [
+        "AudioClip/build_noises 3 midpass.wav"
+      ]
+    },
+    {
+      "category": "Rail",
+      "event": "SemaphoreBuild",
+      "clips": [
+        "AudioClip/Barrier_Build_04.ogg"
+      ]
+    },
+    {
+      "category": "Rail",
+      "event": "SwitchRailPass",
+      "clips": [
+        "AudioClip/button 4.wav"
+      ]
+    },
+    {
+      "category": "Rail",
+      "event": "TripleRailBuild",
+      "clips": [
+        "AudioClip/TripleConnection.wav"
+      ]
+    },
+    {
+      "category": "Rail",
+      "event": "TripleRailDirectionChange",
+      "clips": [
+        "AudioClip/triplechangedir -4st.wav"
+      ]
+    },
+    {
+      "category": "Rail",
+      "event": "TripleRailDirectionChangeByRail",
+      "clips": [
+        "AudioClip/triplechangedir.wav"
+      ]
+    },
+    {
+      "category": "Rail",
+      "event": "ColoredRailChange",
+      "clips": [
+        "AudioClip/ColoredRail_Dir_Change.ogg"
+      ]
+    },
+    {
+      "category": "Rail",
+      "event": "SemaphoreDestroy",
+      "clips": [
+        "AudioClip/Semaphore_Open_02.ogg"
+      ]
+    },
+    {
+      "category": "Tunnels",
+      "event": "TunnelCrash",
+      "clips": [
+        "AudioClip/impact tunel.wav"
+      ]
+    },
+    {
+      "category": "Tunnels",
+      "event": "TunnelEnter",
+      "clips": [
+        "AudioClip/enter tunel.wav"
+      ]
+    },
+    {
+      "category": "Tunnels",
+      "event": "TunnelExit",
+      "clips": [
+        "AudioClip/exit tunnel.wav"
+      ]
+    },
+    {
+      "category": "Stations",
+      "event": "Arrive",
+      "clips": [
+        "AudioClip/Station_Departure.ogg"
+      ]
+    },
+    {
+      "category": "Stations",
+      "event": "Departure",
+      "clips": [
+        "AudioClip/Station_Departure.ogg"
+      ]
+    },
+    {
+      "category": "Stations",
+      "event": "GetOn",
+      "clips": [
+        "AudioClip/Station_Get_On.ogg"
+      ]
+    },
+    {
+      "category": "Story",
+      "event": "StoryCardSwipe",
+      "clips": [
+        "AudioClip/Story_Card_Swipe_02.ogg"
+      ]
+    },
+    {
+      "category": "Story",
+      "event": "StoryExit",
+      "clips": [
+        "AudioClip/button17.wav"
+      ]
+    },
+    {
+      "category": "Story",
+      "event": "Petting",
+      "clips": [
+        "AudioClip/sfx_pet_2.ogg",
+        "AudioClip/sfx_pet_1.ogg"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "sourcePath": "AnimationClip/anim_vfx_carstop_intro.anim",
+      "sourceGuid": "96b959381fc5dc44e99d0ff68c0c63f9",
+      "importedPath": "CatExpress/RailReference/Animations/Clips/anim_vfx_carstop_intro.anim",
+      "kind": "AnimationClip"
+    },
+    {
+      "sourcePath": "AnimationClip/anim_vfx_carstop_loop.anim",
+      "sourceGuid": "8994f85481e27c943ad15f4b7cdaa765",
+      "importedPath": "CatExpress/RailReference/Animations/Clips/anim_vfx_carstop_loop.anim",
+      "kind": "AnimationClip"
+    },
+    {
+      "sourcePath": "AnimationClip/anim_vfx_carstop_none.anim",
+      "sourceGuid": "25e6c6b0c2282844aba502a5adead9b0",
+      "importedPath": "CatExpress/RailReference/Animations/Clips/anim_vfx_carstop_none.anim",
+      "kind": "AnimationClip"
+    },
+    {
+      "sourcePath": "AnimatorController/ac_vfx_carstop.controller",
+      "sourceGuid": "91f36ab8a0b87a54bb9ace1028443d6a",
+      "importedPath": "CatExpress/RailReference/Animations/Controllers/ac_vfx_carstop.controller",
+      "kind": "AnimatorController"
+    },
+    {
+      "sourcePath": "AudioClip/Barrier_Build_01.ogg",
+      "sourceGuid": "845d5db3ab94dd348a896e20565c444c",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Barrier_Build_01.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Barrier_Build_04.ogg",
+      "sourceGuid": "4fd746be433400940ae761c3b808130b",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Barrier_Build_04.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Barrier_Close_02.ogg",
+      "sourceGuid": "68ed0bf46aaa1354da97c5be1b7f6b9c",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Barrier_Close_02.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Barrier_Fail_Close_01.ogg",
+      "sourceGuid": "f0b2eedd6e616544986ba5fe0e2aa136",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Barrier_Fail_Close_01.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Barrier_Open_02.ogg",
+      "sourceGuid": "efe8928706f2114448731917d109802b",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Barrier_Open_02.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/ColoredRail_Dir_Change.ogg",
+      "sourceGuid": "5c69c88d2ba65774595be5320683df83",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/ColoredRail_Dir_Change.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Menu_Inactive_Button.ogg",
+      "sourceGuid": "f15b6f851b8418a4994629819ffcf491",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Menu_Inactive_Button.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Menu_LevelButton_Locked_01.ogg",
+      "sourceGuid": "cc3e6597f3e9fbe48974b2fbd2d18d8e",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Menu_LevelButton_Locked_01.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Menu_LevelButton_Move_01.ogg",
+      "sourceGuid": "9b31138de5e690b429f00cb6c7a1c38f",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Menu_LevelButton_Move_01.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Menu_LevelButton_Move_02.ogg",
+      "sourceGuid": "42ca6149891d58041a48e819a96c1055",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Menu_LevelButton_Move_02.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Menu_Out_Of_Bounds_World.ogg",
+      "sourceGuid": "fe4859fe912997f48bac237c58c04d95",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Menu_Out_Of_Bounds_World.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Menu_WorldSelection_01.ogg",
+      "sourceGuid": "567723588c8dcb04bbcc5b51536eb5e3",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Menu_WorldSelection_01.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Menu_WorldSelection_02.ogg",
+      "sourceGuid": "39af807b1119c5a4f9e2e3e2a8252c79",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Menu_WorldSelection_02.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Menu_WorldSelection_03.ogg",
+      "sourceGuid": "b2b5a7475737f6a4c999daff6d0e41d8",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Menu_WorldSelection_03.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Rail1 1.wav",
+      "sourceGuid": "32b0baf546e9ad94881520a33cb7a4da",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Rail1 1.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Rail1.wav",
+      "sourceGuid": "41d39fbc40930824ea65d915d8ea0303",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Rail1.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Semaphore_Open_01.ogg",
+      "sourceGuid": "c8e4fd0560807024c91e9597895fa08e",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Semaphore_Open_01.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Semaphore_Open_02.ogg",
+      "sourceGuid": "41f892d9343581e4eac45e6359dec813",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Semaphore_Open_02.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Station_Departure.ogg",
+      "sourceGuid": "2f715906fe2e0aa428bd72c7bbe8668e",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Station_Departure.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Station_Get_On.ogg",
+      "sourceGuid": "9cfe9163b6565a34aa508a5da567049a",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Station_Get_On.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/Story_Card_Swipe_02.ogg",
+      "sourceGuid": "d81439ac5a821a547bde12f24f0eaaf9",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/Story_Card_Swipe_02.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/TripleConnection.wav",
+      "sourceGuid": "0c98cc978a63dc04d99a2e2c113362bf",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/TripleConnection.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/UI_Undo_Button.ogg",
+      "sourceGuid": "dd3d4dba2a5754642b8dc74390536372",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/UI_Undo_Button.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/bell open.wav",
+      "sourceGuid": "23fc2679c796b204c82b9eb8ec80e6d3",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/bell open.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/build_noises 3 midpass.wav",
+      "sourceGuid": "7ab5b8d9a77a0a748b68600b385a2dd5",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/build_noises 3 midpass.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/button 3.wav",
+      "sourceGuid": "f2c4bc1d8af9370478d01f7440f73d83",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/button 3.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/button 4.wav",
+      "sourceGuid": "b58b05ce41f84f84593086f4fa76f104",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/button 4.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/button 5_preprocessed.wav",
+      "sourceGuid": "0f854fb00b561e84d8b72a8773d512ed",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/button 5_preprocessed.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/button.wav",
+      "sourceGuid": "f49c51718ef81df4ea6d487303eaa698",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/button.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/button17.wav",
+      "sourceGuid": "819d4ba7ca99e87488865b1db52a5f4e",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/button17.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/button_regular.wav",
+      "sourceGuid": "41fb86f7ab613ab4e8e7673ba915e4ad",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/button_regular.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/car_crash.wav",
+      "sourceGuid": "3f3e13a7c22e5b842b5b25564aced720",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/car_crash.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/enter tunel.wav",
+      "sourceGuid": "c07873c444d64414292c7db49d950b27",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/enter tunel.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/exit tunnel.wav",
+      "sourceGuid": "33a7ff239badec74ba7924e5d45f2de3",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/exit tunnel.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/fail.wav",
+      "sourceGuid": "126c0f735f023334e8a09e0d33f9eeb6",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/fail.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/ffwhistle.wav",
+      "sourceGuid": "99015e4969faa7b44bb208537763b740",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/ffwhistle.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/ground noises 4.wav",
+      "sourceGuid": "c478ef60158ca3c4e910b0cfda3e66fd",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/ground noises 4.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/impact tunel.wav",
+      "sourceGuid": "06d04a8c3aa700e40888471faed6cfd6",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/impact tunel.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/klank.wav",
+      "sourceGuid": "bdfca05b859c632498f7cfaca8bd5dd4",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/klank.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/klik 7.wav",
+      "sourceGuid": "126230e7abf519b4cb781ae665ac29b6",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/klik 7.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/level exit.wav",
+      "sourceGuid": "3eac83cdb2d34b849a1821025b9311f1",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/level exit.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/menu fail.wav",
+      "sourceGuid": "0c7c84ce59fc7c147aa1bb58b6222c21",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/menu fail.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/metal screech.wav",
+      "sourceGuid": "bbb18df9eec00634fa4c9354167fae2c",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/metal screech.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/move 3.wav",
+      "sourceGuid": "aa82e3cd9c0767d4993ae9b307afd187",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/move 3.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/next level.wav",
+      "sourceGuid": "de990148104b1a74cbc627566bef4984",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/next level.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/revers.wav",
+      "sourceGuid": "42d20088b6c45484f8367c05771ac454",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/revers.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/sfx_pet_1.ogg",
+      "sourceGuid": "f9a0cc4dd54bd9749969af903a5dff03",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/sfx_pet_1.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/sfx_pet_2.ogg",
+      "sourceGuid": "526bc3dc0a04d4d47a58f3a4b80af272",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/sfx_pet_2.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/start whistle.wav",
+      "sourceGuid": "9e38994975d14924f8b8cbe20987d819",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/start whistle.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/steam_fade.ogg",
+      "sourceGuid": "83179334450f9a649b7b00f18ad1430f",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/steam_fade.ogg",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/triplechangedir -4st.wav",
+      "sourceGuid": "92c4887bbf1ad25478ce4ccbc69df80a",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/triplechangedir -4st.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/triplechangedir.wav",
+      "sourceGuid": "110e6a2dbd504d84b93c3a7567d064e6",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/triplechangedir.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/wagonik4.wav",
+      "sourceGuid": "2a898f33b03d50740acdce30739fca76",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/wagonik4.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/wagoniki move 2.wav",
+      "sourceGuid": "16c6b3594c2e7d443ad7fbef4f9ff8ba",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/wagoniki move 2.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "AudioClip/zderzenie drezyn mellow.wav",
+      "sourceGuid": "0847fd79d8a9fe046ad19f16255552c5",
+      "importedPath": "CatExpress/RailReference/Audio/SFX/zderzenie drezyn mellow.wav",
+      "kind": "AudioClip"
+    },
+    {
+      "sourcePath": "GameObject/BarrierTile.prefab",
+      "sourceGuid": "92952937f028a5b4e82557e99abdca26",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/BarrierTile.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "GameObject/Car.prefab",
+      "sourceGuid": "0b7ef04a1e7f3d6429e8504cbc9f50a2",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/Car.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "GameObject/CarSwapTile.prefab",
+      "sourceGuid": "b111059c7b940c34eb05311830ca2b4b",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/CarSwapTile.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "GameObject/DecorationScene.prefab",
+      "sourceGuid": "e87557d169ce11f4cb600ce27a8214c0",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/DecorationScene.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "GameObject/LocomotiveTile.prefab",
+      "sourceGuid": "952d93a088921a843a52c67efb109b88",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/LocomotiveTile.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "GameObject/PressurePlateTile.prefab",
+      "sourceGuid": "9a9dfb63faf532c4da74f680b3a306e0",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/PressurePlateTile.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "GameObject/RailBaseDestroyAnim.prefab",
+      "sourceGuid": "ae37012d90eca4448860ea6d47d60526",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/RailBaseDestroyAnim.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "GameObject/RailTile.prefab",
+      "sourceGuid": "371062e3280637d46a6fabf7a1abb2a8",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/RailTile.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "GameObject/River.prefab",
+      "sourceGuid": "c7e28a2ce0d897041b88d745bb9a26bf",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/River.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "GameObject/SemaphoreTile.prefab",
+      "sourceGuid": "a6fdc0414f7f0f944abe9720e8a5b8ac",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/SemaphoreTile.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "GameObject/StationTile.prefab",
+      "sourceGuid": "f4223fcbb39fa8846b0700a485e711ec",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/StationTile.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "GameObject/SwitchRailTile.prefab",
+      "sourceGuid": "b5cad02eb58f6e144a770e60507279d1",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/SwitchRailTile.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "GameObject/TunnelTile.prefab",
+      "sourceGuid": "a9a29fb4d0c57994cad53ea1e920ba13",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/TunnelTile.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "GameObject/VFX_RailPlacement.prefab",
+      "sourceGuid": "842cd0015a6fd02498a8039296763df9",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/VFX_RailPlacement.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "GameObject/WorldPivot.prefab",
+      "sourceGuid": "2c692ffcd875ee34899dc99404cfd530",
+      "importedPath": "CatExpress/RailReference/Prefabs/SourceGuidSanitized/WorldPivot.prefab",
+      "kind": "GameObject"
+    },
+    {
+      "sourcePath": "Material/FloorRenderTextureMaterial.mat",
+      "sourceGuid": "256f9952e61e5f4409fe83c2aaa13ffb",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/FloorRenderTextureMaterial.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/M_Barrier.mat",
+      "sourceGuid": "51bff27cbf980e344b88fa355ca2c545",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/M_Barrier.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/M_Button.mat",
+      "sourceGuid": "1600ba2dab52d3b40adafe20da803101",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/M_Button.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/M_Cat.mat",
+      "sourceGuid": "f78e869abeafb5d42bb4aad70db3ac22",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/M_Cat.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/M_Tunel_TypeA.mat",
+      "sourceGuid": "5e674efd825eab649a12e85256ab0ccf",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/M_Tunel_TypeA.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/M_cat_0.mat",
+      "sourceGuid": "56bbf2ded44677b45a8b8a507f66d87f",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/Variants/SourceSuffix0/M_cat.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/M_cat_post.mat",
+      "sourceGuid": "84c55e5cae0590f4b8583459b3e38ccc",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/M_cat_post.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/defaultMat.mat",
+      "sourceGuid": "37760004964204243b7a3b5afe24f81d",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/defaultMat.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_ArrowMaterial.mat",
+      "sourceGuid": "37c7d18aceb90444293a27c7e735c11d",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_ArrowMaterial.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_CarDirectionArrow.mat",
+      "sourceGuid": "43d9c6fc8bb2df44b9b69d32f8111c8d",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_CarDirectionArrow.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_CarSmoke.mat",
+      "sourceGuid": "a7919082e5e9f9f48be0963946c42e81",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_CarSmoke.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_Drezyna.mat",
+      "sourceGuid": "01bbe56cc224b50459e124be83aa4a09",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_Drezyna.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_IndestructiblePlank.mat",
+      "sourceGuid": "2afc3fa7a47d9d44ca6dd5af70eda210",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_IndestructiblePlank.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_LocomotiveSprite.mat",
+      "sourceGuid": "e84780732a8a7904e8c09784b2c91b46",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_LocomotiveSprite.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_LocomotiveWernope_ID0.mat",
+      "sourceGuid": "310eee5b40212e0499957d91f5e3da7d",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_LocomotiveWernope_ID0.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_LocomotiveWernope_ID1.mat",
+      "sourceGuid": "4cccb48f3a3aea9478def73b9d551300",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_LocomotiveWernope_ID1.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_OnlyOutline.mat",
+      "sourceGuid": "7f97eb24a29adcb4d8b8dd6adaadabc7",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_OnlyOutline.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_OnlyOutlineIndestructibleBlock.mat",
+      "sourceGuid": "000bd8249686c774cb67b6bc2453c2f9",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_OnlyOutlineIndestructibleBlock.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_OnlyOutlineWood.mat",
+      "sourceGuid": "bf976a7920a8afa46aaa543aad822714",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_OnlyOutlineWood.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_PlatformWernope_ID0.mat",
+      "sourceGuid": "51ad87488aebaea41b6764bc533c6988",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_PlatformWernope_ID0.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_PlatformWernope_ID1.mat",
+      "sourceGuid": "b788b1c84ead9944eacdba16122af423",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_PlatformWernope_ID1.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_PlatformWernope_base.mat",
+      "sourceGuid": "af2553427e6c47e4a99280e233c30f73",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_PlatformWernope_base.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_RailDefault.mat",
+      "sourceGuid": "9c7c2e506599b5147b55f347dc75509c",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_RailDefault.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_RailDefaultWood.mat",
+      "sourceGuid": "b17babaa119a52d46a3996eb4ccc445c",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_RailDefaultWood.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_RailLocomotive.mat",
+      "sourceGuid": "a42e17840ffa9064397a0e2d2c4258db",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_RailLocomotive.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_RiverShader.mat",
+      "sourceGuid": "04628ae45202e8e48b7eaa4fa09bc0b6",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_RiverShader.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_SemaphoreBlack.mat",
+      "sourceGuid": "80936555cc4b5f240b8df3b7cfad6e66",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_SemaphoreBlack.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_SemaphoreLamp_Gray.mat",
+      "sourceGuid": "f130932c4c648824f9ec4cfd97a5fe2b",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_SemaphoreLamp_Gray.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_SemaphoreLamp_Half1.mat",
+      "sourceGuid": "1a368677cd911a947b3c5d2039c36dd2",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_SemaphoreLamp_Half1.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_SemaphoreSpriteScroll.mat",
+      "sourceGuid": "a90918751f8eb154daf7ed882aae18c1",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_SemaphoreSpriteScroll.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_SemaphoreYellow.mat",
+      "sourceGuid": "a218df9b1553c4e499564bc91b3c0805",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_SemaphoreYellow.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_SwitchRail.mat",
+      "sourceGuid": "49aa1285d739a1b47bcbc21aac0eb389",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_SwitchRail.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_SwitchRailButton.mat",
+      "sourceGuid": "04db746af3f1bee47b3b226b7a3ff664",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_SwitchRailButton.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_TrainSteam.mat",
+      "sourceGuid": "163dc9ce6b24abb4f801291713c5fa01",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_TrainSteam.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_VFX_RailPlacement.mat",
+      "sourceGuid": "0d95db44bdd76e143a1e3505707a261a",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_VFX_RailPlacement.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_Wagon_NEW_ID0.mat",
+      "sourceGuid": "39b1b36f297cbb84a87149138e8e6833",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_Wagon_NEW_ID0.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_Wagon_NEW_ID1.mat",
+      "sourceGuid": "42cd51540ef24bb4696de4c1ca39c743",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_Wagon_NEW_ID1.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_tmp_RotateParticles.mat",
+      "sourceGuid": "936bedcc066e36e45996fff92accd4fe",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_tmp_RotateParticles.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_vfx_ButtonPress_Dot.mat",
+      "sourceGuid": "7c3c884b8765d574596b965022b380b8",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_vfx_ButtonPress_Dot.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_vfx_ButtonPress_Square.mat",
+      "sourceGuid": "4617a38cbe643c94896bb4c18e13542d",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_vfx_ButtonPress_Square.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_vfx_carConnect.mat",
+      "sourceGuid": "8ce1b25d7fde1ca4391499f7539b8911",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_vfx_carConnect.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/mat_vfx_carCrash.mat",
+      "sourceGuid": "2814705c92b180943a81466484303243",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/mat_vfx_carCrash.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Material/pociagi_Aga_02_C_wycinanietla_2.mat",
+      "sourceGuid": "8b2ad8299bbdf6d4c97cb1dade3505bb",
+      "importedPath": "CatExpress/RailReference/Materials/Recovered/pociagi_Aga_02_C_wycinanietla_2.mat",
+      "kind": "Material"
+    },
+    {
+      "sourcePath": "Mesh/Car.asset",
+      "sourceGuid": "5799532b7e613c447b777eeab09c6795",
+      "importedPath": "CatExpress/RailReference/Meshes/Car.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/Chimney.asset",
+      "sourceGuid": "47d1050cfd3d6a848bedc11cbd476467",
+      "importedPath": "CatExpress/RailReference/Meshes/Chimney.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/Circle.001.asset",
+      "sourceGuid": "43b4701ff760c5645ae17f61861cbf22",
+      "importedPath": "CatExpress/RailReference/Meshes/Circle.001.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/Circle.asset",
+      "sourceGuid": "7c3e207ebefdcb542a62bde87f7495d1",
+      "importedPath": "CatExpress/RailReference/Meshes/Circle.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/Cylinder.001.asset",
+      "sourceGuid": "b6bc2dc6fe2a962438440cc288b3e297",
+      "importedPath": "CatExpress/RailReference/Meshes/Cylinder.001.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/Cylinder.asset",
+      "sourceGuid": "b27451e695df53e4c8cbdb726a51811e",
+      "importedPath": "CatExpress/RailReference/Meshes/Cylinder.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/Cylinder2.asset",
+      "sourceGuid": "c037beed82cd2a642a711adc9f3212d5",
+      "importedPath": "CatExpress/RailReference/Meshes/Cylinder2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/Cylinder_0.asset",
+      "sourceGuid": "a541a72cb2a6f424e91ed72a339ef13e",
+      "importedPath": "CatExpress/RailReference/Meshes/Variants/SourceSuffix0/Cylinder.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/Platform.asset",
+      "sourceGuid": "23778b3a1b9b3904aa632ddf15a074f7",
+      "importedPath": "CatExpress/RailReference/Meshes/Platform.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/Plow.asset",
+      "sourceGuid": "6234604438c37914baf9258f7eaeae6f",
+      "importedPath": "CatExpress/RailReference/Meshes/Plow.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/Roof.asset",
+      "sourceGuid": "69509cf31ae5a6149b2a04e6c4ba56b2",
+      "importedPath": "CatExpress/RailReference/Meshes/Roof.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/Roof_0.asset",
+      "sourceGuid": "63796157cade0294eac2632df5d060c3",
+      "importedPath": "CatExpress/RailReference/Meshes/Variants/SourceSuffix0/Roof.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueColumn_bottom.asset",
+      "sourceGuid": "9eddfa3b5e106fa4c9cbb9f62c6038e9",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueColumn_bottom.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueColumn_broken.asset",
+      "sourceGuid": "915aaccef20b44c47b86a11a2b452a68",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueColumn_broken.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueColumn_middle.asset",
+      "sourceGuid": "f542565f1191571428d8f5d115afd8c1",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueColumn_middle.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueColumn_top.asset",
+      "sourceGuid": "29181e6e318f7ce429df9fcd47c69070",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueColumn_top.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueColumn_top_type2.asset",
+      "sourceGuid": "99314c088edbaf447a8aed1a3be29fc7",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueColumn_top_type2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueOiveBush1.asset",
+      "sourceGuid": "a6506a1a58ca57b4384c99a5406c5012",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueOiveBush1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueOiveBush2.asset",
+      "sourceGuid": "dd86dc100c055584b9f985287293bc35",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueOiveBush2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueOliveTree1.asset",
+      "sourceGuid": "1de469489f8ce324e904c6f280670386",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueOliveTree1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueOliveTree2.asset",
+      "sourceGuid": "02a22303c5c2c0c47b76a9642ea46675",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueOliveTree2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueRock.asset",
+      "sourceGuid": "b845e49a850693a4dbe1d2065eb141c4",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueRock.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueRock2.asset",
+      "sourceGuid": "d86680be98e38ab4e9ff1fba8a812efd",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueRock2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueStatue.asset",
+      "sourceGuid": "a244ef6ebcec8284aa09ce6071b0b368",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueStatue.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueStatue1.asset",
+      "sourceGuid": "59898d04f205cf745987f065b805bf13",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueStatue1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueStatue2.asset",
+      "sourceGuid": "cecf8834554ba5a43ab495e11fb80575",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueStatue2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueStatue3.asset",
+      "sourceGuid": "bca5909d7e8dac74faf0aeedbc289eda",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueStatue3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_AntiqueStatueEyes.asset",
+      "sourceGuid": "fecc08d0fc98ad441b3dadedb63240b8",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_AntiqueStatueEyes.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Bag.asset",
+      "sourceGuid": "e3a9b59e9fd1b0941b33e0f50d219284",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Bag.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Bag_strap.asset",
+      "sourceGuid": "ae8f56f6f2ffa8a4f97a0554bf3f4242",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Bag_strap.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Barrier.asset",
+      "sourceGuid": "79df310bc261ebb4c9375fd0d9d526ee",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Barrier.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BarrierBase.asset",
+      "sourceGuid": "22f939354347ada4396fd1269a4ea1aa",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BarrierBase.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower1.asset",
+      "sourceGuid": "7d541854da8b0b54a8f76520e429d972",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower10.asset",
+      "sourceGuid": "7350f7df9ab70374c8a04e633bbea5f7",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower10.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower11.asset",
+      "sourceGuid": "fa35bed162ab71c4e872848a22a4007a",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower11.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower12.asset",
+      "sourceGuid": "72948bf3eb9cb5d469360888ff765e07",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower12.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower13.asset",
+      "sourceGuid": "8e95c862a5d46da49ae3624368bc5f19",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower13.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower14.asset",
+      "sourceGuid": "022672355f96dcc4c822807af8ed1d24",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower14.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower15.asset",
+      "sourceGuid": "f522f918372bb86469a385aeace8ee25",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower15.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower16.asset",
+      "sourceGuid": "ca52035e4283e4b408b2a7d8637e532f",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower16.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower17.asset",
+      "sourceGuid": "a9f6ef7ef6f19ee408913f5c589f4f8d",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower17.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower18.asset",
+      "sourceGuid": "d8973b8a07993c6408ce481dd08e40c4",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower18.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower19.asset",
+      "sourceGuid": "4872377beebd2754997eb4acd47699c9",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower19.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower2.asset",
+      "sourceGuid": "8c411a95fc2309d4ba5709e49ebd9743",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower3.asset",
+      "sourceGuid": "7a94389c9c84ad1498c42e80fd08008b",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower4.asset",
+      "sourceGuid": "25ae5efc34a110b4690d96862ed1d043",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower4.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower5.asset",
+      "sourceGuid": "0cc4c08d54fc67c4e9c8f97f7c5ff65a",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower5.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower6.asset",
+      "sourceGuid": "1e7e9577fb8995f4380f09175df40196",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower6.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower7.asset",
+      "sourceGuid": "03290f42f16ad6e43968079f2ba01985",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower7.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower8.asset",
+      "sourceGuid": "8d9ac732fab3a9242b56b3bdad7f5fce",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower8.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachFlower9.asset",
+      "sourceGuid": "c16ef86cd51879941a9adc1c71aabd68",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachFlower9.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachHouse1A.asset",
+      "sourceGuid": "d248d20cb90b0c84c8a0042e47417c55",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachHouse1A.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachHouse1B.asset",
+      "sourceGuid": "487ef5da4bb5eb840829709cafe9c8f0",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachHouse1B.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachHouse1C.asset",
+      "sourceGuid": "b2268894c3ed67b41a046b52b4d2459a",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachHouse1C.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachHouse1D.asset",
+      "sourceGuid": "eb538bddff2c07f4289d759841446df2",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachHouse1D.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachHouse2A.asset",
+      "sourceGuid": "0e23235cd8917c946bc98d9ff619f02b",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachHouse2A.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachHouse2B.asset",
+      "sourceGuid": "41c3cbc405ed92a4d8a84e9506da52e7",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachHouse2B.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachHouse2C.asset",
+      "sourceGuid": "833a1cf15805e764794409485525801e",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachHouse2C.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachHouse2D.asset",
+      "sourceGuid": "b1c9af4bbb4590848b11cd3fd33e0430",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachHouse2D.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachHouse2E.asset",
+      "sourceGuid": "c720797b1485cb5459c1ac982cf6017a",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachHouse2E.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachHouse2F.asset",
+      "sourceGuid": "ba73352626ca37847bf3eb706c59e2d0",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachHouse2F.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm1A.asset",
+      "sourceGuid": "f2404725754f2904d81a79e687ac32b1",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm1A.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm1B.asset",
+      "sourceGuid": "b4f22a53320b2a643a9aa11f8663f751",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm1B.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm1C.asset",
+      "sourceGuid": "1642810c20de7fe4896368309eb6d191",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm1C.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm1D.asset",
+      "sourceGuid": "e678a4f4b8fd9604d8b331258ac46b5f",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm1D.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm1E.asset",
+      "sourceGuid": "a5c3b232f54a79a42b54caaa7b91efcb",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm1E.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm1F.asset",
+      "sourceGuid": "15d49db027176b3498cedf4a1e7bb910",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm1F.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm1G.asset",
+      "sourceGuid": "e22539628bea6d749941c5f5e0ee00ac",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm1G.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm2A.asset",
+      "sourceGuid": "603e53a45f718f143abe0939c3fb2b5e",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm2A.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm2B.asset",
+      "sourceGuid": "37744c07f45163d4eaa4fbd11b5a5645",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm2B.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm2C.asset",
+      "sourceGuid": "f6764c6ac42edde42a34193aa4f3fc91",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm2C.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm2D.asset",
+      "sourceGuid": "ad2cf3cbcdd3aa043b8922a67f0a76ae",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm2D.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm2F.asset",
+      "sourceGuid": "c9f5da69edbd90c4eba2853f65ef994b",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm2F.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm2G.asset",
+      "sourceGuid": "b596420e307286844ae3809e9766778e",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm2G.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm3A.asset",
+      "sourceGuid": "4a485ee4cf86f5c409eeffbaead481dc",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm3A.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm3B.asset",
+      "sourceGuid": "a74e2502d9e31b34694a514c9eb73f5a",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm3B.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm3C.asset",
+      "sourceGuid": "6e2f17565b7edee4baeb878f94bed315",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm3C.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm3D.asset",
+      "sourceGuid": "f362ee7bc924c20489374156a0ca377b",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm3D.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm3E.asset",
+      "sourceGuid": "88c73eb63dd23044e8d92597ce0d983f",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm3E.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm3F.asset",
+      "sourceGuid": "0514418cfa9c6bf43840c734e6bf8228",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm3F.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachPalm3G.asset",
+      "sourceGuid": "01084e019ff654d429789321b4e1f109",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachPalm3G.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachSeaweed1A.asset",
+      "sourceGuid": "ebc3e97837dfe0c4da443205eb391f9a",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachSeaweed1A.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachSeaweed1B.asset",
+      "sourceGuid": "d5f9093c9dbb3e941af2d6848ce87c79",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachSeaweed1B.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachSeaweed1C.asset",
+      "sourceGuid": "a24a3366b2f349d4b93744e5b0c60c1a",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachSeaweed1C.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachSeaweed1D.asset",
+      "sourceGuid": "ed11640f8e043fc4db8ecc05e7170c93",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachSeaweed1D.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachSeaweed1E.asset",
+      "sourceGuid": "1c2437bb620db0c4ea4ac18f9a3f6064",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachSeaweed1E.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachSeaweed1F.asset",
+      "sourceGuid": "95c40276a574de44db2b1cea498b2c0a",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachSeaweed1F.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachStone1.asset",
+      "sourceGuid": "74a231d3ba39d9841921d5c5b8e6e19b",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachStone1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachStone2.asset",
+      "sourceGuid": "59b6b11f8c54a8a45bf9a734a0491f5c",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachStone2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_BeachStone3.asset",
+      "sourceGuid": "ad50bff6480bfdc409cfad6687f59ae5",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_BeachStone3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Bench.asset",
+      "sourceGuid": "ea085f6da67cd8143a4d2159871d695d",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Bench.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Bench_Legs.asset",
+      "sourceGuid": "1f1d2202b64567e488658fb123f28c84",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Bench_Legs.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Box.asset",
+      "sourceGuid": "fed127f6265d9bd4c95e75f1b8e36116",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Box.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Box1.asset",
+      "sourceGuid": "b44c2262be94ac84683f014acde90931",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Box1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Button.asset",
+      "sourceGuid": "cc9ee5f1820218f49a5f30496bf09772",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Button.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_ButtonBase.asset",
+      "sourceGuid": "607af399c190ad9449d7ea30451a4ed4",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_ButtonBase.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Cactus.asset",
+      "sourceGuid": "fe93c34d0959ba649921458318d992fd",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Cactus.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Cactus1.asset",
+      "sourceGuid": "73899db07ff04ea49922f17e8620ce19",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Cactus1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Cactus2.asset",
+      "sourceGuid": "c7afa134ec21c1e46be836d3cf72b0ca",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Cactus2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Cactus3.asset",
+      "sourceGuid": "bf07b566a26f48848b75f84ebdada6cd",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Cactus3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Cactus4.asset",
+      "sourceGuid": "1d8ee583664707944accc315aace155d",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Cactus4.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Candle1.asset",
+      "sourceGuid": "cc173c5c024b51f4ea6ccf442b2e75a3",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Candle1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Candle2.asset",
+      "sourceGuid": "4df533068b6a436439b2008b71ae5cf4",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Candle2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Candle3.asset",
+      "sourceGuid": "f6cf158f671342646b8f23f84096b5b0",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Candle3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Candle3A.asset",
+      "sourceGuid": "7b119e0fd63ee974c97d770f0adad9b2",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Candle3A.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Candy1.asset",
+      "sourceGuid": "2b2fdcbeaaf4775478e01368a7dc43a5",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Candy1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Candy2.asset",
+      "sourceGuid": "e83159635e827f64abdd92b96daa24cc",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Candy2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Candy3.asset",
+      "sourceGuid": "b1c421e1b314c0244a3724e13a0dd2ad",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Candy3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Cat.asset",
+      "sourceGuid": "49df8eef3252b8e4da31f60bf4c81e75",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Cat.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_CatEars.asset",
+      "sourceGuid": "aeb39605c09812546840dd8992cc042f",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_CatEars.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_CatEars_0.asset",
+      "sourceGuid": "51947a69c63e57845b20dd09c7f73f07",
+      "importedPath": "CatExpress/RailReference/Meshes/Variants/SourceSuffix0/SM_CatEars.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_CatEyes.asset",
+      "sourceGuid": "2398880857cca504cabcaa9e083c3dd5",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_CatEyes.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_CatEyes_0.asset",
+      "sourceGuid": "6289d8808a7a8394dba467a85805fd25",
+      "importedPath": "CatExpress/RailReference/Meshes/Variants/SourceSuffix0/SM_CatEyes.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_CatHead.asset",
+      "sourceGuid": "75cc3150f4eaa384f8c20ef317008414",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_CatHead.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_CatHead_0.asset",
+      "sourceGuid": "7c0f5faa4a1d8944ca181bc5c5aa05d3",
+      "importedPath": "CatExpress/RailReference/Meshes/Variants/SourceSuffix0/SM_CatHead.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Cat_0.asset",
+      "sourceGuid": "49927a7a0a52c164987eae4baf9dc17e",
+      "importedPath": "CatExpress/RailReference/Meshes/Variants/SourceSuffix0/SM_Cat.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Clock.asset",
+      "sourceGuid": "5e1edc66133ef3742901327d3feb866f",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Clock.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Clock_Top.asset",
+      "sourceGuid": "0cee75418e5acf446ac6bc2759c216a8",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Clock_Top.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DeadTree.asset",
+      "sourceGuid": "9f2031a48a50ef145ab662fd01802a40",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DeadTree.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationBush1.asset",
+      "sourceGuid": "2311a5be8f942f24795df5601878dbe8",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationBush1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationDesert_1.asset",
+      "sourceGuid": "5719dea077948aa489bb2c29385b1cca",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationDesert_1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationDesert_1a.asset",
+      "sourceGuid": "b3b5de7a7eae228418f5baa1db7279d4",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationDesert_1a.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationDesert_1b.asset",
+      "sourceGuid": "9a7606977e250bf44abd71942053835a",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationDesert_1b.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationDesert_1c.asset",
+      "sourceGuid": "468241742f3c8bd42837cc932f1123e1",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationDesert_1c.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationDesert_2.asset",
+      "sourceGuid": "15784f74341263c4d86d9e7df166d4c5",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationDesert_2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationDesert_2a.asset",
+      "sourceGuid": "a588c42245c194040a8a1e33d349af42",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationDesert_2a.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationDesert_3.asset",
+      "sourceGuid": "ce8260a5009d8124eba0c0ab95f02f54",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationDesert_3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationDesert_3a.asset",
+      "sourceGuid": "3d2bcbbf54d7d4144aa65525bbacb003",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationDesert_3a.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationDesert_4.asset",
+      "sourceGuid": "5b0f88d161aac914c9032020f55ac6ad",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationDesert_4.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationDesert_4a.asset",
+      "sourceGuid": "9b1ea6a8d9e95a0408e95d7c94fbdba2",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationDesert_4a.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationDesert_4b.asset",
+      "sourceGuid": "bda424d565db1304592f97787a3fea42",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationDesert_4b.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationDesert_4c.asset",
+      "sourceGuid": "af55f9089700dd240ae8ff6d414d9cb1",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationDesert_4c.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationDesert_4d.asset",
+      "sourceGuid": "c0b23f50d57539841a590a0f59211f47",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationDesert_4d.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationDesert_4e.asset",
+      "sourceGuid": "bbd8f668908a4ec48b37a2be0a473265",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationDesert_4e.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree1.asset",
+      "sourceGuid": "0e77c6933faf2b041ace35e4df97a415",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree1a.asset",
+      "sourceGuid": "aa4482b18b6a8934dba9e98013ad6bcf",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree1a.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree3.asset",
+      "sourceGuid": "3067ed82248dfad4da08c1f3a04b900b",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree3a.asset",
+      "sourceGuid": "84dfdeb8f98a85647aa3b90d9fb3fe73",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree3a.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree3b.asset",
+      "sourceGuid": "b1922613cf106ec4a84392686af1348c",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree3b.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree3c.asset",
+      "sourceGuid": "6d8f479c8c04c8c47b42ab5ae581b37d",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree3c.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree4.asset",
+      "sourceGuid": "91901bc4f8bfd3142a257c0b1ecd95ae",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree4.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree4a.asset",
+      "sourceGuid": "58f8a18bda0630a4e92c632eb0faacdd",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree4a.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree5.asset",
+      "sourceGuid": "a561748e7a60d8f47b5d94fcacca5607",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree5.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree5A.asset",
+      "sourceGuid": "825f2a3a65ab2df4fab4ab93b004b455",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree5A.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree6.asset",
+      "sourceGuid": "55c9b17dcb2935747aa92a1c948cdaf7",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree6.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree6a.asset",
+      "sourceGuid": "c2566e5049a244647b27d981113fc67d",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree6a.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree6b.asset",
+      "sourceGuid": "b3c86fa7a89b94b40afb844e9d79e622",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree6b.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree6c.asset",
+      "sourceGuid": "86d803610bc16914ebff647a46734edf",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree6c.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree6d.asset",
+      "sourceGuid": "3c7987245c932a3449f55e5f715749a8",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree6d.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree7.asset",
+      "sourceGuid": "da398d8d479683b49870819a5681cf5c",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree7.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree7a.asset",
+      "sourceGuid": "0d27a65d23b874d47bf29a89c128a8d3",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree7a.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree8.asset",
+      "sourceGuid": "4a10853f5aba0f44faf304b5dc147e66",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree8.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DecorationTree8a.asset",
+      "sourceGuid": "a1023d93653304542901a1f7422443c2",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DecorationTree8a.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Decoration_Add1.asset",
+      "sourceGuid": "d79d95a2dc1755d4f8b88cb084a51097",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Decoration_Add1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Decoration_Add2.asset",
+      "sourceGuid": "edb94bfeab54c044f9e84667d88b4160",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Decoration_Add2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Decoration_Add3.asset",
+      "sourceGuid": "e5e9c2bda8ed92649a1d4b673ec44c0d",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Decoration_Add3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Decoration_Bush2.asset",
+      "sourceGuid": "995892538af11a248a522b3ac09c3b14",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Decoration_Bush2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Decoration_Bush3.asset",
+      "sourceGuid": "5d4e59f0bc6a5a14cbc37de2563e503f",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Decoration_Bush3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Decoration_Stone1.asset",
+      "sourceGuid": "ce20fb51d92b3be4298a155a7add4d39",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Decoration_Stone1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Decoration_Stone2.asset",
+      "sourceGuid": "5c42a6b8c0d04234090ca4ab2b5efc0b",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Decoration_Stone2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Decoration_Stone3.asset",
+      "sourceGuid": "5e0cd0a1ebe856943a3a863228e667ea",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Decoration_Stone3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Decoration_Stone4.asset",
+      "sourceGuid": "5a81a3e637293e04092cfe8d190b2bfe",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Decoration_Stone4.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Decoration_Tree2.asset",
+      "sourceGuid": "6a8bf2fd625c41345a159d32857ef9d4",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Decoration_Tree2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Decoration_Tree2a.asset",
+      "sourceGuid": "e146686688732ec40b4b8dc7e7b19506",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Decoration_Tree2a.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Decoration_Tree2b.asset",
+      "sourceGuid": "94d172b82ef89234fb486af8614cd392",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Decoration_Tree2b.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Decoration_Tree2c.asset",
+      "sourceGuid": "153963b24f7de9e45a61a815185b9f08",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Decoration_Tree2c.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Decoration_Tree2d.asset",
+      "sourceGuid": "a9d6a258aee864f47a56f3e38fcd8e8b",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Decoration_Tree2d.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DesertStone_1.asset",
+      "sourceGuid": "515f9d93577a4b3409deb1b3ac465ca5",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DesertStone_1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DesertStone_1a.asset",
+      "sourceGuid": "17edc04edb2c3fd43a855b473bf65b50",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DesertStone_1a.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DesertStone_2.asset",
+      "sourceGuid": "c959538dbb5c97941a966ed855e61179",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DesertStone_2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DesertStone_2a.asset",
+      "sourceGuid": "b93458ac7a4db6d49895912968a67a9e",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DesertStone_2a.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_DesertStone_2b.asset",
+      "sourceGuid": "8874e6c353406b44ab4f962ccbf0b855",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_DesertStone_2b.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Drezyna.asset",
+      "sourceGuid": "4c994da5a4638cc4d9855f53e38a9d9c",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Drezyna.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Drezyna1.asset",
+      "sourceGuid": "541bae9e9e57f4743807237cca51f769",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Drezyna1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Drezyna2.asset",
+      "sourceGuid": "8c697e196bec04c41846c11fe444bd9c",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Drezyna2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Drezyna3.asset",
+      "sourceGuid": "7d8136cd45101244f8f260568f5320f5",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Drezyna3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Drezyna4.asset",
+      "sourceGuid": "3d95b92dc402d2b409f41c6b36495dd1",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Drezyna4.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Fence.001.asset",
+      "sourceGuid": "3a87bf5bb3c15404b93ac31ae1e5bcf8",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Fence.001.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Fence.002.asset",
+      "sourceGuid": "debec13f7cdc0014fa66bd162fd75663",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Fence.002.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Fence_0.asset",
+      "sourceGuid": "b380c06f9fdb3d541bc8b46b83e0cc58",
+      "importedPath": "CatExpress/RailReference/Meshes/Variants/SourceSuffix0/SM_Fence.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Fireplace.asset",
+      "sourceGuid": "e84c378564c2cae45a1752bba5ceff91",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Fireplace.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Fireplace1.asset",
+      "sourceGuid": "68131fd9743d14a4584436b199d1a355",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Fireplace1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Fireplace2.asset",
+      "sourceGuid": "c24df8f108b52de40acb2dc0405d20ae",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Fireplace2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Flowerbed.asset",
+      "sourceGuid": "30012363995e10b43beeeea46ba02d48",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Flowerbed.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Flowerbed_base.asset",
+      "sourceGuid": "1ce41c8789d1a1a4980e83746c4ce2a6",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Flowerbed_base.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Grass_1.asset",
+      "sourceGuid": "f5cda5b78dcda3c488db8b471a7744bd",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Grass_1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Grass_2.asset",
+      "sourceGuid": "151973db3a6cbad44bc2e6a5bad726f3",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Grass_2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Grass_3.asset",
+      "sourceGuid": "c8177a28a9b6cc746bb03fde9e315d58",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Grass_3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Grass_4.asset",
+      "sourceGuid": "405dbbeec8c175346ad1c32c716f6345",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Grass_4.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Grass_5.asset",
+      "sourceGuid": "5b793882a92c64a4b9e8885d0d0a7ccc",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Grass_5.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Hedge.asset",
+      "sourceGuid": "ff008601ca30fa146ae1fcb6289adacc",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Hedge.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Hedge_base.asset",
+      "sourceGuid": "6168505d081bebc488f6d784bf7cf8b9",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Hedge_base.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_House1A.asset",
+      "sourceGuid": "242e91dc4f97ac64bae733eb68fee56e",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_House1A.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_House1B.asset",
+      "sourceGuid": "9926f69f47c2426439110f8ad2020765",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_House1B.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_House1C.asset",
+      "sourceGuid": "06b2ebf6f24917e4395a3c96f2663eb3",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_House1C.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_House1D.asset",
+      "sourceGuid": "27bbd698488732b4e8f345287e2838b7",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_House1D.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_House2A.asset",
+      "sourceGuid": "82e22be1816db1a46b700bd6babed00b",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_House2A.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_House2B.asset",
+      "sourceGuid": "e69fe1d5bf3dd1540846e2e47d55f537",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_House2B.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_House2C.asset",
+      "sourceGuid": "f5ac52f72ba8ada438ad18e3ebf7e9b7",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_House2C.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_House2D.asset",
+      "sourceGuid": "cc4bc08e41b8a8741bcd1019b1610070",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_House2D.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_House2E.asset",
+      "sourceGuid": "95e36726627d6f348989a21af26e3c49",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_House2E.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_House2F.asset",
+      "sourceGuid": "a714ae26799b9b54a9c0981c52abab00",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_House2F.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Locomotive.asset",
+      "sourceGuid": "9af954e8aedd4b542998dcc195ebea05",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Locomotive.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Obstacle.asset",
+      "sourceGuid": "de41173d2747f704798c55c07aded537",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Obstacle.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_ObstacleSign.asset",
+      "sourceGuid": "7d4be4b0a9711d04a96c02fb76e00162",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_ObstacleSign.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_ObstacleSign1.asset",
+      "sourceGuid": "6585fdf7e00fb514c976e7ef2f202666",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_ObstacleSign1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_ObstacleTrunk.asset",
+      "sourceGuid": "94e487efba40faa448cb56822fa2ed06",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_ObstacleTrunk.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_ObstacleWell.asset",
+      "sourceGuid": "1829fe7bb43e2e74c9c619684cb72154",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_ObstacleWell.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_ObstacleWell1.asset",
+      "sourceGuid": "e99e7e36fe32ec246808088c5448250d",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_ObstacleWell1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Obstacle_Barrel.asset",
+      "sourceGuid": "d3ae39466d684c947be30b4234fe5812",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Obstacle_Barrel.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Obstacle_L.asset",
+      "sourceGuid": "4d72a61b73dcefd4696b722bdbc9d020",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Obstacle_L.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Plant_potted_long.asset",
+      "sourceGuid": "c45a2abe6e97e594b9169caa9dcf1aa6",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Plant_potted_long.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Plant_potted_long_1.asset",
+      "sourceGuid": "bfdc1d71fb8d0eb4199e4b23512f452e",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Plant_potted_long_1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Plant_potted_short.asset",
+      "sourceGuid": "b1c69239003430544b422bb95f640bfb",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Plant_potted_short.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Plant_potted_short_1.asset",
+      "sourceGuid": "1efa6ee2707c0cd4989f54440f827497",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Plant_potted_short_1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Platform.asset",
+      "sourceGuid": "ee96b44a4a8463c40a313513d5298df7",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Platform.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Platform1.asset",
+      "sourceGuid": "5eecd057053f2024e86dcbad7494811a",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Platform1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Platform2.asset",
+      "sourceGuid": "211a6cebcad8caf4cbdd2461096a148a",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Platform2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Platform2_base.asset",
+      "sourceGuid": "aa2c54548de8c144eafc73e9a738ea91",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Platform2_base.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Platform2_floor.asset",
+      "sourceGuid": "936cdd2f1316c5d4a9b2231534edba3b",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Platform2_floor.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Platform2_sign.asset",
+      "sourceGuid": "4d8602eaa053aa942b8bd2c300df74d2",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Platform2_sign.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Platform2_signlegs.asset",
+      "sourceGuid": "cc00ab181679b6f4680b87d70febb88d",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Platform2_signlegs.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Platform3.asset",
+      "sourceGuid": "9f0b544629c7bda4ba63e756b2c610fc",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Platform3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Platform4.asset",
+      "sourceGuid": "ef8aa5a38534b2843b66cb810dd268d2",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Platform4.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Platform5.asset",
+      "sourceGuid": "5e3a925cc905c5049bb060774c563306",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Platform5.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Pot.asset",
+      "sourceGuid": "1c4f12d4886fd1f4799f6ebaed112bfe",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Pot.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Pot1.asset",
+      "sourceGuid": "e832a22f76776064dae5fe456f1d1491",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Pot1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Pot2.asset",
+      "sourceGuid": "773b1216e29f86646aa880653eda9b8d",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Pot2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_SakuraTree.asset",
+      "sourceGuid": "c0859c2019b543949906788044ab3219",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_SakuraTree.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_SakuraTreeB.asset",
+      "sourceGuid": "a1b359f1c396782479c620746cfa0aeb",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_SakuraTreeB.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Semaphore_base.asset",
+      "sourceGuid": "4783addc6f7873948802378bb61d5aff",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Semaphore_base.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Semaphore_base2.asset",
+      "sourceGuid": "54ca393a282b6f942a2117f42660f5ac",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Semaphore_base2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Semaphore_light1.asset",
+      "sourceGuid": "01519215bbeb4184385b131fe146c002",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Semaphore_light1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Semaphore_light2.asset",
+      "sourceGuid": "ac2cf5a8c0a73e94eacb0cfb7974322f",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Semaphore_light2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Skeleton1.asset",
+      "sourceGuid": "f6462cef3311b68478db0c719c4ea161",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Skeleton1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Skeleton2.asset",
+      "sourceGuid": "50c9b4de6631a7d41937c9a6551632bd",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Skeleton2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Skeleton3.asset",
+      "sourceGuid": "3d664b7b6b989924490ed300985b07fe",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Skeleton3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Skii.asset",
+      "sourceGuid": "3a36d9314405d75419c23c6edc180e30",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Skii.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Skii1.asset",
+      "sourceGuid": "42b2a6000212293429e517e580f7a66f",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Skii1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Skii2.asset",
+      "sourceGuid": "cedc3cd1d60739041aed3ffbc38e02ff",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Skii2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Skii3.asset",
+      "sourceGuid": "c9214082f5718ce4b945350fab94ea61",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Skii3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Skull.asset",
+      "sourceGuid": "7827fd4b52bc0414d8caba21aa26bef5",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Skull.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Snowman.asset",
+      "sourceGuid": "49f154f4423280047984a583e3ad2fc2",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Snowman.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Snowman1.asset",
+      "sourceGuid": "fe5d1975eec48184db57f4334e756735",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Snowman1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Snowman2.asset",
+      "sourceGuid": "2ae5569011423fe4ba119e7359689e7a",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Snowman2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Snowman3.asset",
+      "sourceGuid": "9900aa9ae3372dc45bc8e24d5fbc9504",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Snowman3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Stall_base.asset",
+      "sourceGuid": "0820a7466648b2747820ccc55562912d",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Stall_base.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Stall_box.asset",
+      "sourceGuid": "82a9d8d6df4d4f14e825d4fbe821b7c0",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Stall_box.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Stall_countertop.asset",
+      "sourceGuid": "abe9606b16a4f384c9f21951d4e8c455",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Stall_countertop.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Stall_frame.asset",
+      "sourceGuid": "196c2d251f9b868478e5d2bc359098dc",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Stall_frame.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Stall_organizer.asset",
+      "sourceGuid": "3dee0ab9dc1b08a4da9e0db24367022b",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Stall_organizer.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Stall_roof.asset",
+      "sourceGuid": "8d503856ee715b341baf880eb6821fd4",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Stall_roof.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Suitcase.asset",
+      "sourceGuid": "4ee4afb1b204ff34ba1f2a86cebf0f4d",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Suitcase.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Suitcase_handle.asset",
+      "sourceGuid": "dfb509b94ad593742813e24783a65b05",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Suitcase_handle.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Suitcase_wheels.asset",
+      "sourceGuid": "5af0a9c68fe77e14e8615411d43941ca",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Suitcase_wheels.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Switch.asset",
+      "sourceGuid": "03c4ad830f070f44d8e4dab8124b30ec",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Switch.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_SwitchBase.asset",
+      "sourceGuid": "4966c338313d9e248a15be7f87dcd302",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_SwitchBase.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Szyny_Straight.asset",
+      "sourceGuid": "aeb690707e50bb840af50ec4f824c9df",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Szyny_Straight.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Szyny_Straight_0.asset",
+      "sourceGuid": "3cfae08de3e8f7145b203b66b087a906",
+      "importedPath": "CatExpress/RailReference/Meshes/Variants/SourceSuffix0/SM_Szyny_Straight.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Szyny_Switch.asset",
+      "sourceGuid": "cc7940f454da8de44bbb53a558586164",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Szyny_Switch.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Szyny_Switch_0.asset",
+      "sourceGuid": "c99a6117002a6754fa2925433eeab339",
+      "importedPath": "CatExpress/RailReference/Meshes/Variants/SourceSuffix0/SM_Szyny_Switch.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Szyny_Turn.asset",
+      "sourceGuid": "975b59f5fbe62764c8ffe3df9b1de356",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Szyny_Turn.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Szyny_Turn_0.asset",
+      "sourceGuid": "6a930e5a508782d489a5edb83c9bbf37",
+      "importedPath": "CatExpress/RailReference/Meshes/Variants/SourceSuffix0/SM_Szyny_Turn.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Table.asset",
+      "sourceGuid": "81fa970e53e59454ca9d16abf47a1c41",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Table.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Table_Chair.asset",
+      "sourceGuid": "be9d7b37a84ec0a4d8cb40d2ca10fa09",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Table_Chair.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Table_Mug.asset",
+      "sourceGuid": "b986c9766c697ca4681a5e66437a85c5",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Table_Mug.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Table_Parasol.asset",
+      "sourceGuid": "6678a4e39da170f4782b605a4348d34b",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Table_Parasol.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Tent.asset",
+      "sourceGuid": "a98a47c3e1ff2c9488296b524d9a0338",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Tent.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Ticket_Gate.asset",
+      "sourceGuid": "6a1264f7dd2516044b824f6d7f800850",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Ticket_Gate.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Ticket_Gate_Bar.asset",
+      "sourceGuid": "50d2f8b4ac5228e41907ebc94e35d2f3",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Ticket_Gate_Bar.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Track_Straight.asset",
+      "sourceGuid": "f85e200068a8b104b8a5a3d761b57bba",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Track_Straight.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Track_Straight_0.asset",
+      "sourceGuid": "4a39a975ea87f5e40988360fdd52b3fc",
+      "importedPath": "CatExpress/RailReference/Meshes/Variants/SourceSuffix0/SM_Track_Straight.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Track_Switch.asset",
+      "sourceGuid": "6a24ac8b9ef0a86439f7458d607f21b4",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Track_Switch.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Track_Switch_0.asset",
+      "sourceGuid": "291c454fe66852a4aaac6734b9d2c7f3",
+      "importedPath": "CatExpress/RailReference/Meshes/Variants/SourceSuffix0/SM_Track_Switch.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Track_Turn.asset",
+      "sourceGuid": "a2354c50752ee8643a2e73e2cf2723d4",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Track_Turn.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Track_Turn_0.asset",
+      "sourceGuid": "3e3e9b485c2afb841a92cf6dd018c445",
+      "importedPath": "CatExpress/RailReference/Meshes/Variants/SourceSuffix0/SM_Track_Turn.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Tunel_TypeB.asset",
+      "sourceGuid": "c4ff0819deb889d4685e3b247e0e29f0",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Tunel_TypeB.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Vending_Machine.asset",
+      "sourceGuid": "460aa6845ab60d045bd08cb015ff0b6a",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Vending_Machine.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_Vending_Machine_Items.asset",
+      "sourceGuid": "bc8cd9c6fc3842e4cb6dd4e812270913",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_Vending_Machine_Items.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_WarningSign.asset",
+      "sourceGuid": "ad2c3adb2fde77e41a3216dc86865d60",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_WarningSign.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_WarningSign1.asset",
+      "sourceGuid": "654bae4b535fef64db0705458c942f54",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_WarningSign1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_flowerbush.asset",
+      "sourceGuid": "000dcc39bc2a1af46914011b87558b15",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_flowerbush.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/SM_flowerbush_f.asset",
+      "sourceGuid": "54d8563d5b7aa1644a7345e9fc906194",
+      "importedPath": "CatExpress/RailReference/Meshes/SM_flowerbush_f.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/Wheels.asset",
+      "sourceGuid": "aaee5cce6a01d5b489f091530bb8d6a5",
+      "importedPath": "CatExpress/RailReference/Meshes/Wheels.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/WindowFrames.asset",
+      "sourceGuid": "e90f17e5f8cb4934c96d47ac6a238eef",
+      "importedPath": "CatExpress/RailReference/Meshes/WindowFrames.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/WindowFrames_0.asset",
+      "sourceGuid": "d37905dd957531c4e93e722fc12fa5e5",
+      "importedPath": "CatExpress/RailReference/Meshes/Variants/SourceSuffix0/WindowFrames.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/default.asset",
+      "sourceGuid": "8976bca1703b4f64fb8c8df9592d6e57",
+      "importedPath": "CatExpress/RailReference/Meshes/default.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_Locomotive2_base.asset",
+      "sourceGuid": "74a8f2f41cd602c4fa62916aac39f574",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_Locomotive2_base.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_Locomotive2_bottom.asset",
+      "sourceGuid": "6758e76cb49d49644ba503f36f68a2a2",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_Locomotive2_bottom.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_Locomotive2_chimney.asset",
+      "sourceGuid": "a05d6c0197f2335449c2e3ed5e184d88",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_Locomotive2_chimney.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_Locomotive2_front.asset",
+      "sourceGuid": "fc83c2146d8f88743a90def58ea6427e",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_Locomotive2_front.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_Locomotive2_frontdeco1.asset",
+      "sourceGuid": "a238c6a02a796dc4b9e6b87b95e4aba2",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_Locomotive2_frontdeco1.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_Locomotive2_frontdeco2.asset",
+      "sourceGuid": "2ff1aaba5b0cf7c46888648d8a1b14a3",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_Locomotive2_frontdeco2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_Locomotive2_plow.asset",
+      "sourceGuid": "7698c3e2977d1ae4084ebb8dfa7adb04",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_Locomotive2_plow.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_Locomotive2_rings.asset",
+      "sourceGuid": "2d01aaa0893b81f4aaefd48b3ad3751b",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_Locomotive2_rings.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_Locomotive2_roof.asset",
+      "sourceGuid": "429d3688137f18546a9ce198c21362bf",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_Locomotive2_roof.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_Locomotive2_wheels.asset",
+      "sourceGuid": "e39dd403806b4f6409f549dbeeda9d69",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_Locomotive2_wheels.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_Locomotive2_windowframes.asset",
+      "sourceGuid": "53a594069f86c6342b6e892cbcecd308",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_Locomotive2_windowframes.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_Torii.asset",
+      "sourceGuid": "aaa01ff94e937104c83dc1f3daecc019",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_Torii.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_Torii_top.asset",
+      "sourceGuid": "63ac35b7542e70b4896408846e6d98b4",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_Torii_top.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_car2_base.asset",
+      "sourceGuid": "426232a7a38c0194db57cc6aad888270",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_car2_base.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_car2_wheels.asset",
+      "sourceGuid": "9d70f193fb7ed8642848937fbb32d126",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_car2_wheels.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_car2_winodowframes.asset",
+      "sourceGuid": "9a2c421df7a07d741b48df153ca63c41",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_car2_winodowframes.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_cat_post.asset",
+      "sourceGuid": "10eb10bde770bfc4692519c790a7b0f3",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_cat_post.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_cat_postbag.asset",
+      "sourceGuid": "d780e09f17aab4a48a52c650f8cde47f",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_cat_postbag.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_electric_pole.asset",
+      "sourceGuid": "5d493813cf6589b44a748e994357d1d1",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_electric_pole.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_fence.asset",
+      "sourceGuid": "fbef20eaf71e5a04ba49cf43cc8a8640",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_fence.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_fence2.asset",
+      "sourceGuid": "752b2a3cd06931043b6687db1c59900a",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_fence2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_fence3.asset",
+      "sourceGuid": "ed17e62b78f89a04784e664ef295a5c2",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_fence3.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_jHouse.asset",
+      "sourceGuid": "a3a33a59bb8d7b14fa6c4a0667dcf7fb",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_jHouse.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_jHouse2.asset",
+      "sourceGuid": "d3e5c1da97589834891503f4b4dac6f4",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_jHouse2.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_jHouse2_roof.asset",
+      "sourceGuid": "bc0dd6f72840e0244bd6e34512940f08",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_jHouse2_roof.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_jHouse2_roof_side.asset",
+      "sourceGuid": "deb755b200d3ec84aa54f323a1d1a51a",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_jHouse2_roof_side.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_jHouse2_sign.asset",
+      "sourceGuid": "9731a052cb21a6144b39a00ba334b437",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_jHouse2_sign.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_jHouse_roof.asset",
+      "sourceGuid": "1c1ca9b57500c6341862e122832ad526",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_jHouse_roof.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_jHouse_roof_side.asset",
+      "sourceGuid": "bf08b535576c45441a185325b47a71a0",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_jHouse_roof_side.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_jHouse_sign.asset",
+      "sourceGuid": "e00ccc8e7fa59c846ae126ded8d2ed06",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_jHouse_sign.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_jLantern.asset",
+      "sourceGuid": "897e4f176ca9b7f44898dde09d1499ee",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_jLantern.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_jLatnern_stand.asset",
+      "sourceGuid": "1b496a5abcec5d84e9bdfa627b100655",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_jLatnern_stand.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_jLatnern_stand_middle.asset",
+      "sourceGuid": "a88742f966fa986408a5aab08d703b5d",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_jLatnern_stand_middle.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_jLatnern_stand_roof.asset",
+      "sourceGuid": "cb848780992fcf1478f249d7dbe46d6c",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_jLatnern_stand_roof.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_mailbox.asset",
+      "sourceGuid": "934360fa4ad676440b95583227e66321",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_mailbox.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_mailbox_base.asset",
+      "sourceGuid": "1fdb1a41e8fa27341b6c358dea9f2957",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_mailbox_base.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_mailbox_roof.asset",
+      "sourceGuid": "d4cc933edd891b844be761c5b41d6d00",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_mailbox_roof.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_platform2A.asset",
+      "sourceGuid": "65f95597b62a2f646a840afd983a7d98",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_platform2A.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_platform2B.asset",
+      "sourceGuid": "94d0ad10f3edcbc49b1dbc61d3df252c",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_platform2B.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_shrine.asset",
+      "sourceGuid": "b15ecf9ea66e33c489dece63e0ed409c",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_shrine.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_shrine_base.asset",
+      "sourceGuid": "11e043ae79e033840a1160629263fbc3",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_shrine_base.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_shrine_detail.asset",
+      "sourceGuid": "5eeae47968598e94d8ffe5d8b321401f",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_shrine_detail.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_shrine_logs.asset",
+      "sourceGuid": "4d7004c1460a91c4aa73159abd1e72ae",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_shrine_logs.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_shrine_roof.asset",
+      "sourceGuid": "8ffa4941ac7fafe4982bdb4b32ab7790",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_shrine_roof.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_sign.asset",
+      "sourceGuid": "57880f884824ea743a67d7fcc73f526d",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_sign.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Mesh/sm_sign_back.asset",
+      "sourceGuid": "75087648fd5e1184f80ffb36aac3b6d5",
+      "importedPath": "CatExpress/RailReference/Meshes/sm_sign_back.asset",
+      "kind": "Mesh"
+    },
+    {
+      "sourcePath": "Shader/Railbound_BakedFloorShader.shader",
+      "sourceGuid": "dae05920633733c41a361b50f42223bd",
+      "importedPath": "CatExpress/RailReference/Shaders/Recovered/Railbound_BakedFloorShader.shader",
+      "kind": "Shader"
+    },
+    {
+      "sourcePath": "Shader/Railbound_OnlyOutline.shader",
+      "sourceGuid": "28fc94d594328ff4b8fcd9e4707b6f8e",
+      "importedPath": "CatExpress/RailReference/Shaders/Recovered/Railbound_OnlyOutline.shader",
+      "kind": "Shader"
+    },
+    {
+      "sourcePath": "Shader/Railbound_OutlineToon-ColorMap.shader",
+      "sourceGuid": "f6c26c0410a27c848ba6bf10a76af776",
+      "importedPath": "CatExpress/RailReference/Shaders/Recovered/Railbound_OutlineToon-ColorMap.shader",
+      "kind": "Shader"
+    },
+    {
+      "sourcePath": "Shader/Railbound_SimpleShadowReceiver.shader",
+      "sourceGuid": "486d380a29c343648844261794404224",
+      "importedPath": "CatExpress/RailReference/Shaders/Recovered/Railbound_SimpleShadowReceiver.shader",
+      "kind": "Shader"
+    },
+    {
+      "sourcePath": "Shader/Railbound_Toon-ColorMap.shader",
+      "sourceGuid": "0e4863fb3e89e4a49a6b60898a09eb04",
+      "importedPath": "CatExpress/RailReference/Shaders/Recovered/Railbound_Toon-ColorMap.shader",
+      "kind": "Shader"
+    },
+    {
+      "sourcePath": "Shader/Railbound_UltimateOutlineToon.shader",
+      "sourceGuid": "e05f92a70280d7d439e870d60136887c",
+      "importedPath": "CatExpress/RailReference/Shaders/Recovered/Railbound_UltimateOutlineToon.shader",
+      "kind": "Shader"
+    },
+    {
+      "sourcePath": "Shader/Sprites_Default-Scroll.shader",
+      "sourceGuid": "272ddddd36acc594686e4d8307222085",
+      "importedPath": "CatExpress/RailReference/Shaders/Recovered/Sprites_Default-Scroll.shader",
+      "kind": "Shader"
+    },
+    {
+      "sourcePath": "Shader/Unlit_FloorShader.shader",
+      "sourceGuid": "f13f1e05cf1ecec4cb29a3b42a9a6743",
+      "importedPath": "CatExpress/RailReference/Shaders/Recovered/Unlit_FloorShader.shader",
+      "kind": "Shader"
+    },
+    {
+      "sourcePath": "Shader/Unlit_RiverShader.shader",
+      "sourceGuid": "38301b578663dea4f81bc09063c0f16a",
+      "importedPath": "CatExpress/RailReference/Shaders/Recovered/Unlit_RiverShader.shader",
+      "kind": "Shader"
+    },
+    {
+      "sourcePath": "Shader/Unlit_Transparent Color.shader",
+      "sourceGuid": "79e72681069b4794a94bea4e5911a5c1",
+      "importedPath": "CatExpress/RailReference/Shaders/Recovered/Unlit_Transparent Color.shader",
+      "kind": "Shader"
+    },
+    {
+      "sourcePath": "Sprite/sem_light_tex.asset",
+      "sourceGuid": "4e531091c1957a3428b8b9800667755c",
+      "importedPath": "CatExpress/RailReference/Sprites/sem_light_tex.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/tex_game_bubble_in.asset",
+      "sourceGuid": "26b3d2856356c444cbc64263b7ac0c97",
+      "importedPath": "CatExpress/RailReference/Sprites/tex_game_bubble_in.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/tex_game_bubble_out.asset",
+      "sourceGuid": "886f21c386a6dbe438e58e1a57ef0626",
+      "importedPath": "CatExpress/RailReference/Sprites/tex_game_bubble_out.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/tex_stripes_diag.asset",
+      "sourceGuid": "6bd9563e04cc5cc459d7079c0499a7f6",
+      "importedPath": "CatExpress/RailReference/Sprites/tex_stripes_diag.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/tex_ui_rsquareborder_256.asset",
+      "sourceGuid": "5ce0273f6e7e0d44b80ea59f69393dfd",
+      "importedPath": "CatExpress/RailReference/Sprites/tex_ui_rsquareborder_256.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/tex_ui_rsquareborder_256_outline.asset",
+      "sourceGuid": "49f4a90b7a345eb49a71de12341fa3b5",
+      "importedPath": "CatExpress/RailReference/Sprites/tex_ui_rsquareborder_256_outline.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/tex_ui_tmp_squareborder.asset",
+      "sourceGuid": "d232ad5dc522f0e47ac039c6df303a6e",
+      "importedPath": "CatExpress/RailReference/Sprites/tex_ui_tmp_squareborder.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/tex_ui_tmp_triplearrow2.asset",
+      "sourceGuid": "565de3acfacb5254b8be00ed2f2f60ff",
+      "importedPath": "CatExpress/RailReference/Sprites/tex_ui_tmp_triplearrow2.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/tex_wagon_arrow_fill.asset",
+      "sourceGuid": "1e50969b431fced43ba7adea7c0961ba",
+      "importedPath": "CatExpress/RailReference/Sprites/tex_wagon_arrow_fill.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/tex_wagon_arrow_outline.asset",
+      "sourceGuid": "3d464495beeaa2e44b94d1a1dafe88f6",
+      "importedPath": "CatExpress/RailReference/Sprites/tex_wagon_arrow_outline.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/tex_wagon_outlined_arrow.asset",
+      "sourceGuid": "4da44f56faa23014ea9ffa15033c1829",
+      "importedPath": "CatExpress/RailReference/Sprites/tex_wagon_outlined_arrow.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/vfx_carstop_0.asset",
+      "sourceGuid": "edeaea5bf072bae47b423598ee3fccc6",
+      "importedPath": "CatExpress/RailReference/Sprites/vfx_carstop_0.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/vfx_carstop_1.asset",
+      "sourceGuid": "e773303f9abc62144820431076f6f155",
+      "importedPath": "CatExpress/RailReference/Sprites/vfx_carstop_1.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/vfx_carstop_2.asset",
+      "sourceGuid": "f2a8fc69a64bc19498e0aaa2a2278b0f",
+      "importedPath": "CatExpress/RailReference/Sprites/vfx_carstop_2.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/vfx_carstop_3.asset",
+      "sourceGuid": "9d64f78bb45e032468d19d7e90f57f0f",
+      "importedPath": "CatExpress/RailReference/Sprites/vfx_carstop_3.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/vfx_carstop_4.asset",
+      "sourceGuid": "ee6bb6682baa18a48a378182358f8bc5",
+      "importedPath": "CatExpress/RailReference/Sprites/vfx_carstop_4.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/vfx_carstop_5.asset",
+      "sourceGuid": "fe4f4570ee54df54eab27c2a20ca668b",
+      "importedPath": "CatExpress/RailReference/Sprites/vfx_carstop_5.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/vfx_carstop_6.asset",
+      "sourceGuid": "bfe7663de533869478860f180c2e9bd1",
+      "importedPath": "CatExpress/RailReference/Sprites/vfx_carstop_6.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Sprite/vfx_carstop_7.asset",
+      "sourceGuid": "b7dd59ae62be8b44d99f6f4f8c54cc8d",
+      "importedPath": "CatExpress/RailReference/Sprites/vfx_carstop_7.asset",
+      "kind": "Sprite"
+    },
+    {
+      "sourcePath": "Texture2D/NotoSansJP-Bold SDF Atlas.png",
+      "sourceGuid": "d04507e2760f3fd44958b2eeae9a598e",
+      "importedPath": "CatExpress/RailReference/Textures/NotoSansJP-Bold SDF Atlas.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/NotoSansJP-Medium SDF Atlas.png",
+      "sourceGuid": "4bd1b63b767177747b8d1a11e092ef9b",
+      "importedPath": "CatExpress/RailReference/Textures/NotoSansJP-Medium SDF Atlas.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/Rubik-Black SDF Atlas.png",
+      "sourceGuid": "039574939b6a2fc4f9fd53cfb866cef2",
+      "importedPath": "CatExpress/RailReference/Textures/Rubik-Black SDF Atlas.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/Rubik-SemiBold SDF Atlas.png",
+      "sourceGuid": "492bdb2e8d6e62f49ab87df031feeb36",
+      "importedPath": "CatExpress/RailReference/Textures/Rubik-SemiBold SDF Atlas.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/T_Barrier_DM.png",
+      "sourceGuid": "5e3620d189f90b3438aea7a58d38602f",
+      "importedPath": "CatExpress/RailReference/Textures/T_Barrier_DM.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/T_Button_DM.png",
+      "sourceGuid": "a397d4f816321844b865ea2e83dc89a5",
+      "importedPath": "CatExpress/RailReference/Textures/T_Button_DM.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/T_Cat_D.png",
+      "sourceGuid": "96a3f3961c25e74429386b9f24b08568",
+      "importedPath": "CatExpress/RailReference/Textures/T_Cat_D.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/T_Cat_Mask.png",
+      "sourceGuid": "bd1602a59b054f646ad1b98e2759c1ad",
+      "importedPath": "CatExpress/RailReference/Textures/T_Cat_Mask.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/T_Drezyna_D.png",
+      "sourceGuid": "9f26fe2e4830dfb45a540c9f663dc94a",
+      "importedPath": "CatExpress/RailReference/Textures/T_Drezyna_D.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/T_Locomotive2v2_DM.png",
+      "sourceGuid": "65d4bfdb20e768d4e9bc71137b0b90bf",
+      "importedPath": "CatExpress/RailReference/Textures/T_Locomotive2v2_DM.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/T_Locomotive_DM.png",
+      "sourceGuid": "dc007f47cfd4cc64099590ab045f55df",
+      "importedPath": "CatExpress/RailReference/Textures/T_Locomotive_DM.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/T_Platform_DM.png",
+      "sourceGuid": "7e18967a3055d52428622203e6c3065c",
+      "importedPath": "CatExpress/RailReference/Textures/T_Platform_DM.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/T_Switch_D.png",
+      "sourceGuid": "6a178992e1bf0ea4da5d7788c4dd93c2",
+      "importedPath": "CatExpress/RailReference/Textures/T_Switch_D.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/T_TrackMask.png",
+      "sourceGuid": "538210d6d4987f34396f4ed6b3d381f3",
+      "importedPath": "CatExpress/RailReference/Textures/T_TrackMask.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/T_Tunel_TypeA_DM.png",
+      "sourceGuid": "30fbfc7e384411745b00758e76770460",
+      "importedPath": "CatExpress/RailReference/Textures/T_Tunel_TypeA_DM.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/T_Wagon2v3_DM.png",
+      "sourceGuid": "e11ce0d975d5e1f479ccb908d4f28e53",
+      "importedPath": "CatExpress/RailReference/Textures/T_Wagon2v3_DM.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/T_Wagon_DM.png",
+      "sourceGuid": "33cfeec33444cbb408c022437902d957",
+      "importedPath": "CatExpress/RailReference/Textures/T_Wagon_DM.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/flowmap.png",
+      "sourceGuid": "778df805743375840ad801297eb555bc",
+      "importedPath": "CatExpress/RailReference/Textures/flowmap.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/perlin_water.png",
+      "sourceGuid": "b924b41e27fe012488cc8091e7eb7f62",
+      "importedPath": "CatExpress/RailReference/Textures/perlin_water.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/sactx-0-1024x512-Crunch-atl_TMP-ecb4febd.png",
+      "sourceGuid": "c06fbf5f6a7201f4ba38f9aede4f6e11",
+      "importedPath": "CatExpress/RailReference/Textures/sactx-0-1024x512-Crunch-atl_TMP-ecb4febd.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/sactx-0-2048x1024-Crunch-atl_UIGame2-256a137b.png",
+      "sourceGuid": "1f1d9871d07ed0c4b85c434ffdb1a939",
+      "importedPath": "CatExpress/RailReference/Textures/sactx-0-2048x1024-Crunch-atl_UIGame2-256a137b.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/sem_light_tex.png",
+      "sourceGuid": "eb1b7047803acf049b778ebcf12d68f4",
+      "importedPath": "CatExpress/RailReference/Textures/sem_light_tex.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/smoothPerlin.png",
+      "sourceGuid": "f9a9611714e8f3f4b998b59c70eb72c3",
+      "importedPath": "CatExpress/RailReference/Textures/smoothPerlin.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/t_postman.png",
+      "sourceGuid": "70539f2faac0b354c88a12bc2029f2ae",
+      "importedPath": "CatExpress/RailReference/Textures/t_postman.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/tex_grid_base.png",
+      "sourceGuid": "879bdcb25dfe85d46a226e2d8c60aad2",
+      "importedPath": "CatExpress/RailReference/Textures/tex_grid_base.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/tex_locomotiveOutline.png",
+      "sourceGuid": "722f5a467703d534aa52be48d45e4f3b",
+      "importedPath": "CatExpress/RailReference/Textures/tex_locomotiveOutline.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/tex_stripes_diag.png",
+      "sourceGuid": "917e4d2a53730ef4983896d39efccfd9",
+      "importedPath": "CatExpress/RailReference/Textures/tex_stripes_diag.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/tex_ui_rsquareborder_256.png",
+      "sourceGuid": "50b5d309032f1954e9c0764d97a7f27e",
+      "importedPath": "CatExpress/RailReference/Textures/tex_ui_rsquareborder_256.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/tex_ui_rsquareborder_256_outline.png",
+      "sourceGuid": "bc45b72d0299bed44a484ae71f34a185",
+      "importedPath": "CatExpress/RailReference/Textures/tex_ui_rsquareborder_256_outline.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/tex_vfx_car_crash.png",
+      "sourceGuid": "3d8e35ca30dd99847b7a3556ccbf0c36",
+      "importedPath": "CatExpress/RailReference/Textures/tex_vfx_car_crash.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/tex_vfx_placement.png",
+      "sourceGuid": "81d82e83f9bcb59499c0a6254434e5f1",
+      "importedPath": "CatExpress/RailReference/Textures/tex_vfx_placement.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/tex_vfx_square_break.png",
+      "sourceGuid": "cb096a434269d194da374afe710cdd25",
+      "importedPath": "CatExpress/RailReference/Textures/tex_vfx_square_break.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/tex_vfx_switchrail2_sheet.png",
+      "sourceGuid": "865598d6ea08b184db7caf8527774a4f",
+      "importedPath": "CatExpress/RailReference/Textures/tex_vfx_switchrail2_sheet.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/tex_vfx_whitedot.png",
+      "sourceGuid": "219f1cafebb5b0a4a9f9ee43b31de968",
+      "importedPath": "CatExpress/RailReference/Textures/tex_vfx_whitedot.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/tex_wagon_arrow_fill.png",
+      "sourceGuid": "b9de13177fd053a49b96046e4e49abe2",
+      "importedPath": "CatExpress/RailReference/Textures/tex_wagon_arrow_fill.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/tex_wagon_arrow_outline.png",
+      "sourceGuid": "8a84fa2d33829c04d9e0ba642c52d378",
+      "importedPath": "CatExpress/RailReference/Textures/tex_wagon_arrow_outline.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/tex_wagon_outlined_arrow.png",
+      "sourceGuid": "0931ea53b91074943ba79c58d9e33153",
+      "importedPath": "CatExpress/RailReference/Textures/tex_wagon_outlined_arrow.png",
+      "kind": "Texture2D"
+    },
+    {
+      "sourcePath": "Texture2D/vfx_carstop.png",
+      "sourceGuid": "53c25fac34e6774409c3f00859bd6c08",
+      "importedPath": "CatExpress/RailReference/Textures/vfx_carstop.png",
+      "kind": "Texture2D"
+    }
+  ],
+  "excluded": {
+    "musicClips": [
+      "AudioClip/mymy-v2.ogg",
+      "AudioClip/lost in city v3.ogg",
+      "AudioClip/forest grandfather v2.ogg",
+      "AudioClip/utopia-v2.ogg",
+      "AudioClip/strum-v2.ogg",
+      "AudioClip/train club v3.ogg",
+      "AudioClip/chimes-v2.ogg",
+      "AudioClip/another leaf v3.ogg",
+      "AudioClip/puddle-v2.ogg",
+      "AudioClip/Railbound_track_01_19_01_2023.ogg",
+      "AudioClip/Railbound_track_02_23-01-2023.ogg",
+      "AudioClip/Railbound_jp_day_07_looped.ogg",
+      "AudioClip/Railbound_jp_night_v06_looped.ogg"
+    ],
+    "runtimeCode": [
+      "Scripts/",
+      "Plugins/",
+      "GameAssemblies/"
+    ],
+    "levelLayouts": [
+      "MonoBehaviour/LVL_*.asset",
+      "MonoBehaviour/LDD_*.asset"
+    ],
+    "reason": "Cat Express keeps its own simulation and level format. Theme music is outside the requested SFX kit."
+  },
+  "importSummary": {
+    "recoveredMeshes": 333,
+    "recoveredMaterials": 43,
+    "recoveredTextures": 38,
+    "recoveredSprites": 19,
+    "recoveredShaders": 10,
+    "recoveredSfx": 55,
+    "sourceGuidSanitisedPrefabs": 15,
+    "cleanSanitisedPrefabs": 15,
+    "removedMonoBehaviourRecords": 714
+  }
+}

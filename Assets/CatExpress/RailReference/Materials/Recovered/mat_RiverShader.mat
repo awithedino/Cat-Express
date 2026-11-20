@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: mat_RiverShader
+  m_Shader: {fileID: 4800000, guid: 38301b578663dea4f81bc09063c0f16a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties:
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+      _FlowMap:
+        m_Texture: {fileID: 2800000, guid: 778df805743375840ad801297eb555bc, type: 3}
+        m_Scale: {x: 2, y: 1}
+        m_Offset: {x: 0, y: 0}
+      _PerlinNoise:
+        m_Texture: {fileID: 2800000, guid: b924b41e27fe012488cc8091e7eb7f62, type: 3}
+        m_Scale: {x: 0.67, y: 1}
+        m_Offset: {x: 0, y: 0}
+      _SmoothPerlin:
+        m_Texture: {fileID: 2800000, guid: f9a9611714e8f3f4b998b59c70eb72c3, type: 3}
+        m_Scale: {x: 1.84, y: 1}
+        m_Offset: {x: 0, y: 0.82}
+    m_Ints: {}
+    m_Floats:
+      _FlowMapStrength: 0.057
+      _GradientCutOff: 0.448
+      _GradientOffset: 0.128
+      _NoiseCutoff1: 0.65
+      _NoiseCutoff2: 0.07
+      _SandGradientCutOff: 0.052
+      _SandGradientOffset: 0.166
+      _ScrollSpeed1: 0.2
+      _ScrollSpeed2: 0.02
+      _ShadeScale: 1.259
+      _ShadowStrength: 0.766
+      _Strength: 2
+    m_Colors:
+      _FoamColor1: {r: 0.7137255, g: 0.8941177, b: 0.87843144, a: 1}
+      _FoamColor2: {r: 0.48627454, g: 0.8117648, b: 0.7843138, a: 1}
+      _SandColor: {r: 0.8745099, g: 0.79215693, b: 0.5764706, a: 1}
+      _SandST: {r: 1, g: 1, b: 0.83, a: 0}
+      _ShadowColor: {r: 0, g: 0, b: 0, a: 1}
+      _WaterColor: {r: 0.4431373, g: 0.7843138, b: 0.7568628, a: 1}
+      _WaterST: {r: 1, g: 1, b: 0, a: 0}
+      _WaterShadeST: {r: -0.05, g: 1, b: 0, a: 0}
+  m_BuildTextureStacks: []
