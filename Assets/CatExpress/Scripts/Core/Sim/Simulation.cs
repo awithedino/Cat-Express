@@ -260,6 +260,7 @@ namespace CatExpress.Core.Sim
         {
             t.State = TrainState.Exit;
             t.Lifted = lifted;
+            t.Portal = _layout.PortalFor(t.Def);
             if (!lifted)
             {
                 t.Route = _layout.ExitRoute(t.Def);
@@ -394,7 +395,7 @@ namespace CatExpress.Core.Sim
                         continue;
                     }
 
-                    var ahead = Mod(s - _layout.Se, _layout.P);
+                    var ahead = Mod(s - _layout.LoopJoin(t.Portal), _layout.P);
                     if (ahead < _layout.Car * 1.0 || ahead > _layout.P - need)
                     {
                         return false;
@@ -429,6 +430,10 @@ namespace CatExpress.Core.Sim
             {
                 var o = _trains[n];
                 if (o == t || o.State != TrainState.Exit || o.Lifted || o.Route == null)
+                {
+                    continue;
+                }
+                if (o.Portal != t.Portal)
                 {
                     continue;
                 }
@@ -484,7 +489,7 @@ namespace CatExpress.Core.Sim
                 var t = _tunnelQueue[0];
                 _tunnelQueue.RemoveAt(0);
                 t.State = TrainState.Emerge;
-                t.Route = _layout.EmergeRoute(t.Length);
+                t.Route = _layout.EmergeRoute(t.Length, t.Portal);
                 t.RouteDistance = 0;
                 Emit(SimEventKind.TrainEmerged, t.Id);
             }
@@ -696,7 +701,7 @@ namespace CatExpress.Core.Sim
             if (t.RouteDistance >= t.Route.Length)
             {
                 t.State = TrainState.Loop;
-                t.HeadS = _layout.Se;
+                t.HeadS = _layout.LoopJoin(t.Portal);
                 t.LoopDistance = 0;
                 Emit(SimEventKind.TrainOnLoop, t.Id);
             }

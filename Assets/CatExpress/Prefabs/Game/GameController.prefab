@@ -50,6 +50,7 @@ MonoBehaviour:
   hud: {fileID: 0}
   eventSystem: {fileID: 0}
   startingLevel: 1
+  pairedTunnels: 1
   feedbackSeconds: 1.6
   winPanelDelay: 0.25
   failPanelDelay: 0.7

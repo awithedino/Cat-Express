@@ -154,6 +154,9 @@ namespace CatExpress.Core.Sim
 
         public int Color { get; }
 
+        /// <summary>The left or right tunnel assigned when the train departs.</summary>
+        public int Portal { get; internal set; }
+
         /// <summary>Cells including the engine.</summary>
         public int Length { get; }
 

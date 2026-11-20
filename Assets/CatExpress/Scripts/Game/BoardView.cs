@@ -9,28 +9,42 @@ namespace CatExpress.Game
 {
     public sealed class BoardView : MonoBehaviour
     {
-        [SerializeField, Tooltip("Cube mesh prefab used for boards, grid lines and portal shells.")]
+        [SerializeField, Tooltip("Mesh prefab used for boards, grid lines and couplers.")]
         private Renderer blockPrefab;
-        [SerializeField, Tooltip("Track line prefab used for the ring, stadium and branches.")]
-        private LineRenderer trackPrefab;
+        [SerializeField, Tooltip("Rail and sleeper meshes used for the stadium and branches.")]
+        private TrackView trackPrefab;
+        [SerializeField, Tooltip("One straight perimeter tile. The ends face local positive and negative Z.")]
+        private Transform yardStraightPrefab;
+        [SerializeField, Tooltip("One curved perimeter tile. The ends face local positive X and negative Z.")]
+        private Transform yardCornerPrefab;
+        [SerializeField, Tooltip("Three-way rail whose branch curves toward local negative X and opens toward negative Z.")]
+        private Transform leftJunctionPrefab;
+        [SerializeField, Tooltip("Three-way rail whose branch curves toward local positive X and opens toward negative Z.")]
+        private Transform rightJunctionPrefab;
+        [SerializeField, Tooltip("Tunnel with its mouth centered on the origin and facing local positive Z.")]
+        private Transform tunnelPrefab;
+        [SerializeField, Tooltip("Depot with its door centered on the origin and facing local positive Z.")]
+        private Transform depotPrefab;
         [SerializeField, Tooltip("Reusable engine and carriage prefab.")]
         private TrainCarView trainCarPrefab;
         [SerializeField, Tooltip("Reusable station platform prefab.")]
         private StationView stationPrefab;
         [SerializeField, Tooltip("Mesh marker used for an airborne passenger.")]
-        private Renderer passengerPrefab;
+        private PassengerView passengerPrefab;
         [SerializeField, Tooltip("Train and station colors in the level data palette order.")]
         private Color[] palette;
-        [SerializeField, Tooltip("Board surface colors, ordered loop, yard, grid, tunnel and home.")]
+        [SerializeField, Tooltip("Board surface colors, ordered loop, yard, grid and coupler trim.")]
         private Color[] surfaceColors;
 
         private readonly Dictionary<int, (Train Train, TrainCarView[] Cars, Renderer[] Links)> rollingStock =
             new Dictionary<int, (Train, TrainCarView[], Renderer[])>();
         private readonly Dictionary<Flyer, Vector3> hopOrigins = new Dictionary<Flyer, Vector3>();
-        private readonly List<Renderer> hopping = new List<Renderer>();
+        private readonly List<PassengerView> hopping = new List<PassengerView>();
         private readonly List<Flyer> expiredHops = new List<Flyer>();
         private MaterialPropertyBlock paint;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        // The fitted rail mesh is normalized to the full width of the curated tile's sleepers.
+        private const double SleeperWidthShare = 0.649;
         private StationView[] stations;
         private Transform attempt;
         private ReferenceLayout layout;
@@ -52,24 +66,31 @@ namespace CatExpress.Game
             attempt.SetParent(transform, false);
             layout = simulation.Layout;
             BuildYard(simulation.Level);
+            BuildYardRing(simulation.Level);
             BuildTracks();
 
-            Portal("YardTunnel", layout.InX, layout.InMouth, layout.InWidth);
-            Portal("LoopTunnel", layout.OutX, layout.OutMouth, layout.Car * 1.65);
-            Block("Home", layout.HouseIn + layout.Car * 0.65, layout.Yc,
-                layout.Car * 1.3, layout.Car * 1.8, 0.25f, surfaceColors[4]);
+            for (var i = 0; i < (layout.PairedTunnels ? 2 : 1); i++)
+            {
+                Portal($"YardTunnel{i + 1}", layout.YardPortalX(i), layout.InMouth, layout.InWidth);
+                Portal($"LoopTunnel{i + 1}", layout.LoopPortalX(i), layout.OutMouth, layout.Car * 1.65);
+            }
+            PlaceBuilding(depotPrefab, "Home", layout.HouseIn, layout.Yc, layout.Car * 1.8, -90f);
 
             stations = new StationView[simulation.Stations.Count];
             var stationSize = layout.Car * 2.1;
             for (var i = 1; i < stations.Length; i++)
-                stationSize = Math.Min(stationSize, (layout.StationTop[i] - layout.StationTop[i - 1]) * 0.90);
+                stationSize = Math.Min(stationSize, (layout.StationX[i] - layout.StationX[i - 1]) * 0.90);
+            if (layout.PairedTunnels)
+                stationSize = 2 * layout.StationTileSize;
 
             for (var i = 0; i < stations.Length; i++)
             {
                 var view = Instantiate(stationPrefab, attempt);
                 view.name = $"Station{i + 1}";
-                view.transform.localPosition = BoardProjection.World(layout.X0 + layout.StationTop[i], layout.Yc);
+                view.transform.localPosition = BoardProjection.World(layout.StationX[i], layout.Yc);
                 view.transform.localScale = Vector3.one * (float)(stationSize * BoardProjection.WorldUnitsPerPixel);
+                if (layout.PairedTunnels)
+                    view.SetDepth(2f);
                 stations[i] = view;
             }
 
@@ -180,7 +201,7 @@ namespace CatExpress.Game
                     continue;
 
                 var train = rollingStock[flyer.FromTrain].Train;
-                var point = TrainPath.Loop(layout, train.HeadS - flyer.FromCar * layout.Car);
+                var point = layout.LoopPointAt(train.HeadS - flyer.FromCar * layout.Car);
                 hopOrigins.Add(flyer, BoardProjection.World(point.X, point.Y, 0.20f));
             }
         }
@@ -191,7 +212,7 @@ namespace CatExpress.Game
             while (hopping.Count < count)
             {
                 var marker = Instantiate(passengerPrefab, attempt);
-                marker.transform.localScale = Vector3.one * 0.095f;
+                marker.transform.localScale = Vector3.one * 0.15f;
                 hopping.Add(marker);
             }
 
@@ -218,7 +239,7 @@ namespace CatExpress.Game
                 var localTarget = attempt.InverseTransformPoint(target);
                 marker.transform.localPosition = Vector3.Lerp(hopOrigins[flyer], localTarget, u)
                     + Vector3.up * (0.32f * 4 * u * (1 - u));
-                Tint(marker, palette[flyer.Station.Color]);
+                marker.Tint(paint, palette[flyer.Station.Color]);
             }
         }
 
@@ -226,8 +247,11 @@ namespace CatExpress.Game
         {
             var width = layout.Cs * level.W;
             var depth = layout.Cs * level.H;
-            Block("LoopMat", ReferenceLayout.StageWidth / 2, layout.TopHeight / 2,
-                ReferenceLayout.StageWidth, layout.TopHeight, -0.04f, surfaceColors[0]);
+            if (layout.PairedTunnels)
+                BuildStationGrid();
+            else
+                Block("LoopMat", ReferenceLayout.StageWidth / 2, layout.TopHeight / 2,
+                    ReferenceLayout.StageWidth, layout.TopHeight, -0.04f, surfaceColors[0]);
             Block("YardMat", layout.OriginX + width / 2, layout.OriginY + depth / 2,
                 width, depth, -0.045f, surfaceColors[1]);
 
@@ -239,24 +263,73 @@ namespace CatExpress.Game
                     width, 1.3, -0.035f, surfaceColors[2]);
         }
 
+        private void BuildStationGrid()
+        {
+            var tile = layout.StationTileSize;
+            var columns = ReferenceLayout.StationGridColumns;
+            var rows = ReferenceLayout.StationGridRows;
+            var centerX = (layout.X0 + layout.X1) * 0.5;
+            var gridColor = Color.Lerp(surfaceColors[0], surfaceColors[2], 0.18f);
+            Block("StationMat", centerX, layout.Yc, columns * tile, rows * tile, -0.04f, surfaceColors[0]);
+            for (var x = 1; x < columns; x++)
+                Block("StationGridColumn", layout.X0 + x * tile, layout.Yc, 1, rows * tile, -0.032f, gridColor);
+            for (var y = 1; y < rows; y++)
+                Block("StationGridRow", centerX, layout.Y0 + layout.R + y * tile, columns * tile, 1, -0.031f, gridColor);
+        }
+
+        private void BuildYardRing(LevelDef level)
+        {
+            var root = new GameObject("YardRing").transform;
+            root.SetParent(attempt, false);
+            var cellSize = (float)layout.Cs * BoardProjection.WorldUnitsPerPixel;
+            var corners = new[]
+            {
+                BoardProjection.World(layout.LaneLeft, layout.LaneTop),
+                BoardProjection.World(layout.LaneRight, layout.LaneTop),
+                BoardProjection.World(layout.LaneRight, layout.LaneBottom),
+                BoardProjection.World(layout.LaneLeft, layout.LaneBottom)
+            };
+
+            for (var side = 0; side < corners.Length; side++)
+            {
+                var corner = Instantiate(yardCornerPrefab, root);
+                corner.name = $"Corner{side + 1}";
+                corner.SetLocalPositionAndRotation(corners[side], Quaternion.Euler(0f, 90f * side, 0f));
+                corner.localScale = Vector3.one * cellSize;
+
+                var next = corners[(side + 1) % corners.Length];
+                var delta = next - corners[side];
+                var direction = delta.normalized;
+                var tiles = side % 2 == 0 ? level.W : level.H;
+                var length = (delta.magnitude - cellSize) / tiles;
+                var rotation = Quaternion.LookRotation(direction);
+                for (var i = 0; i < tiles; i++)
+                {
+                    var opening = layout.PairedTunnels && side == 0 && (i == 0 || i == tiles - 1);
+                    var prefab = opening ? (i == 0 ? rightJunctionPrefab : leftJunctionPrefab) : yardStraightPrefab;
+                    var tile = Instantiate(prefab, root);
+                    tile.name = opening ? $"YardJunction{i + 1}" : $"Side{side + 1}Tile{i + 1}";
+                    var center = corners[side] + direction * (cellSize * 0.5f + (i + 0.5f) * length);
+                    tile.SetLocalPositionAndRotation(center, opening ? Quaternion.Euler(0f, 180f, 0f) : rotation);
+                    tile.localScale = opening ? new Vector3(length, cellSize, cellSize) : new Vector3(cellSize, cellSize, length);
+                }
+            }
+        }
+
         private void BuildTracks()
         {
+            if (layout.PairedTunnels)
+            {
+                BuildStationLoop();
+                return;
+            }
+
             const int segments = 96;
             var oval = new Point2[segments];
             for (var i = 0; i < segments; i++)
-                oval[i] = TrainPath.Loop(layout, i * layout.P / segments);
+                oval[i] = layout.LoopPointAt(i * layout.P / segments);
 
             Track("Loop", oval, layout.TrackWidth, true);
-            var ring = Route.Make(new[]
-            {
-                new Point2(layout.InX, layout.LaneTop),
-                new Point2(layout.LaneRight, layout.LaneTop),
-                new Point2(layout.LaneRight, layout.LaneBottom),
-                new Point2(layout.LaneLeft, layout.LaneBottom),
-                new Point2(layout.LaneLeft, layout.LaneTop),
-                new Point2(layout.InX, layout.LaneTop)
-            }, layout.Cs * 0.75);
-            Track("YardRing", ring.Points, layout.Cs * 0.38, false);
             Track("TunnelApproach", new[] { new Point2(layout.InX, layout.LaneTop),
                 new Point2(layout.InX, layout.InMouth) }, layout.Cs * 0.38, false);
 
@@ -273,22 +346,77 @@ namespace CatExpress.Game
                 new Point2(layout.HouseIn, layout.Yc) }, layout.TrackWidth, false);
         }
 
+        private void BuildStationLoop()
+        {
+            var root = new GameObject("StationRing").transform;
+            root.SetParent(attempt, false);
+            var tile = layout.StationTileSize;
+            var left = layout.X0 - layout.R;
+            var right = layout.X1 + layout.R;
+            var columns = ReferenceLayout.StationGridColumns;
+            var rows = ReferenceLayout.StationGridRows;
+            PlaceStationTile(root, yardCornerPrefab, "TopLeft", left, layout.Y0, 0f, tile);
+            PlaceStationTile(root, yardCornerPrefab, "TopRight", right, layout.Y0, 90f, tile);
+            PlaceStationTile(root, yardCornerPrefab, "BottomRight", right, layout.Y1, 180f, tile);
+            PlaceStationTile(root, yardCornerPrefab, "BottomLeft", left, layout.Y1, 270f, tile);
+
+            for (var i = 0; i < columns; i++)
+            {
+                var x = layout.X0 + (i + 0.5) * tile;
+                var opening = i == 0 || i == columns - 1;
+                var name = opening ? (i == 0 ? "StationJunctionLeft" : "StationJunctionRight") : "TopStraight";
+                PlaceStationTile(root, opening ? leftJunctionPrefab : yardStraightPrefab, name,
+                    x, layout.Y0, opening ? 180f : 90f, tile);
+                PlaceStationTile(root, yardStraightPrefab, "BottomStraight", x, layout.Y1, 90f, tile);
+            }
+
+            for (var i = 0; i < rows; i++)
+            {
+                var y = layout.Y0 + (i + 1) * tile;
+                PlaceStationTile(root, yardStraightPrefab, "LeftStraight", left, y, 0f, tile);
+                var besideDepot = i == rows / 2 - 1 || i == rows / 2;
+                var offset = i < rows / 2 ? -tile * 0.25 : tile * 0.25;
+                PlaceStationTile(root, yardStraightPrefab, "RightStraight",
+                    right, besideDepot ? y + offset : y, 0f, tile, besideDepot ? 0.5f : 1f);
+            }
+
+            PlaceStationTile(root, rightJunctionPrefab, "DepotJunction", right, layout.Yc, -90f, tile);
+            Track("HomeBranch", new[] { new Point2(right + layout.R, layout.Yc),
+                new Point2(layout.HouseIn, layout.Yc) }, tile * SleeperWidthShare, false);
+        }
+
+        private void PlaceStationTile(Transform root, Transform prefab, string name, double x, double y,
+            float yaw, double tile, float lengthScale = 1f)
+        {
+            var instance = Instantiate(prefab, root);
+            instance.name = name;
+            instance.SetLocalPositionAndRotation(BoardProjection.World(x, y), Quaternion.Euler(0f, yaw, 0f));
+            var scale = (float)tile * BoardProjection.WorldUnitsPerPixel;
+            instance.localScale = new Vector3(scale, scale, scale * lengthScale);
+        }
+
         private void Track(string label, IReadOnlyList<Point2> points, double width, bool closed)
         {
-            var line = Instantiate(trackPrefab, attempt);
-            line.name = label;
-            line.loop = closed;
-            line.widthMultiplier = (float)width * BoardProjection.WorldUnitsPerPixel;
+            var track = Instantiate(trackPrefab, attempt);
+            track.name = label;
             var positions = new Vector3[points.Count];
             for (var i = 0; i < positions.Length; i++)
-                positions[i] = BoardProjection.World(points[i].X, points[i].Y, 0.015f);
+                positions[i] = BoardProjection.World(points[i].X, points[i].Y);
 
-            line.positionCount = positions.Length;
-            line.SetPositions(positions);
+            track.Build(positions, (float)width * BoardProjection.WorldUnitsPerPixel, closed);
         }
 
         private void Portal(string label, double x, double y, double width) =>
-            Block(label, x, y - width * 0.24, width, width * 0.48, 0.17f, surfaceColors[3]);
+            PlaceBuilding(tunnelPrefab, label, x, y, width, 180f);
+
+        private void PlaceBuilding(Transform prefab, string label, double x, double y, double width, float yaw)
+        {
+            var building = Instantiate(prefab, attempt);
+            building.name = label;
+            building.localPosition = BoardProjection.World(x, y);
+            building.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            building.localScale = Vector3.one * ((float)width * BoardProjection.WorldUnitsPerPixel);
+        }
 
         private void Block(string label, double x, double y, double width, double depth, float height, Color color)
         {

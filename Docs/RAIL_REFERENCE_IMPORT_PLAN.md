@@ -118,6 +118,22 @@ The import has completed through step 10. The next implementation work starts in
 4. Build new Cat Express prefabs from the approved mesh parts. Add Cat Express view components only after the M1 simulation interfaces are stable.
 5. Add the final prefabs to the M3 greybox scene through the live Editor. Scene construction remains separate from this reference import.
 
+## M3 prototype mesh setup
+
+The playable board now uses selected recovered geometry with Cat Express URP materials. The prefabs live in `Assets/CatExpress/Prefabs/Game/` and keep their simulation and presentation code in Cat Express. The source kit stays immutable.
+
+| Gameplay prefab | Geometry and setup |
+|---|---|
+| `TrainCar` | Nested instances of curated `EngineVariant1` and `CarriageVariant0` face local +Z and sit on centered footprints. Cat Express's `PaintedSteel.shader` separates the copper roofs, charcoal machinery, glazing and pale trim. The lower panels and roof badges carry the station-matched train color, and the carriage has a nested passenger prefab. |
+| `PassengerMarker` | Cat body, head, ears and eyes. The same prefab represents onboard, waiting, delivered and in-flight cats. |
+| `Station` | Platform deck, foundation, sign and signpost from `StationPlatform`. The request tints the deck and the passenger markers sit above it. In paired mode, the decks span 2 × 2 cells and grow around their centres to keep those markers on the platforms. |
+| `TrackSegment` | The rail and sleeper geometry from `RailStraight` uses two readable copies in `Art/Models/` for the depot lead and the prototype track layout. |
+| `YardRailStraight` and `YardRailCorner` | Nested curated straight and bend tiles form both perimeter rings. The paired station loop wraps a 6 × 4 grid, with short filler tiles beside the depot junction. The playable yard grid stays clear of track. Both rings are rebuilt on Retry or Continue. |
+| `JunctionLeft` and `JunctionRight` | Nested curated `RailTripleLeft` and `RailTripleRight` are used at the two yard tunnel openings, the two entries onto the station loop and the depot exit. The rest of each ring uses straight and curved rails. |
+| `Tunnel` and `Depot` | The tunnel arch and the four house parts place the doorway at the prefab origin, facing local +Z. The board positions each doorway on the existing route. |
+
+The recovered SFX, VFX and other models remain available in the reference kit. Replace the prototype mesh dependencies before release unless distribution rights are documented.
+
 ## Verification checklist
 
 - No GUID collision with an existing Cat Express asset

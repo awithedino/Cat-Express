@@ -14,7 +14,7 @@ Keep this file true. If a change makes a statement here false, update it in the 
 
 ## 1. The game
 
-**Cat Express** is a hybrid-casual phone puzzle game (portrait, one hand, tap only). Toy trains full of sleeping cats are parked in a crowded yard. The player taps a train; it leaves only if nothing is in front of its engine. Leaving trains ride a ring track around the yard, through a tunnel and onto a **loop** with three **stations**. Each carriage carries one cat, and the cat hops off at the station that asks for its colour. Empty trains go home to the cat house. The loop holds a limited number of carriages, so sending trains in the wrong order fills it. There are no timers and no move limit. The only loss is a position where nothing can change and no train can leave.
+**Cat Express** is a hybrid-casual phone puzzle game (portrait, one hand, tap only). Toy trains full of sleeping cats are parked in a crowded yard. The player taps a train and it leaves if nothing is in front of its engine. Leaving trains ride a ring track around the yard and use the left or right tunnel to reach a **loop** with three **stations**. Each carriage carries one cat, and the cat hops off at the station that asks for its colour. Empty trains go home to the cat house. The loop holds a limited number of carriages, so sending trains in the wrong order fills it. There are no timers or move limits. The player loses when nothing can change and no train can leave.
 
 The working title is **pending a store and trademark search** (GDD §22.4). The Unity `productName` is already "Cat Express".
 
@@ -61,7 +61,7 @@ The plan for phases 2–6 is in `Docs/IMPLEMENTATION_PLAN.md` (approved v0.3; M0
 
 To try M3, open `Assets/CatExpress/Scenes/Game.unity` and enter Play mode. Use **Autoplay Stored Solution** from the `GameController` Inspector context menu to replay the loaded level. Continue advances through the playlist, and Retry restarts the current level.
 
-The project contains the original `SampleScene`, the M3 `Game` scene and original greybox assets, the Cat Express assemblies, eight JSON levels with golden traces, the isolated rail reference kit, and the installed Feel, DOTween and TCP2 add-ons.
+The project contains the original `SampleScene`, the M3 `Game` scene with prototype mesh prefabs, the Cat Express assemblies, eight JSON levels with golden traces, the rail reference kit, and the installed Feel, DOTween and TCP2 add-ons.
 
 ---
 
@@ -134,13 +134,14 @@ Every row that changes a package or a Project Setting **needs Ari's explicit app
 | Render pipeline | 2.5D tilted camera (§19.1, updated 2026-11-20) | **Done (M2):** URP 14.0.12 with the 3D Forward renderer; assets in `Assets/CatExpress/Settings/`; Graphics default and all six Quality levels assigned | Per-quality-level assets for mobile later |
 | Splines | Unity Splines for loop, ring and routes (§19.1) | **Done (M2):** `com.unity.splines` 2.9.2 installed (Ari chose to add it). The simulation still uses its own `Route` paths. | Nothing |
 | 2D vs 3D | D14 decision 1: 2.5D world with meshes and prefabs, with Overlay UI above it. | `Game.unity` uses a 70° orthographic camera with 0.1–50 clip planes and a 9:19.5 target. `Data/Config/CameraLayout.asset` uses a 4.5-unit base size for the Cat Express board and 0.5 tall/wide compensation. HUD and popup canvases use 1080 × 1920 Expand. | GDD header and §3.5 still contain older flat-2D wording. |
+| Tunnel and station layout | GDD v1.0 and the prototype use one tunnel pair. | `GameController` enables `ReferenceLayout.ComputePaired`. Horizontal departures use the tunnel in their direction of travel. Vertical departures use the tunnel on their side of the yard. Both routes share one queue and loop capacity, and each checks the gap at its own join point. Platforms occupy 2 × 2 cells within a 6 × 4 board. Straight and quarter-turn rail tiles form the rectangular loop, and trains follow that geometry while delivering to matching colours. | The legacy layout remains available for the prototype timing and replay fixtures. |
 | Orientation | Portrait (§1) | **Done (M2):** Portrait only | Nothing |
 | Platforms | iOS and Android phones | Android is the active build target (Ari switched it); the iOS module is absent | Install the iOS module in Unity Hub when needed. iOS builds need a Mac or cloud build. |
 | Haptics | Haptics on departure, toot, station done (§10) | **Verified (M2), KI-7 closed:** after the Android switch, Feel's own installer added `MOREMOUNTAINS_NICEVIBRATIONS_INSTALLED` to the Android defines (now `DOTWEEN;MOREMOUNTAINS_NICEVIBRATIONS_INSTALLED`). iPhone not checked (module absent). | Re-check when the iOS module is installed |
 | UI font | Fredoka, check Vietnamese diacritics (§3.5) | The M3 HUD uses the installed Lato TMP asset as a placeholder. TMP Essential Resources were imported for the HUD. | Create the production TMP font asset and check glyph coverage. |
 | Input | Tap only | Legacy Input Manager | None required. Recorded so nobody assumes the Input System exists. |
 | Art and sound | `sprites/` and `sfx/` delivered (§23.3, §23.4) | Not imported. **All 45 files are published with the prototype artifact** (35 sprites, 10 sounds; names and counts match the GDD lists). They are small (for example the train engine is 300×153 px, the grass mat 256×254 px). | Ask Ari whether these are the master files. Then import under `Assets/` (LFS rules apply). Sprite settings and pixels-per-unit need agreeing. |
-| Rail presentation reference | n/a | `Assets/CatExpress/RailReference/` contains recovered mesh, material, texture, SFX, VFX and script-free prefab references from the local export. The recovered shaders are placeholder exports and the assets are isolated from gameplay. Full plan and limitations: `Docs/RAIL_REFERENCE_IMPORT_PLAN.md`. **Under URP (since M2) the kit's two `Standard` materials, `defaultMat` and `M_Cat`, render magenta**, which affects 4 of the 23 curated prefabs (`CarriageVariant0`, `CarriageVariant1`, `EngineVariant1`, `StationPlatform`); the kit README's "no error shaders" claim was checked under Built-in only. The other 41 materials render (flat placeholder colours). | Select useful proportions and assemblies for M3/M4, rebuild production materials with TCP2 (or URP shaders). Do not edit the kit or run the URP converter on it. |
+| Rail presentation reference | n/a | `Assets/CatExpress/RailReference/` contains recovered meshes, materials, textures, SFX, VFX and script-free prefabs. M3 nests curated engine, carriage and yard ring tiles with Cat Express's Painted Steel URP shader and uses selected recovered meshes for the other models. The playable grid stays clear of track. See `Docs/RAIL_REFERENCE_IMPORT_PLAN.md` for the prefab mapping. The source kit still contains placeholder shaders and two Built-in `Standard` materials that render magenta in URP. | Keep the kit immutable. Replace recovered geometry in the playable prefabs before release unless distribution rights are documented. |
 | Level data | 8 prototype levels (§14.4, §23.2) | None in Unity. **All 8 are embedded in the prototype source** with cells, directions, colours, timetable, capacity and stored solution. (The GDD itself gives full cells for level 3 only, §14.1.) | **Done (M0, M0.1):** extracted from the prototype and converted to the v2 format as `Assets/CatExpress/Data/Levels/lvl-0001.json` to `lvl-0008.json` plus `Playlist.json`. Checked: each solution taps every train once, each colour's carriages equal 3 × its requests, no overlapping or out-of-yard cells, and v2 expands back to the original v1 (`Docs/reference/levels-v1.json`) with nothing lost. See R6, resolved. |
 | Tools | `gen_train.py`, `retune_b.py`, `make_sfx.py` (§19.8) | Not in the repository | Not needed for phase 2. Needed from the content pipeline (plan M6). Decide then whether to port or call them (D9). |
 | Player identity | n/a | **Temporary (M2):** company "TempStudio", Android bundle id `com.tempstudio.catexpress` | Replace both when the game name is final (D10) |
@@ -172,11 +173,12 @@ Assets/CatExpress/
   Tests/EditMode/    smoke, level, schema, layout, rules, soft-lock, golden replay, camera and safe area
   Tests/PlayMode/    M3 scene, autoplay, input, boosters and outcomes
   Data/Levels/       exists (M0.1): lvl-0001.json to lvl-0008.json, Playlist.json
-  RailReference/ exists: isolated presentation reference kit; no runtime scripts
+  RailReference/    immutable presentation reference kit with prototype mesh dependencies
   Data/Config/      CameraLayout.asset
-  Prefabs/          original greybox world and UI prefabs
+  Prefabs/          world and UI prefabs, including mesh models for the prototype
   Scenes/           Game.unity
   Art/Greybox/      original placeholder materials
+  Art/Models/       Painted Steel URP shader, model materials and two readable rail tile meshes
   Audio/            PLANNED
 ```
 
@@ -199,6 +201,16 @@ Assets/CatExpress/
 
 **After M3** (2026-11-20, live Editor): 117 EditMode and 3 PlayMode tests passed. All eight settled autoplay runs won through the scene controller and matched the golden event streams. The tests covered pointer-to-carriage input, boosters, the fail panel, Retry and scene reload. A portrait Game View check confirmed the HUD labels and button raycasts. Play Mode re-entry started level 1 with all trains parked, zero loop load and both boosters available. The Console showed zero errors and warnings at the final check.
 
+**After the prototype mesh setup** (2026-11-20, live Editor): EditMode and PlayMode suites passed, including the eight golden replays and checks for all five route meshes on each level. Portrait camera captures were checked on levels 1 and 8, including moving trains. The prefab mesh and material references resolved, and the Console showed zero errors and warnings at the final check.
+
+**After the train livery and yard grid update** (2026-11-20, live Editor): EditMode and PlayMode suites passed. The eight replays checked the yard rail count, cell centers and travel directions. The Painted Steel shader compiled and the curated prefab references resolved. The portrait yard was checked in Play Mode, including re-entry. The final Console showed zero errors and warnings.
+
+**After moving the rail tiles to the yard perimeter** (2026-11-20, live Editor): EditMode and PlayMode suites passed. All eight replays checked the outer tile count and end-to-end joins and confirmed that the old grid rail group is absent. Portrait checks covered levels 1 and 8 and a train departing around the ring. The final Console showed zero errors and warnings.
+
+**After adding the paired tunnels and station grid** (2026-11-20, live Editor): EditMode and PlayMode suites passed. The eight stored solutions won in paired mode. PlayMode checks covered both portal routes, two-cell station spacing, matching-colour deliveries and the original prototype traces in legacy mode. The final portrait capture and junction prefab references were checked. The final Console showed zero errors and warnings.
+
+**After enlarging the platforms and squaring the station loop** (2026-11-20, live Editor): EditMode and PlayMode suites passed. All eight stored solutions won on the rectangular loop. The level 8 portrait check showed centred decks and a train following a curved corner. The final Console showed zero errors and warnings.
+
 ---
 
 ## 8. Known issues
@@ -212,7 +224,7 @@ Assets/CatExpress/
 | KI-5 | The Build Settings scene list is empty. `Game.unity` is playable directly in the Editor. | Open for build setup |
 | KI-6 | `com.coplaydev.unity-mcp` tracks a git branch (`#main`), so it can change when packages re-resolve. The lock pins `81542a7`. | Open, minor |
 | KI-7 | Mobile haptics define (see §5) | **Fixed/verified (M2):** Feel added the define on Android; iPhone unchecked |
-| KI-8 | `Assets/CatExpress/RailReference/` holds recovered assets from another commercial game (see `README.md` in that folder) and is committed with LFS. A GitHub remote exists and `origin/feat/core-rules` already contains the kit (KI-4). The kit is reference only and cannot ship. | **Closed 2026-11-20:** Ari confirmed the repository is private and the kit may stay there as reference. Still cannot ship; replace before release. |
+| KI-8 | `Assets/CatExpress/RailReference/` holds recovered Railbound assets. It is committed with LFS to a repository Ari confirmed is private. The prototype uses nested curated prefabs, direct mesh references and two readable rail mesh copies. | **Release blocker:** Replace the prototype asset dependencies before distribution unless distribution rights are documented. |
 
 ---
 
@@ -280,3 +292,8 @@ Nothing below has been done. Items marked ⚙ change a package or Project Settin
 | 2026-11-20 | **M1 built** on `feat/core-rules`: `Core/Layout`, `Core/Sim`, `Core/Bots` and three test files. `ReferenceLayout` matches the oracle for all 8 levels; all 16 golden replays win with matching events; the recorded §2.4 game is reported stuck by S1; a 1,280-game probe finds no silent freeze. 110 EditMode tests pass, Console clean. Deviations and ported quirks are in the plan's M1 status. No Play-mode check (nothing Unity-facing yet). |
 | 2026-11-20 | Added the isolated presentation reference kit and import plan: all 333 recovered meshes, dependency materials/textures/shaders, 55 non-music clips, two 15-prefab sanitised hierarchy sets, and 23 compact curated model/VFX/environment prefabs created through the live Editor. |
 | 2026-11-20 | Implemented M3 on `feat/m3-greybox`: playable `Game.unity`, original placeholder prefabs, playlist-backed database, board camera and taps, simulation-driven train and passenger views, HUD and outcome panels, and Editor autoplay. The verification is recorded in §7. |
+| 2026-11-20 | Fitted prototype train, passenger, station, track, tunnel and depot meshes to the M3 board. The prefab mapping and release limitation are recorded in `Docs/RAIL_REFERENCE_IMPORT_PLAN.md` and KI-8. |
+| 2026-11-20 | Nested curated train and yard rail prefabs in M3, added the Painted Steel URP shader and restyled the trains with copper roofs and station-matched badges. Straight and curved yard rails follow the starting level grid. |
+| 2026-11-20 | Moved the straight and curved yard rail tiles to the perimeter ring and cleared the playable grid. The tile layout follows the yard dimensions. |
+| 2026-11-20 | Added left and right tunnel pairs, the station grid and curated three-way rail junctions at the tunnel openings and depot exit. The paired routes share the loop and its queue. |
+| 2026-11-20 | Enlarged the station platforms to a 2 × 2 footprint and changed the upper rail loop to a tiled rectangle with four curved corners. |

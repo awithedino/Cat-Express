@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using CatExpress.Core.Layout;
 using CatExpress.Core.Sim;
 using CatExpress.Game;
 using Newtonsoft.Json.Linq;
@@ -31,11 +32,14 @@ namespace CatExpress.Tests
             yield return null;
             var controller = Object.FindObjectOfType<GameController>();
             var hud = Object.FindObjectOfType<GameHud>();
+            UsePrototypeTunnels(controller);
             Assert.That(controller.LevelCount, Is.EqualTo(8));
 
             for (var level = 0; level < controller.LevelCount; level++)
             {
                 Assert.That(controller.LevelIndex, Is.EqualTo(level));
+                CheckTrackMeshes();
+                CheckYardRing(controller.CurrentSimulation);
                 controller.StartAutoplay();
                 var sim = controller.CurrentSimulation;
                 trace.Clear();
@@ -106,12 +110,151 @@ namespace CatExpress.Tests
         }
 
         [UnityTest]
+        public IEnumerator PairedTunnels_AllStoredSolutionsWinAndBothPortalsDeliverMatchingCats()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var controller = Object.FindObjectOfType<GameController>();
+            var usedPortals = new HashSet<int>();
+            for (var level = 0; level < controller.LevelCount; level++)
+            {
+                controller.LoadLevel(level);
+                controller.StartAutoplay();
+                var sim = controller.CurrentSimulation;
+                var layout = sim.Layout;
+                Assert.That(layout.PairedTunnels, Is.True);
+                Assert.That(layout.YardPortalX(0), Is.LessThan(layout.YardPortalX(1)));
+                Assert.That(layout.LoopJoin(0), Is.LessThan(layout.LoopJoin(1)));
+                for (var station = 1; station < sim.Stations.Count; station++)
+                    Assert.That(layout.StationX[station] - layout.StationX[station - 1],
+                        Is.EqualTo(2 * layout.StationTileSize).Within(0.0001));
+                foreach (var train in sim.Trains)
+                {
+                    var route = layout.ExitRoute(train.Def);
+                    var portal = layout.PortalFor(train.Def);
+                    Assert.That(route.Points.Last().X, Is.EqualTo(layout.YardPortalX(portal)).Within(0.0001));
+                }
+                CheckYardRing(sim);
+                var stationRing = GameObject.Find("StationRing").transform;
+                Assert.That(stationRing.GetComponentsInChildren<Transform>()
+                    .Count(part => part.parent == stationRing),
+                    Is.EqualTo(5 + 2 * (ReferenceLayout.StationGridColumns + ReferenceLayout.StationGridRows)));
+                var depotTurn = layout.LoopPointAt(layout.Sw);
+                Assert.That(depotTurn.X, Is.EqualTo(layout.X1 + layout.R).Within(0.0001));
+                Assert.That(depotTurn.Y, Is.EqualTo(layout.Yc).Within(0.0001));
+                var beforeDepot = layout.LoopPointAt(layout.Sw - layout.StationTileSize);
+                Assert.That(beforeDepot.X, Is.EqualTo(depotTurn.X).Within(0.0001), "The depot is on a straight side.");
+                Assert.That(GameObject.Find("StationJunctionLeft"), Is.Not.Null);
+                Assert.That(GameObject.Find("StationJunctionRight"), Is.Not.Null);
+                Assert.That(GameObject.Find("DepotJunction"), Is.Not.Null);
+                foreach (var station in Object.FindObjectsOfType<StationView>())
+                    Assert.That(station.transform.localScale.x, Is.EqualTo(2 * layout.StationTileSize * BoardProjection.WorldUnitsPerPixel).Within(0.0001));
+
+                void CheckDelivery(SimEvent cue)
+                {
+                    if (cue.Kind == SimEventKind.TrainEmerged)
+                    {
+                        var train = sim.Trains.Single(t => t.Id == cue.Subject);
+                        usedPortals.Add(train.Portal);
+                        Assert.That(train.Route.Points[0].X, Is.EqualTo(layout.LoopPortalX(train.Portal)).Within(0.0001));
+                    }
+                    if (cue.Kind == SimEventKind.CatHopped)
+                        Assert.That(sim.Stations[cue.Other].Color, Is.EqualTo(sim.Trains.Single(t => t.Id == cue.Subject).Color));
+                }
+
+                controller.EventDispatched += CheckDelivery;
+                try
+                {
+                    while (!sim.Ended && sim.Ticks < MaxTicks)
+                    {
+                        for (var frame = 0; frame < 60 && !sim.Ended; frame++)
+                            controller.AdvanceFrame(3 * Simulation.Dt);
+                        yield return null;
+                    }
+                    Assert.That(sim.Won, Is.True, $"Level {level + 1}");
+                }
+                finally
+                {
+                    controller.EventDispatched -= CheckDelivery;
+                }
+            }
+
+            CollectionAssert.AreEquivalent(new[] { 0, 1 }, usedPortals);
+        }
+
+        private static void UsePrototypeTunnels(GameController controller)
+        {
+            var data = new UnityEditor.SerializedObject(controller);
+            data.FindProperty("pairedTunnels").boolValue = false;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            controller.Restart();
+        }
+
+        private static void CheckTrackMeshes()
+        {
+            var tracks = Object.FindObjectsOfType<TrackView>();
+            Assert.That(tracks.Select(track => track.name), Is.EquivalentTo(new[]
+            {
+                "Loop", "TunnelApproach", "LoopApproach", "HomeBranch"
+            }));
+            foreach (var track in tracks)
+            {
+                var parts = track.GetComponentsInChildren<MeshFilter>();
+                Assert.That(parts, Has.Length.EqualTo(2), track.name);
+                foreach (var part in parts)
+                {
+                    Assert.That(part.sharedMesh.vertexCount, Is.GreaterThan(0), part.name);
+                    Assert.That(part.sharedMesh.bounds.size.sqrMagnitude, Is.GreaterThan(0f), part.name);
+                }
+            }
+        }
+
+        private static void CheckYardRing(Simulation simulation)
+        {
+            Assert.That(GameObject.Find("YardRails"), Is.Null, "The playable grid must be bare.");
+            var ring = GameObject.Find("YardRing").transform;
+            var layout = simulation.Layout;
+            var width = simulation.Level.W;
+            var height = simulation.Level.H;
+            Assert.That(ring.childCount, Is.EqualTo(4 + 2 * (width + height)));
+
+            var corners = new[]
+            {
+                BoardProjection.World(layout.LaneLeft, layout.LaneTop),
+                BoardProjection.World(layout.LaneRight, layout.LaneTop),
+                BoardProjection.World(layout.LaneRight, layout.LaneBottom),
+                BoardProjection.World(layout.LaneLeft, layout.LaneBottom)
+            };
+            for (var side = 0; side < corners.Length; side++)
+            {
+                var corner = ring.Find($"Corner{side + 1}");
+                var nextCorner = ring.Find($"Corner{(side + 1) % corners.Length + 1}");
+                Assert.That((corner.localPosition - corners[side]).sqrMagnitude, Is.LessThan(0.000001f));
+                var cursor = corner.TransformPoint(Vector3.right * 0.5f);
+                var tileCount = side % 2 == 0 ? width : height;
+                for (var i = 0; i < tileCount; i++)
+                {
+                    var opening = layout.PairedTunnels && side == 0 && (i == 0 || i == tileCount - 1);
+                    var tile = ring.Find(opening ? $"YardJunction{i + 1}" : $"Side{side + 1}Tile{i + 1}");
+                    var forward = opening ? Vector3.left : Vector3.forward;
+                    var start = tile.TransformPoint(forward * -0.5f);
+                    Assert.That((start - cursor).sqrMagnitude, Is.LessThan(0.000001f), tile.name);
+                    cursor = tile.TransformPoint(forward * 0.5f);
+                }
+
+                var incoming = nextCorner.TransformPoint(Vector3.back * 0.5f);
+                Assert.That((incoming - cursor).sqrMagnitude, Is.LessThan(0.000001f), nextCorner.name);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator M3_NoRoomAndOutOfMovesReachTheFailPanelAndCanRetry()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var controller = Object.FindObjectOfType<GameController>();
             var hud = Object.FindObjectOfType<GameHud>();
+            UsePrototypeTunnels(controller);
             controller.LoadLevel(7);
             var sim = controller.CurrentSimulation;
             FindButton("ExtraLoop").onClick.Invoke();

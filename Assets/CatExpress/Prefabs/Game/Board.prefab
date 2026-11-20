@@ -45,10 +45,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   blockPrefab: {fileID: 5189428254952856921, guid: 7e50e71bdcc094c4baecdc38337c358e, type: 3}
-  trackPrefab: {fileID: 918054904580040427, guid: 980fc461bb1aaed47a0c1680208809ef, type: 3}
+  trackPrefab: {fileID: 2881627427861140430, guid: 980fc461bb1aaed47a0c1680208809ef, type: 3}
+  yardStraightPrefab: {fileID: 3062842848866002815, guid: f09999dac2cab83459d0d69d12e54d52, type: 3}
+  yardCornerPrefab: {fileID: 7596675180885304547, guid: 8fb4aef758228e24eba249f93d30fc63, type: 3}
+  leftJunctionPrefab: {fileID: 6644628375422816179, guid: 4e249e129fdf3cb42aa7594444c0e377, type: 3}
+  rightJunctionPrefab: {fileID: 3852639812465487086, guid: a66645ac7d6d49d488cef6c09a4d6334, type: 3}
+  tunnelPrefab: {fileID: 3300376299133609935, guid: 248f75ef098d10e42a4b1a020d6bc174, type: 3}
+  depotPrefab: {fileID: 7343813564022645698, guid: 57b4930bd1089cf409d6d193fac2f17f, type: 3}
   trainCarPrefab: {fileID: 5209775404894535137, guid: 75db8dbe8ba15bd47997b2a260820372, type: 3}
   stationPrefab: {fileID: 8792158596757780222, guid: 188210bee8e446442ba981183998122c, type: 3}
-  passengerPrefab: {fileID: 4870758686743899221, guid: 0e5f020aaaf6e1a44be85569ad60f753, type: 3}
+  passengerPrefab: {fileID: 3489511825922262877, guid: 0e5f020aaaf6e1a44be85569ad60f753, type: 3}
   palette:
   - {r: 0.9490196, g: 0.627451, b: 0.3764706, a: 1}
   - {r: 0.43529412, g: 0.7176471, b: 0.9098039, a: 1}
@@ -60,4 +66,3 @@ MonoBehaviour:
   - {r: 0.9098039, g: 0.7921569, b: 0.6313726, a: 1}
   - {r: 0.7294118, g: 0.60784316, b: 0.47058824, a: 1}
   - {r: 0.40392157, g: 0.45882353, b: 0.47843137, a: 1}
-  - {r: 0.6862745, g: 0.41568628, b: 0.32156864, a: 1}

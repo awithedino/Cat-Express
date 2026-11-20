@@ -1,5 +1,6 @@
 using System;
 using CatExpress.Core.Bots;
+using CatExpress.Core.Layout;
 using CatExpress.Core.LevelData;
 using CatExpress.Core.Sim;
 using CatExpress.Levels;
@@ -23,6 +24,8 @@ namespace CatExpress.Game
         private EventSystem eventSystem;
         [SerializeField, Min(1), Tooltip("One-based playlist position when the scene starts.")]
         private int startingLevel = 1;
+        [SerializeField, Tooltip("Use left and right tunnel routes instead of the prototype's single route.")]
+        private bool pairedTunnels = true;
         [SerializeField, Min(0), Tooltip("Seconds to show short tap and booster feedback.")]
         private float feedbackSeconds = 1.6f;
         [SerializeField, Min(0), Tooltip("Seconds between a win and its panel.")]
@@ -97,7 +100,8 @@ namespace CatExpress.Game
             feedbackRemaining = 0;
             resultRemaining = 0;
             autoplay = null;
-            CurrentSimulation = new Simulation(document.Def);
+            var layout = pairedTunnels ? ReferenceLayout.ComputePaired(document.Def) : null;
+            CurrentSimulation = new Simulation(document.Def, layout);
             board.Build(CurrentSimulation);
             hud.ResetForLevel(index + 1, LevelCount, document.Name);
             displayedLoad = -1;

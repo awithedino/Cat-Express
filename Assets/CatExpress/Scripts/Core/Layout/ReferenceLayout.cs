@@ -130,6 +130,64 @@ namespace CatExpress.Core.Layout
         public double[] StationTop { get; private set; }
 
         public double[] StationBottom { get; private set; }
+        public double[] StationX { get; private set; }
+
+        public bool PairedTunnels { get; private set; }
+        /// <summary>One square on the station board. A platform fits two squares in its row.</summary>
+        public double StationTileSize { get; private set; }
+        public const int StationGridRows = 4;
+        public const int StationGridColumns = 2 * LevelDef.DefaultStations;
+        private double LeftYardPortal { get; set; }
+        private double RightLoopPortal { get; set; }
+
+        public int PortalFor(TrainDef train)
+        {
+            if (!PairedTunnels)
+                return 0;
+
+            var (dx, _) = train.Direction;
+            return dx == 0 ? (CellCentre(train.Cells[0].X, train.Cells[0].Y).X < InX ? 0 : 1) : (dx < 0 ? 0 : 1);
+        }
+
+        public double YardPortalX(int portal) => !PairedTunnels ? InX : portal == 0 ? LeftYardPortal : 2 * InX - LeftYardPortal;
+        public double LoopPortalX(int portal) => PairedTunnels && portal == 1 ? RightLoopPortal : OutX;
+        public double LoopJoin(int portal) => LoopPortalX(portal) + OutRm - X0;
+
+        /// <summary>Samples the station loop by travelled distance, with the top straight running left to right.</summary>
+        public Point2 LoopPointAt(double distance)
+        {
+            var s = (distance % P + P) % P;
+            if (s < Ls)
+                return new Point2(X0 + s, Y0);
+
+            var turn = Math.PI * R * 0.5;
+            var side = PairedTunnels ? StationGridRows * StationTileSize : 0;
+            var end = 2 * turn + side;
+            s -= Ls;
+            if (s < end)
+                return LoopEnd(s, X1, Y0, turn, side, 1);
+            s -= end;
+            if (s < Ls)
+                return new Point2(X1 - s, Y1);
+            return LoopEnd(s - Ls, X0, Y1, turn, side, -1);
+        }
+
+        private Point2 LoopEnd(double distance, double x, double y, double turn, double side, int direction)
+        {
+            if (distance < turn)
+            {
+                var angle = distance / R;
+                return new Point2(x + direction * R * Math.Sin(angle), y + direction * R * (1 - Math.Cos(angle)));
+            }
+
+            distance -= turn;
+            if (distance < side)
+                return new Point2(x + direction * R, y + direction * (R + distance));
+
+            var endAngle = (distance - side) / R;
+            return new Point2(x + direction * R * Math.Cos(endAngle),
+                y + direction * (R + side + R * Math.Sin(endAngle)));
+        }
 
         /// <summary>Loop speed in pixels per second.</summary>
         public double LoopSpeed => YardSpeedCells * Cs * LoopSpeedFactor;
@@ -150,7 +208,9 @@ namespace CatExpress.Core.Layout
         public Route ExitRoute(TrainDef train)
         {
             var (hx, hy) = CellCentre(train.Cells[0].X, train.Cells[0].Y);
-            var side = hx < InX ? LaneLeft : LaneRight;
+            var portal = PortalFor(train);
+            var portalX = YardPortalX(portal);
+            var side = (PairedTunnels ? portal == 0 : hx < InX) ? LaneLeft : LaneRight;
             var (dx, dy) = train.Direction;
             var pts = new List<Point2> { new Point2(hx, hy) };
             if (dy < 0)
@@ -174,8 +234,9 @@ namespace CatExpress.Core.Layout
                 pts.Add(new Point2(side, LaneTop));
             }
 
-            pts.Add(new Point2(InX, LaneTop));
-            pts.Add(new Point2(InX, InMouth - (train.Cells.Count + 0.8) * Cs));
+            if (!PairedTunnels || pts[pts.Count - 1].X != portalX)
+                pts.Add(new Point2(portalX, LaneTop));
+            pts.Add(new Point2(portalX, InMouth - (train.Cells.Count + 0.8) * Cs));
             return Route.Make(pts, Cs * 0.75);
         }
 
@@ -184,14 +245,15 @@ namespace CatExpress.Core.Layout
             exitRoute.Length - (LaneTop - (InMouth - (trainCells + 0.8) * Cs));
 
         /// <summary>The route from the output portal down onto the loop's top straight (prototype emergeRoute).</summary>
-        public Route EmergeRoute(int trainCells)
+        public Route EmergeRoute(int trainCells, int portal = 0)
         {
             var top = OutMouth - (trainCells + 1) * Car;
-            var pts = new List<Point2> { new Point2(OutX, top), new Point2(OutX, Y0 - OutRm) };
+            var x = LoopPortalX(portal);
+            var pts = new List<Point2> { new Point2(x, top), new Point2(x, Y0 - OutRm) };
             for (var k = 1; k <= 10; k++)
             {
                 var a = Math.PI - (Math.PI / 2) * k / 10;
-                pts.Add(new Point2(OutX + OutRm + Math.Cos(a) * OutRm, Y0 - OutRm + Math.Sin(a) * OutRm));
+                pts.Add(new Point2(x + OutRm + Math.Cos(a) * OutRm, Y0 - OutRm + Math.Sin(a) * OutRm));
             }
 
             return Route.Make(pts, 0);
@@ -200,7 +262,12 @@ namespace CatExpress.Core.Layout
         /// <summary>Computes the layout of a level at the reference stage.</summary>
         public static ReferenceLayout Compute(LevelDef level) => Compute(level, StageWidth, StageHeight);
 
-        public static ReferenceLayout Compute(LevelDef level, double stageWidth, double stageHeight)
+        public static ReferenceLayout ComputePaired(LevelDef level) => Compute(level, StageWidth, StageHeight, true);
+
+        public static ReferenceLayout Compute(LevelDef level, double stageWidth, double stageHeight) =>
+            Compute(level, stageWidth, stageHeight, false);
+
+        private static ReferenceLayout Compute(LevelDef level, double stageWidth, double stageHeight, bool pairedTunnels)
         {
             if (level == null)
             {
@@ -231,6 +298,10 @@ namespace CatExpress.Core.Layout
             l.LaneRight = ox + w + ln;
             l.InWidth = cs * 1.05;
             l.InX = cw / 2;
+            l.PairedTunnels = pairedTunnels && level.W >= 2;
+            l.LeftYardPortal = l.LaneLeft + (cs + (l.LaneRight - l.LaneLeft - cs) / level.W) / 2;
+            if (l.PairedTunnels)
+                l.InWidth = Math.Min(l.InWidth, (l.YardPortalX(1) - l.YardPortalX(0)) * 0.95);
             l.InMouth = l.LaneTop - cs * 0.35;
             l.TopHeight = topH;
 
@@ -268,26 +339,69 @@ namespace CatExpress.Core.Layout
             l.OutRm = g.Rm;
             l.OutMouth = g.OMouth;
             l.OutX = Math.Max(l.X0 + 4, Math.Min(l.X1 - g.Rm - 4, cw * 0.26 - g.Rm));
-            l.Se = l.OutX + g.Rm - l.X0;
             l.HouseIn = g.Hx + g.HW * 0.16;
 
-            // Stations fill the inside of the oval; the outer ones reach into the curves.
+            if (l.PairedTunnels)
+            {
+                l.BuildSquareStationLoop();
+                return l;
+            }
+
+            // The reference oval keeps the prototype's station positions and timing.
             var reach = l.R * 0.55;
             var inL = l.X0 - reach;
             var inR = l.X1 + reach;
             const double gap = 8.0;
             var sw = (inR - inL - gap * 2) / LevelDef.DefaultStations;
+            l.StationTileSize = (sw + gap) * 0.5;
+            l.Se = l.LoopJoin(0);
             l.StationTop = new double[LevelDef.DefaultStations];
             l.StationBottom = new double[LevelDef.DefaultStations];
+            l.StationX = new double[LevelDef.DefaultStations];
             for (var i = 0; i < LevelDef.DefaultStations; i++)
             {
                 var stX = inL + sw / 2 + i * (sw + gap);
                 var sx = Math.Min(l.X1 - 2, Math.Max(l.X0 + 2, stX));
+                l.StationX[i] = sx;
                 l.StationTop[i] = sx - l.X0;
                 l.StationBottom[i] = l.Ls + Math.PI * l.R + (l.X1 - sx);
             }
 
             return l;
+        }
+
+        private void BuildSquareStationLoop()
+        {
+            var left = X0 - R;
+            var right = X1 + R;
+            var tile = (right - left) / (StationGridColumns + 1);
+            StationTileSize = tile;
+            R = tile * 0.5;
+            X0 = left + R;
+            X1 = right - R;
+            Ls = X1 - X0;
+            var side = StationGridRows * tile;
+            Y0 -= tile * 0.25;
+            Y1 = Y0 + side + 2 * R;
+            Yc = (Y0 + Y1) * 0.5;
+            var end = Math.PI * R + side;
+            P = 2 * (Ls + end);
+            Sw = Ls + end * 0.5;
+            OutRm = R;
+            OutMouth = Y0 - R;
+            OutX = X0 + R;
+            RightLoopPortal = X1 - R;
+            Se = LoopJoin(0);
+            StationX = new double[LevelDef.DefaultStations];
+            StationTop = new double[LevelDef.DefaultStations];
+            StationBottom = new double[LevelDef.DefaultStations];
+            for (var i = 0; i < StationX.Length; i++)
+            {
+                var offset = (2 * i + 1) * tile;
+                StationX[i] = X0 + offset;
+                StationTop[i] = offset;
+                StationBottom[i] = 2 * Ls + end - offset;
+            }
         }
 
         struct LoopGeometry
