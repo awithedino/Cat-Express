@@ -3,7 +3,8 @@
     "rootNamespace": "CatExpress.EditorTools",
     "references": [
         "CatExpress.Core",
-        "CatExpress.Levels"
+        "CatExpress.Levels",
+        "CatExpress.Game"
     ],
     "includePlatforms": [
         "Editor"

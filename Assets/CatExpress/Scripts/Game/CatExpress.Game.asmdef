@@ -2,7 +2,10 @@
     "name": "CatExpress.Game",
     "rootNamespace": "CatExpress.Game",
     "references": [
-        "CatExpress.Core"
+        "CatExpress.Core",
+        "CatExpress.Levels",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

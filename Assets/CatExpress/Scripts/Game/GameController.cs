@@ -1,0 +1,303 @@
+using System;
+using CatExpress.Core.Bots;
+using CatExpress.Core.LevelData;
+using CatExpress.Core.Sim;
+using CatExpress.Levels;
+using UnityEngine;
+using UnityEngine.EventSystems;
+
+namespace CatExpress.Game
+{
+    [DisallowMultipleComponent]
+    public sealed class GameController : MonoBehaviour
+    {
+        [SerializeField, Tooltip("Ready level assets generated from the canonical playlist.")]
+        private LevelDatabase database;
+        [SerializeField, Tooltip("The board and train views for the current attempt.")]
+        private BoardView board;
+        [SerializeField, Tooltip("Orthographic camera used to resolve taps onto the board plane.")]
+        private BoardCamera boardCamera;
+        [SerializeField, Tooltip("The gameplay HUD and outcome panel.")]
+        private GameHud hud;
+        [SerializeField, Tooltip("Scene EventSystem used to keep UI taps off the board.")]
+        private EventSystem eventSystem;
+        [SerializeField, Min(1), Tooltip("One-based playlist position when the scene starts.")]
+        private int startingLevel = 1;
+        [SerializeField, Min(0), Tooltip("Seconds to show short tap and booster feedback.")]
+        private float feedbackSeconds = 1.6f;
+        [SerializeField, Min(0), Tooltip("Seconds between a win and its panel.")]
+        private float winPanelDelay = 0.25f;
+        [SerializeField, Min(0), Tooltip("Seconds between running out of moves and its panel.")]
+        private float failPanelDelay = 0.7f;
+
+        private const int TicksPerFrame = 3;
+        private LevelDocument document;
+        private ReplayBot autoplay;
+        private double accumulated;
+        private double feedbackRemaining;
+        private double resultRemaining;
+        private int levelIndex;
+        private int displayedLoad = -1;
+        private int displayedCap = -1;
+        private int displayedCrane = -1;
+        private int displayedExtra = -1;
+        private bool displayedArmed;
+
+        public Simulation CurrentSimulation { get; private set; }
+        public int LevelIndex => levelIndex;
+        public int LevelCount => database.Count;
+        public event Action<SimEvent> EventDispatched;
+        public event Action<Simulation> TickCompleted;
+        public event Action<int, int> AutoplayTapped;
+
+        private void Awake()
+        {
+            if (database == null || board == null || boardCamera == null || hud == null || eventSystem == null)
+                throw new InvalidOperationException("GameController requires database, board, boardCamera, hud and eventSystem.");
+
+            if (database.Count == 0)
+                throw new InvalidOperationException("GameController requires a nonempty level database.");
+        }
+
+        private void OnEnable()
+        {
+            hud.RestartRequested += Restart;
+            hud.CraneRequested += ArmCrane;
+            hud.ExtraLoopRequested += UseExtraLoop;
+            hud.HintRequested += RequestHint;
+            hud.ResultAccepted += AcceptResult;
+        }
+
+        private void OnDisable()
+        {
+            hud.RestartRequested -= Restart;
+            hud.CraneRequested -= ArmCrane;
+            hud.ExtraLoopRequested -= UseExtraLoop;
+            hud.HintRequested -= RequestHint;
+            hud.ResultAccepted -= AcceptResult;
+        }
+
+        private void Start() => LoadLevel(Mathf.Clamp(startingLevel - 1, 0, LevelCount - 1));
+
+        private void Update()
+        {
+            if (CurrentSimulation == null)
+                return;
+
+            ReadPointer();
+            AdvanceFrame(Time.unscaledDeltaTime);
+        }
+
+        public void LoadLevel(int index)
+        {
+            var next = database.Load(index);
+            document = next;
+            levelIndex = index;
+            accumulated = 0;
+            feedbackRemaining = 0;
+            resultRemaining = 0;
+            autoplay = null;
+            CurrentSimulation = new Simulation(document.Def);
+            board.Build(CurrentSimulation);
+            hud.ResetForLevel(index + 1, LevelCount, document.Name);
+            displayedLoad = -1;
+            displayedCrane = -1;
+            RefreshHud();
+        }
+
+        public void Restart() => LoadLevel(levelIndex);
+
+        private void AcceptResult()
+        {
+            if (!hud.ResultVisible)
+                return;
+
+            var next = CurrentSimulation.Won ? (levelIndex + 1) % LevelCount : levelIndex;
+            LoadLevel(next);
+        }
+
+        private void ReadPointer()
+        {
+            if (autoplay != null || CurrentSimulation.Ended)
+                return;
+
+            if (Input.touchCount > 0)
+            {
+                var touch = Input.GetTouch(0);
+                if (touch.phase == TouchPhase.Began && !eventSystem.IsPointerOverGameObject(touch.fingerId))
+                    TapScreenPoint(touch.position);
+
+                return;
+            }
+
+            if (Input.GetMouseButtonDown(0) && !eventSystem.IsPointerOverGameObject())
+                TapScreenPoint(Input.mousePosition);
+        }
+
+        public TapResult TapScreenPoint(Vector2 position)
+        {
+            var sim = CurrentSimulation;
+            if (sim == null || autoplay != null || sim.Ended || !boardCamera.TryBoardPoint(position, out var point)
+                || !BoardProjection.TryCell(point, sim.Layout, sim.Level, out var cell))
+                return TapResult.Ignored;
+
+            foreach (var train in sim.Trains)
+            {
+                if (train.State == TrainState.Idle && train.Def.Cells.Contains(cell))
+                {
+                    var result = sim.Tap(train.Id);
+                    DrainEvents();
+                    RefreshHud();
+                    return result;
+                }
+            }
+
+            return TapResult.Ignored;
+        }
+
+        private void ArmCrane()
+        {
+            if (autoplay != null || CurrentSimulation.Ended)
+                return;
+
+            CurrentSimulation.ArmCrane();
+            DrainEvents();
+            RefreshHud();
+        }
+
+        private void UseExtraLoop()
+        {
+            if (autoplay != null || CurrentSimulation.Ended)
+                return;
+
+            CurrentSimulation.UseExtraLoop();
+            DrainEvents();
+            RefreshHud();
+        }
+
+        private void RequestHint()
+        {
+            if (autoplay != null || CurrentSimulation.Ended)
+                return;
+
+            if (CurrentSimulation.RequestHint() < 0)
+                ShowFeedback("No train can leave and fit.");
+            DrainEvents();
+        }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        [ContextMenu("Autoplay Stored Solution")]
+        public void StartAutoplay()
+        {
+            if (!Application.isPlaying || CurrentSimulation == null)
+                return;
+
+            Restart();
+            autoplay = new ReplayBot(document.SolutionTaps, TapPolicy.Settled);
+        }
+#endif
+
+        public void AdvanceFrame(double seconds)
+        {
+            if (CurrentSimulation == null)
+                return;
+
+            if (feedbackRemaining > 0)
+            {
+                feedbackRemaining -= seconds;
+                if (feedbackRemaining <= 0)
+                    hud.SetFeedback(string.Empty);
+            }
+
+            var sim = CurrentSimulation;
+            if (sim.Ended)
+            {
+                resultRemaining -= seconds;
+                if (resultRemaining <= 0 && !hud.ResultVisible)
+                    hud.ShowResult(sim.Won, levelIndex + 1 == LevelCount);
+
+                return;
+            }
+
+            accumulated += Math.Min(seconds, TicksPerFrame * Simulation.Dt);
+            for (var i = 0; i < TicksPerFrame && accumulated >= Simulation.Dt && !sim.Ended; i++)
+            {
+                accumulated -= Simulation.Dt;
+                if (autoplay != null)
+                {
+                    var id = autoplay.TryTap(sim);
+                    if (id >= 0)
+                        AutoplayTapped?.Invoke(sim.Ticks, id);
+                    else if (autoplay.Refused)
+                    {
+                        autoplay = null;
+                        ShowFeedback("Stored solution was refused.");
+                    }
+                }
+
+                sim.Tick();
+                board.CaptureHops(sim);
+                DrainEvents();
+                TickCompleted?.Invoke(sim);
+            }
+
+            board.Draw(sim);
+            RefreshHud();
+        }
+
+        private void DrainEvents()
+        {
+            while (CurrentSimulation.TryDequeueEvent(out var cue))
+            {
+                switch (cue.Kind)
+                {
+                    case SimEventKind.Toot:
+                        ShowFeedback("Toot! Another train is in the way.");
+                        break;
+                    case SimEventKind.NoRoom:
+                        ShowFeedback("No room on the loop!");
+                        break;
+                    case SimEventKind.StuckHint:
+                        ShowFeedback("Stuck! Try a booster below.");
+                        break;
+                    case SimEventKind.LoopExtended:
+                        ShowFeedback("Loop extended by two carriages.");
+                        break;
+                    case SimEventKind.Won:
+                        resultRemaining = winPanelDelay;
+                        break;
+                    case SimEventKind.OutOfMoves:
+                        resultRemaining = failPanelDelay;
+                        break;
+                }
+                EventDispatched?.Invoke(cue);
+            }
+        }
+
+        private void RefreshHud()
+        {
+            var sim = CurrentSimulation;
+            var load = sim.Load;
+            if (load != displayedLoad || sim.Cap != displayedCap)
+            {
+                hud.SetLoop(load, sim.Cap);
+                displayedLoad = load;
+                displayedCap = sim.Cap;
+            }
+
+            if (sim.CraneBoosters != displayedCrane || sim.ExtraLoopBoosters != displayedExtra || sim.CraneArmed != displayedArmed)
+            {
+                hud.SetBoosters(sim.CraneBoosters, sim.CraneArmed, sim.ExtraLoopBoosters);
+                displayedCrane = sim.CraneBoosters;
+                displayedExtra = sim.ExtraLoopBoosters;
+                displayedArmed = sim.CraneArmed;
+            }
+        }
+
+        private void ShowFeedback(string message)
+        {
+            feedbackRemaining = feedbackSeconds;
+            hud.SetFeedback(message);
+        }
+    }
+}

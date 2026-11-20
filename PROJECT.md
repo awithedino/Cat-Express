@@ -24,7 +24,7 @@ The working title is **pending a store and trademark search** (GDD §22.4). The 
 |---|---|
 | Game design document | `Docs/reference/Cat-Express-GDD.md`, version 1.0, 2026-11-19, 1,004 lines. Copied on 2026-11-20 (plan M0, D1) from `C:\Users\Ari_2\Downloads\Cat-Express-GDD.md`. **The repo copy is now the working copy**; the Downloads file is an unmanaged duplicate that will drift. |
 | Behaviour reference | The HTML prototype "Cat Express – Mode B": <https://claude.ai/artifact/TzfTUfegieNBqGcC3pZPRD>. GDD §6 says it matches the prototype; where the two differ, ask Ari. **Its source was read in full on 2026-11-20** (933 lines). It embeds all 8 levels with their solutions, and its 45 art and sound files are published with it. It was also run headless as an oracle; the harness is `Docs/reference/prototype-oracle.js` and the results are in the implementation plan. **Pinned to artifact version `1794993356-e27e`, `index.html` SHA-256 `be0e39a38149cb9bbc57d0b44d505ad2783bbe1222bb45d29a0a64033da649d9`.** The artifact is live and shared by link, so an edit would silently change those results. The source is now copied to `Docs/reference/prototype-modeB.html` (SHA-256 verified identical on 2026-11-20). |
-| Implementation plan | [`Docs/IMPLEMENTATION_PLAN.md`](Docs/IMPLEMENTATION_PLAN.md), **v0.3, approved by Ari on 2026-11-20**, including the tunnel-stuck rule (S1). **M0 (foundations) is in progress** on branch `chore/foundations`. |
+| Implementation plan | [Approved plan v0.3](Docs/IMPLEMENTATION_PLAN.md), including S1. M0 through M2 are in `master`. M3 is implemented on `feat/m3-greybox`. |
 | Conventions from Sand Drop and Pawtisserie | [`Docs/conventions/`](Docs/conventions/README.md): **Decisions answered by Ari on 2026-11-20 except decision 1** (D14), mirrored in `.claude/rules/`. UI and prefab hierarchy, scenes and services, config and tuning, distilled from Ari's two earlier games and checked against the GDD and plan. Docs and rules only: no asset, scene or setting was changed. |
 | Level data design | [`Docs/LEVEL_DATA_DESIGN.md`](Docs/LEVEL_DATA_DESIGN.md), v0.2 (plan milestone M0.1). A format for tool-generated levels. **Ari accepted the design on 2026-11-20** (D13) and it was **built in M0.1** (branch `chore/foundations`); the design's §15 lists what was delivered and what differs. Level files: `Assets/CatExpress/Data/Levels/`. Schemas: `Docs/reference/level-v2.schema.json`, `playlist-v1.schema.json`. |
 | Rule | This file does **not** copy GDD numbers (timings, prices, capacities). It points to GDD sections. If the GDD changes, only the pointers need checking. |
@@ -49,17 +49,19 @@ Where to look in the GDD:
 
 ## 2. Status and roadmap
 
-GDD §21 defines six phases. Today the project is a **blank Unity template with add-ons installed**. Before phase 2 can start, the "project setup" items in §5 and §10 need Ari's decisions.
+GDD §21 defines six phases. The eight prototype levels run in the Unity Editor's M3 greybox scene.
 
 | Phase (GDD §21) | State |
 |---|---|
 | 1. Pre-production (lock GDD, names, art list) | In progress. Open items in GDD §22.3–22.4. |
-| 2. Unity core: rules, movement, stuck check, boosters, placeholder UI, the 8 prototype levels | **Started.** M0 foundations and M0.1 level data format done (now in `master`). **M1 started** on branch `feat/core-rules` (cut from `chore/foundations`): Step 0 done, the golden traces and `ReferenceLayout` numbers for the 8 levels are in `Assets/CatExpress/Data/Levels/Golden/` (committed). **M1 core rules built** on that branch: simulation, layout, boosters, hint, replay and probe bots; all 16 golden replays and the S1 soft-lock regression pass, deviations agreed by Ari (details in the plan's M1 status); committed, and fast-forwarded into local `master` (not pushed by Claude). **M2 setup pass done** on `chore/project-setup` (uncommitted: see the change log). The setup gaps in §5 are needed before M3. |
+| 2. Unity core: rules, movement, stuck check, boosters, placeholder UI, the 8 prototype levels | M0, M0.1, M1 and M2 are in `master` through `5c6348f`. **M3 is implemented on `feat/m3-greybox`** with a prefab-based `Game.unity`, the level database, the 60 Hz controller, yard input, HUD, outcomes and Editor autoplay. |
 | 3–6 | Not started |
 
 The plan for phases 2–6 is in `Docs/IMPLEMENTATION_PLAN.md` (approved v0.3; M0 and M0.1 done on its branch). Its first steps need no Project Settings change (foundations, then the core rules in plain C#).
 
-What exists in the project today (**verified**): `Assets/Scenes/SampleScene.unity` (default scene: perspective camera and a directional light), `Assets/Feel`, `Assets/Plugins/Demigiant`, `Assets/JMO Assets/Toony Colors Pro`, `Assets/Resources/DOTweenSettings.asset`. **Added by M0 and M0.1 (branch `chore/foundations`):** `Assets/CatExpress/` with the assemblies `CatExpress.Core` (level model and semantic validator; one marker class), `CatExpress.Levels` (reader, formatter, hash, file checks, migration), `CatExpress.Game` (one marker class), `CatExpress.Editor` (two menu commands) and `CatExpress.Tests.EditMode`; `Data/Levels/` with `lvl-0001.json` to `lvl-0008.json` and `Playlist.json`. **Added as a presentation reference on 2026-11-20:** `Assets/CatExpress/RailReference/` with 333 recovered meshes, 43 recovered materials, 38 textures, 19 sprite records, 10 placeholder shader dependencies, 55 non-music audio clips, two script-free sets of 15 broad reference prefabs, and 23 compact curated model/VFX/environment prefabs.
+To try M3, open `Assets/CatExpress/Scenes/Game.unity` and enter Play mode. Use **Autoplay Stored Solution** from the `GameController` Inspector context menu to replay the loaded level. Continue advances through the playlist, and Retry restarts the current level.
+
+The project contains the original `SampleScene`, the M3 `Game` scene and original greybox assets, the Cat Express assemblies, eight JSON levels with golden traces, the isolated rail reference kit, and the installed Feel, DOTween and TCP2 add-ons.
 
 ---
 
@@ -75,10 +77,10 @@ What exists in the project today (**verified**): `Assets/Scenes/SampleScene.unit
 | Colour space | Linear (`m_ActiveColorSpace: 1`) |
 | Active build target | **Android** (Ari switched it; the live Editor reports `activeBuildTarget` Android, **verified** 2026-11-20). The target is stored in `Library`/`UserSettings`, not in a tracked file. The iOS module is not installed (**verified**, `PlaybackEngines`). |
 | Player settings | Product name "Cat Express". **Temporary** company "TempStudio" and Android bundle id `com.tempstudio.catexpress` (set in M2; replace when the name is final, D10). Orientation **Portrait** only (all other rotations off). |
-| Scenes | `Assets/Scenes/SampleScene.unity` only. **Not** in Build Settings (`EditorBuildSettings` has an empty scene list). No boot scene yet. |
-| Content loading | `Resources/` only (`DOTweenSettings.asset`). Addressables not installed. |
-| Assemblies | Ours: `CatExpress.Core` (`noEngineReferences`; level model and semantic validator), `CatExpress.Levels` (`noEngineReferences`, references Core and `Newtonsoft.Json.dll`; reader, formatter, hash, file checks, migration), `CatExpress.Game` (references Core), `CatExpress.Editor` (Editor only; level menu commands), `CatExpress.Tests.EditMode`. All have autoReferenced off. A PlayMode test assembly comes with its first test (an asmdef with no scripts makes a Console warning). Third-party asmdefs: `DOTween.Modules`, `MoreMountains.*` and `Lofelt.NiceVibrations*` (Feel), `ToonyColorsPro.*` and `KinoBloom.*` (TCP2). |
-| Tests | `com.unity.test-framework` 1.1.33. `CatExpress.Tests.EditMode` has smoke, level, schema, reference layout, rule, soft-lock probe and golden replay tests, all passing on 2026-11-20 (110 tests at that date, also after the URP switch) through the MCP `run_tests` tool. `unity test` refuses while the Editor has the project open. No PlayMode tests yet. |
+| Scenes | Play `Assets/CatExpress/Scenes/Game.unity` directly in the Editor. The original `Assets/Scenes/SampleScene.unity` also exists. The Build Settings scene list is empty. Boot comes with M5. |
+| Content loading | `GameController` loads ready level JSON from serialized `TextAsset` references in `Assets/CatExpress/Data/LevelDatabase.asset`, generated from the playlist by **CatExpress > Levels > Rebuild level database**. Resource assets include DOTween and the imported TMP default resources. |
+| Assemblies | `CatExpress.Core` and `CatExpress.Levels` have `noEngineReferences`. Levels references Core and Newtonsoft. `CatExpress.Game` references Core, Levels, uGUI and TMP. `CatExpress.Editor` contains the Editor-only level commands. Tests use `CatExpress.Tests.EditMode` and `CatExpress.Tests.PlayMode`. |
+| Tests | Test Framework 1.1.33. EditMode covers rules, data, golden traces, board projection and safe-area layout. PlayMode loads the real scene for playlist autoplay, grid taps, boosters, outcome panels and restart or reload. Run through Unity MCP while the Editor has the project open. |
 | Editor automation | **Unity MCP** (CoplayDev "MCP for Unity", HTTP). Instance `Cat Express@659d2ee39f9aeeb5`, connected and idle on 2026-11-20. Unity CLI `1.0.0-beta.13` is on the PATH. The `com.unity.pipeline` package is not installed, so `unity command` cannot drive the running Editor. |
 | Installed Editors | `2022.3.62f3` and `6000.3.14f1`. **Never open this project with 6000.3**: it would upgrade the project. |
 | Version control | Git, `git-lfs` 3.7.0 installed. `.gitattributes` routes images, audio, models and similar binaries to LFS. The UnityYAMLMerge driver is **not configured** (KI-3). The base is committed on branch `master` (KI-4). |
@@ -131,11 +133,11 @@ Every row that changes a package or a Project Setting **needs Ari's explicit app
 |---|---|---|---|
 | Render pipeline | 2.5D tilted camera (§19.1, updated 2026-11-20) | **Done (M2):** URP 14.0.12 with the 3D Forward renderer; assets in `Assets/CatExpress/Settings/`; Graphics default and all six Quality levels assigned | Per-quality-level assets for mobile later |
 | Splines | Unity Splines for loop, ring and routes (§19.1) | **Done (M2):** `com.unity.splines` 2.9.2 installed (Ari chose to add it). The simulation still uses its own `Route` paths. | Nothing |
-| 2D vs 3D | 2D orthographic, top-down. **Ari's direction (2026-11-20, D14 decision 1): a 2.5D/3D world built from meshes and prefabs, with UI above gameplay, following the earlier game Pixel Pop: an orthographic camera pitched 70° (rotation 70°, 0°, 0°), 9:19.5 camera target, 1080 × 1920 Overlay canvases.** Recorded in the rules files; the scene camera is set in the M3 greybox, not yet. Pixel Pop runs Unity 6000.3 and URP 17.3; Cat Express stays on 2022.3 with URP 14. GDD §19.1 and plan §4.3 were updated to the tilted camera on 2026-11-20 (in the repo copy of the GDD). **Still flat-2D wording, not changed:** GDD line 9 ("Unity 2D, URP 2D renderer") and §3.5 art style ("seen straight from above"). | `SampleScene` camera is perspective (`orthographic: 0`), has a directional light; the Editor default behaviour mode stays **3D** (Ari's D4b answer: keep) | In 3D mode imported PNGs default to **Texture**, not Sprite: set UI art to Sprite on import. The scene camera follows the Pixel Pop values in M3. |
+| 2D vs 3D | D14 decision 1: 2.5D world with meshes and prefabs, with Overlay UI above it. | `Game.unity` uses a 70° orthographic camera with 0.1–50 clip planes and a 9:19.5 target. `Data/Config/CameraLayout.asset` uses a 4.5-unit base size for the Cat Express board and 0.5 tall/wide compensation. HUD and popup canvases use 1080 × 1920 Expand. | GDD header and §3.5 still contain older flat-2D wording. |
 | Orientation | Portrait (§1) | **Done (M2):** Portrait only | Nothing |
 | Platforms | iOS and Android phones | Android is the active build target (Ari switched it); the iOS module is absent | Install the iOS module in Unity Hub when needed. iOS builds need a Mac or cloud build. |
 | Haptics | Haptics on departure, toot, station done (§10) | **Verified (M2), KI-7 closed:** after the Android switch, Feel's own installer added `MOREMOUNTAINS_NICEVIBRATIONS_INSTALLED` to the Android defines (now `DOTWEEN;MOREMOUNTAINS_NICEVIBRATIONS_INSTALLED`). iPhone not checked (module absent). | Re-check when the iOS module is installed |
-| UI font | Fredoka, check Vietnamese diacritics (§3.5) | TextMeshPro present; no font asset | Create a TMP font asset; check glyph coverage |
+| UI font | Fredoka, check Vietnamese diacritics (§3.5) | The M3 HUD uses the installed Lato TMP asset as a placeholder. TMP Essential Resources were imported for the HUD. | Create the production TMP font asset and check glyph coverage. |
 | Input | Tap only | Legacy Input Manager | None required. Recorded so nobody assumes the Input System exists. |
 | Art and sound | `sprites/` and `sfx/` delivered (§23.3, §23.4) | Not imported. **All 45 files are published with the prototype artifact** (35 sprites, 10 sounds; names and counts match the GDD lists). They are small (for example the train engine is 300×153 px, the grass mat 256×254 px). | Ask Ari whether these are the master files. Then import under `Assets/` (LFS rules apply). Sprite settings and pixels-per-unit need agreeing. |
 | Rail presentation reference | n/a | `Assets/CatExpress/RailReference/` contains recovered mesh, material, texture, SFX, VFX and script-free prefab references from the local export. The recovered shaders are placeholder exports and the assets are isolated from gameplay. Full plan and limitations: `Docs/RAIL_REFERENCE_IMPORT_PLAN.md`. **Under URP (since M2) the kit's two `Standard` materials, `defaultMat` and `M_Cat`, render magenta**, which affects 4 of the 23 curated prefabs (`CarriageVariant0`, `CarriageVariant1`, `EngineVariant1`, `StationPlatform`); the kit README's "no error shaders" claim was checked under Built-in only. The other 41 materials render (flat placeholder colours). | Select useful proportions and assemblies for M3/M4, rebuild production materials with TCP2 (or URP shaders). Do not edit the kit or run the URP converter on it. |
@@ -165,13 +167,17 @@ Layout (names depend on the final game name, D10; `CatExpress` is used provision
 Assets/CatExpress/
   Scripts/Core/      exists: pure C# rules + solver (asmdef, noEngineReferences); LevelData/ holds the level model and validator (M0.1); Layout/ (reference layout, loop sizing, routes), Sim/ (simulation, state, events) and Bots/ (replay bot, soft-lock probe) built in M1
   Scripts/Levels/    exists (M0.1): level JSON reader, formatter, hash, checks, migration (asmdef, noEngineReferences, Newtonsoft)
-  Scripts/Game/      exists (M0): MonoBehaviours and views (asmdef)
-  Scripts/Editor/    exists (M0.1): level menu commands (Editor-only asmdef); the Level Lab window comes in M6
-  Tests/EditMode/    exists: smoke, level, schema, reference layout, rule, soft-lock probe and golden replay tests (110 pass, 2026-11-20)
-  Tests/PlayMode/    PLANNED
+  Scripts/Game/      M3 controller, level database, board projection and paths, camera, world views and HUD
+  Scripts/Editor/    level-file commands and level database generation. Level Lab comes in M6
+  Tests/EditMode/    smoke, level, schema, layout, rules, soft-lock, golden replay, camera and safe area
+  Tests/PlayMode/    M3 scene, autoplay, input, boosters and outcomes
   Data/Levels/       exists (M0.1): lvl-0001.json to lvl-0008.json, Playlist.json
   RailReference/ exists: isolated presentation reference kit; no runtime scripts
-  Prefabs/  Scenes/  Art/  Audio/   PLANNED
+  Data/Config/      CameraLayout.asset
+  Prefabs/          original greybox world and UI prefabs
+  Scenes/           Game.unity
+  Art/Greybox/      original placeholder materials
+  Audio/            PLANNED
 ```
 
 ---
@@ -191,6 +197,8 @@ Assets/CatExpress/
 
 **After M2** (2026-11-20, live Editor): the Console was empty after the pipeline switch except the MCP reconnect line; 110 EditMode tests passed; Play mode was entered and exited twice with an empty Console. One warning came from my own probe (`Releasing render texture that is set as Camera.targetTexture!`) and is not a project issue.
 
+**After M3** (2026-11-20, live Editor): 117 EditMode and 3 PlayMode tests passed. All eight settled autoplay runs won through the scene controller and matched the golden event streams. The tests covered pointer-to-carriage input, boosters, the fail panel, Retry and scene reload. A portrait Game View check confirmed the HUD labels and button raycasts. Play Mode re-entry started level 1 with all trains parked, zero loop load and both boosters available. The Console showed zero errors and warnings at the final check.
+
 ---
 
 ## 8. Known issues
@@ -201,7 +209,7 @@ Assets/CatExpress/
 | KI-2 | Three `CS0618` warnings in third-party TCP2 scripts (two demos, plus `TCP2_PlanarReflection` since URP) | Baseline, ignore |
 | KI-3 | `.gitattributes` routes Unity YAML to `merge=unityyamlmerge`, but `git config merge.unityyamlmerge.driver` is empty. Scene and prefab merges would fall back to a text merge. The tool exists at `C:/Program Files/Unity/Hub/Editor/2022.3.62f3/Editor/Data/Tools/UnityYAMLMerge.exe`. | Open, needs Ari (D2) |
 | KI-4 | The repository had **no commits**. At Ari's request the base (docs, `.gitattributes`, `.gitignore`, `Assets/`, `Packages/`, `ProjectSettings/`) was committed to `master` on 2026-11-20, so `master` is the main branch for now. The tooling still reports the main branch as `main`. **Correction (2026-11-20): a remote exists.** `origin` is `https://github.com/awithedino/Cat-Express.git`; `origin/master` is at the first commit and **`origin/feat/core-rules` was pushed at commit `7e33959`**, which includes the recovered third-party rail kit (LFS) and the conventions docs. Claude did not push it, and could not check the repository's visibility (`gh` is not installed). Local `master` is ahead of `origin/master`. | Mostly resolved; naming open (D2). Rail kit on the remote: Ari confirmed the repository is private (KI-8 closed). |
-| KI-5 | `SampleScene` is not in Build Settings | Open, minor |
+| KI-5 | The Build Settings scene list is empty. `Game.unity` is playable directly in the Editor. | Open for build setup |
 | KI-6 | `com.coplaydev.unity-mcp` tracks a git branch (`#main`), so it can change when packages re-resolve. The lock pins `81542a7`. | Open, minor |
 | KI-7 | Mobile haptics define (see §5) | **Fixed/verified (M2):** Feel added the define on Android; iPhone unchecked |
 | KI-8 | `Assets/CatExpress/RailReference/` holds recovered assets from another commercial game (see `README.md` in that folder) and is committed with LFS. A GitHub remote exists and `origin/feat/core-rules` already contains the kit (KI-4). The kit is reference only and cannot ship. | **Closed 2026-11-20:** Ari confirmed the repository is private and the kit may stay there as reference. Still cannot ship; replace before release. |
@@ -271,3 +279,4 @@ Nothing below has been done. Items marked ⚙ change a package or Project Settin
 | 2026-11-20 | **M2 project setup pass** on `chore/project-setup` (cut from `master` after M1 was committed and fast-forwarded into it at Ari's request): URP 14.0.12 and Splines 2.9.2 added; URP asset and 3D renderer created and assigned (Graphics and all Quality levels); Player orientation locked to portrait; temporary company and Android bundle id set; Feel added the Android haptics define by itself (KI-7 closed); URP also wrote debug axes into `InputManager.asset`, created `URPProjectSettings.asset`, `ShaderGraphSettings.asset` and the URP global settings asset, and upgraded 9 Feel demo materials. 110 tests pass; Play mode entered and exited twice, Console clean. Found that a GitHub remote exists and `origin/feat/core-rules` was pushed with the rail kit (KI-4, KI-8). |
 | 2026-11-20 | **M1 built** on `feat/core-rules`: `Core/Layout`, `Core/Sim`, `Core/Bots` and three test files. `ReferenceLayout` matches the oracle for all 8 levels; all 16 golden replays win with matching events; the recorded §2.4 game is reported stuck by S1; a 1,280-game probe finds no silent freeze. 110 EditMode tests pass, Console clean. Deviations and ported quirks are in the plan's M1 status. No Play-mode check (nothing Unity-facing yet). |
 | 2026-11-20 | Added the isolated presentation reference kit and import plan: all 333 recovered meshes, dependency materials/textures/shaders, 55 non-music clips, two 15-prefab sanitised hierarchy sets, and 23 compact curated model/VFX/environment prefabs created through the live Editor. |
+| 2026-11-20 | Implemented M3 on `feat/m3-greybox`: playable `Game.unity`, original placeholder prefabs, playlist-backed database, board camera and taps, simulation-driven train and passenger views, HUD and outcome panels, and Editor autoplay. The verification is recorded in §7. |

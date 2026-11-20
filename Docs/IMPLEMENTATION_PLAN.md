@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **v0.3, APPROVED by Ari on 2026-11-20**, including S1 (the tunnel-stuck rule). Reviewed with the advisor twice. **Nothing in it has been executed yet.** Still open: S2, D1, D4, D7, D9, D10, and the question about the sprite masters (§9). |
+| Status | **v0.3, approved by Ari on 2026-11-20**, including S1 (the tunnel-stuck rule). M0 through M2 are in `master`. M3 implementation and verification are recorded below. See `PROJECT.md` §10 for current decisions. |
 | Inputs | GDD v1.0 (2026-11-19), the HTML prototype "Mode B" **source** (read in full for its rules code) and **run headless as an oracle**, `PROJECT.md`, the live project |
 | Rule | Items marked ⚙ change a package or a Project Setting and need Ari's explicit OK (`AGENTS.md` §1). |
 | Scope | M0–M4 are planned in detail. M5–M9 are outlined and get their own plan when reached. |
@@ -209,7 +209,7 @@ Then, in order:
 
 **Done when:** all of that passes, or each failure is explained and agreed with Ari.
 
-**M1 status: built on `feat/core-rules` (2026-11-20), not yet committed or merged.** 110 EditMode tests pass (69 before M1); Console clean.
+**M1 status: built on `feat/core-rules` and included in `master`.** The M1 verification passed with a clean Console.
 - **Built:** `Core/Layout` (`LoopSizing`, `ReferenceLayout` with exit and emerge routes, `Route`), `Core/Sim` (`Simulation`, state types, `SimTuning`), `Core/Bots` (`ReplayBot` with the settled and asap policies, `SoftLockProbe` with random and adversarial play and the prototype's random number generator). Boosters (crane, +2 loop) and the hint (S4 heuristic) are in `Simulation`. `HintFinder` is a method on `Simulation`, not a class.
 - **Checked against the oracle:** `ReferenceLayout` reproduces `reference-layout.json` for all 8 levels (cell size, car size, perimeter, portal join, depot switch, straights, radius, both drop-point lists, loop speed, car-size limit) and every exit route length. All **16 golden replays** (8 levels, settled and asap) win with the oracle's events and ticks within ±2.
 - **S1 regression:** the prototype's recorded §2.4 game (level 8, seed 187356, +2 capacity) replays with exactly the 8 recorded taps (`25:4 102:3 139:1 157:5 308:8 501:6 795:7 1159:2`), ends with a 4-cell train in the tunnel and a largest gap of 6.51 cars against 6.6 needed, and is reported **stuck**. The 1,280-game probe (8 levels, capacity +0, 2, 3, 5, both bots, 20 seeds) finds **no silent freeze**; without boosters every non-win is a reported stuck state.
@@ -235,7 +235,7 @@ One itemised approval, then one branch `chore/project-setup`:
 
 **Done when:** the Console is clean, Play mode works, and a 2D scene shows a sprite correctly.
 
-**M2 status: done on `chore/project-setup` (2026-11-20), uncommitted.** The plan above was written for flat 2D; Ari's 2.5D/3D decision and D4 answers changed it, so what was actually done is:
+**M2 status: committed as `5c6348f` and included in `master`.** Ari's 2.5D/3D decision and D4 answers define the delivered setup:
 - **URP 14.0.12 with the 3D (Forward) renderer** instead of URP 2D; `CatExpress_URP.asset` and `CatExpress_URP_Renderer.asset` in `Assets/CatExpress/Settings/`, assigned as the Graphics default and on all six Quality levels. **Splines 2.9.2** added (Ari chose it; plan P2 had recommended against). The Editor stays in **3D mode** (2D mode was dropped).
 - **Portrait only**, **temporary identity** (company "TempStudio", Android bundle id `com.tempstudio.catexpress`). The **Android target** was already active (Ari switched it). The **haptics define** (KI-7) was added to Android by Feel itself.
 - **Not done, by decision:** art and sound import (postponed to M3/M4, confirmed by Ari; the sprite-master question stays open); package cleanup D6 (Ari: not now). Ari also accepted the substitute done-when below and the package-made side effects.
@@ -252,6 +252,13 @@ One itemised approval, then one branch `chore/project-setup`:
 6. A debug "autoplay solution" component.
 
 **Done when:** the 8 levels play start to finish in the Editor, the autoplay run matches the golden replay's event order, a scene reload and re-entering Play mode leave no leaked state, and a PlayMode test plays level 1 to a win.
+
+**M3 status: implemented on `feat/m3-greybox`.** Open `Assets/CatExpress/Scenes/Game.unity` and enter Play mode. The `GameController` Inspector context menu has **Autoplay Stored Solution**. Continue advances the playlist, Retry restarts the same level, and Play again returns to level 1 after level 8.
+
+- The level database is generated from the canonical playlist. The 60 Hz controller drives the unmodified M1 simulation, using its routes and state to place trains, stations and passengers. World and UI prefabs use simple original placeholder geometry and an existing Lato TMP font.
+- The 70° orthographic camera starts at 4.5 world units at the 9:19.5 target. Board input maps taps onto the XZ plane. HUD and popup content fit the safe area and the centred play column.
+- Runtime tests open the real scene, win the eight settled replays, compare each event stream to the golden trace, and cover carriage taps, boosters, refused and blocked taps, the fail panel, Retry, restart and scene reload. The existing EditMode suite still checks both replay policies.
+- Checked portrait framing against the local Mode B prototype. Verified the portrait HUD in the Game View and fresh state after leaving and re-entering Play mode. See `PROJECT.md` §7 for the test and Console results.
 
 ### M4. Juice, audio, haptics (GDD §12)
 
