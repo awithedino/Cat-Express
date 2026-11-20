@@ -23,7 +23,8 @@ The working title is **pending a store and trademark search** (GDD §22.4). The 
 | | |
 |---|---|
 | Game design document | `C:\Users\Ari_2\Downloads\Cat-Express-GDD.md`, version 1.0, 2026-11-19, about 1,000 lines. **It is not in this repository** (decision D1). |
-| Behaviour reference | The HTML prototype "Cat Express – Mode B": <https://claude.ai/artifact/TzfTUfegieNBqGcC3pZPRD>. GDD §6 says it matches the prototype; where the two differ, ask Ari. |
+| Behaviour reference | The HTML prototype "Cat Express – Mode B": <https://claude.ai/artifact/TzfTUfegieNBqGcC3pZPRD>. GDD §6 says it matches the prototype; where the two differ, ask Ari. **Its source was read in full on 2026-11-20** (933 lines). It embeds all 8 levels with their solutions, and its 45 art and sound files are published with it. It was also run headless as an oracle; the harness is `Docs/reference/prototype-oracle.js` and the results are in the implementation plan. **Pinned to artifact version `1794993356-e27e`, `index.html` SHA-256 `be0e39a38149cb9bbc57d0b44d505ad2783bbe1222bb45d29a0a64033da649d9`.** The artifact is live and shared by link, so an edit would silently change those results; copying the source into the repo (D1) fixes that. |
+| Implementation plan | [`Docs/IMPLEMENTATION_PLAN.md`](Docs/IMPLEMENTATION_PLAN.md), **v0.3, approved by Ari on 2026-11-20**, including the tunnel-stuck rule (S1). Nothing in it has been executed yet. |
 | Rule | This file does **not** copy GDD numbers (timings, prices, capacities). It points to GDD sections. If the GDD changes, only the pointers need checking. |
 
 Where to look in the GDD:
@@ -53,6 +54,8 @@ GDD §21 defines six phases. Today the project is a **blank Unity template with 
 | 1. Pre-production (lock GDD, names, art list) | In progress. Open items in GDD §22.3–22.4. |
 | 2. Unity core: rules, movement, stuck check, boosters, placeholder UI, the 8 prototype levels | **Not started.** No game scripts exist. Waiting on the setup gaps in §5 (the compile error KI-1 was fixed on 2026-11-20). |
 | 3–6 | Not started |
+
+The plan for phases 2–6 is in `Docs/IMPLEMENTATION_PLAN.md` (approved v0.3, not yet started). Its first steps need no Project Settings change (foundations, then the core rules in plain C#).
 
 What exists in the project today (**verified**): `Assets/Scenes/SampleScene.unity` (default scene: perspective camera and a directional light), `Assets/Feel`, `Assets/Plugins/Demigiant`, `Assets/JMO Assets/Toony Colors Pro`, `Assets/Resources/DOTweenSettings.asset`. No game scripts, no asmdefs, no tests, no prefabs, no art or audio from the GDD.
 
@@ -129,9 +132,9 @@ Every row that changes a package or a Project Setting **needs Ari's explicit app
 | Haptics | Haptics on departure, toot, station done (§10) | `MOREMOUNTAINS_NICEVIBRATIONS_INSTALLED` is defined for **Standalone only**; Android and iPhone define lists lack it | Check on the first platform switch that Feel adds it. If not, haptic code won't compile on mobile. (**Unverified**) |
 | UI font | Fredoka, check Vietnamese diacritics (§3.5) | TextMeshPro present; no font asset | Create a TMP font asset; check glyph coverage |
 | Input | Tap only | Legacy Input Manager | None required. Recorded so nobody assumes the Input System exists. |
-| Art and sound | `sprites/` and `sfx/` delivered (§23.3, §23.4) | Not imported | Import under `Assets/` (LFS rules apply). Sprite settings and pixels-per-unit need agreeing. |
-| Level data | 8 prototype levels (§14.4, §23.2) | None | **The GDD gives full cell data for level 3 only** (§14.1). The other seven levels need the prototype source or the generator output. See R6. |
-| Tools | `gen_train.py`, `retune_b.py`, `make_sfx.py` (§19.8) | Not in the repository | Decide where they live and whether to port or call them (D9) |
+| Art and sound | `sprites/` and `sfx/` delivered (§23.3, §23.4) | Not imported. **All 45 files are published with the prototype artifact** (35 sprites, 10 sounds; names and counts match the GDD lists). They are small (for example the train engine is 300×153 px, the grass mat 256×254 px). | Ask Ari whether these are the master files. Then import under `Assets/` (LFS rules apply). Sprite settings and pixels-per-unit need agreeing. |
+| Level data | 8 prototype levels (§14.4, §23.2) | None in Unity. **All 8 are embedded in the prototype source** with cells, directions, colours, timetable, capacity and stored solution. (The GDD itself gives full cells for level 3 only, §14.1.) | Extract to JSON (plan M0). See R6, resolved. |
+| Tools | `gen_train.py`, `retune_b.py`, `make_sfx.py` (§19.8) | Not in the repository | Not needed for phase 2. Needed from the content pipeline (plan M6). Decide then whether to port or call them (D9). |
 | Player identity | n/a | Company "DefaultCompany", no bundle id | Set before the first mobile build |
 | Unused add-ons and packages | n/a | TCP2, Visual Scripting, Timeline, collab-proxy, Feel demo folders, many modules | Optional cleanup; needs approval |
 
@@ -192,17 +195,17 @@ Assets/CatExpress/
 
 ## 9. Risks and open design questions (from a careful read of the GDD)
 
-These are **questions for Ari and the prototype**, not decisions. Some come from the advisor review of the GDD; each is **unverified** against the prototype.
+These are **questions for Ari**, not decisions. They came from a careful read of the GDD and a review with the advisor. On 2026-11-20 the prototype source was read and run headless, which settled some of them (status noted in each row). The measurements are in `Docs/IMPLEMENTATION_PLAN.md` §2.
 
 | ID | Question | Why it matters |
 |---|---|---|
-| R1 | **Possible tunnel soft-lock.** Trains on the loop all move at the same speed, so the gaps between them never merge. A train waiting in the tunnel counts as "on its way" (§6.6 condition 2), so the stuck check never fires. If every loop train is unmatched and no single gap fits the waiting train, the game could wait forever with no fail panel. Does the 92% loop-size rule (§5.5) guarantee one contiguous gap? | A hang with no fail panel is the worst failure for a no-timer game. If it can happen, the rule needs a fix and a CI test for the case. |
+| R1 | **Possible tunnel soft-lock.** Trains on the loop all move at the same speed, so the gaps between them never merge. A train waiting in the tunnel counts as "on its way" (§6.6 condition 2), so the stuck check never fires. If every loop train is unmatched and no single gap fits the waiting train, the game could wait forever with no fail panel. Does the 92% loop-size rule (§5.5) guarantee one contiguous gap? **Status: reproduced in the prototype.** `isStuck` ignores tunnel trains, and with the +2 loop booster a headless random game on level 8 hangs with no fail panel (1 in 640 games at `cap` + 2; 2 in 800 at `cap` + 5; none in 320 games without boosters). Details and the exact repro are in the plan §2.4. | A hang with no fail panel is the worst failure for a no-timer game. **Decided 2026-11-20: Ari approved the tunnel-stuck rule (plan S1).** It is tested in M1 with a per-tick invariant, bots with raised `cap`, and a watchdog. GDD §6.6 still describes the old rule; the GDD is outside the repo, so it needs updating there. How boosters and the revive interact with the physical loop is still open (plan S2). |
 | R2 | **Solver vs real time.** The solver uses an instant model (§14.2). In real time a train can pass a station during its done pause and have to lap again. | Why the solution-replay CI test (§19.5) must be mandatory and must run the real simulation. |
 | R3 | **Hint can dead-end.** §8 describes a heuristic hint ("a train that can leave and fits, preferring a wanted colour"), not backed by the solver. | A hint that steers the player into a loss is a bad experience. Consider using the stored solution. |
-| R4 | **Loop size vs capacity boosters.** §5.5 draws the loop for "cap + 2" carriages; the +2 loop booster (§8) and the Extra track revive (+3, §7.2) can raise capacity further. | Trains could overlap on screen in the worst case. Confirm what the prototype does. |
-| R5 | **GDD inconsistency.** The §4.2 flowchart checks the path first and loop space second; §6.1 checks loop space first (and says a refused tap is not a toot). | Treat §6.1 as canonical (it says it matches the prototype); confirm. |
-| R6 | **Level data is not in the GDD** except level 3 (§14.1 vs §23.2, which gives only lengths and colours). | Phase 2's exit criterion (all 8 levels replay to a win) needs the real cell layouts and solutions. |
-| R7 | **Python tools are outside the repo** (`gen_train.py`, `retune_b.py`, `make_sfx.py`). | Where they live, and port vs call, is undecided (§19.8). |
+| R4 | **Loop size vs capacity boosters.** §5.5 draws the loop for "cap + 2" carriages; the +2 loop booster (§8) and the Extra track revive (+3, §7.2) can raise capacity further. **Status: confirmed in the prototype code** (its loop-sizing knapsack uses `cap + 2` only), and **a cause of R1, not just a visual issue**: trains can never overlap, so extra capacity the loop cannot physically hold makes trains wait in the tunnel forever. Even `cap + 2` does not guarantee a gap, and neither the +2 booster nor the +3 revive can unstick that state. | The GDD §7.2 promise that one revive always unsticks the player fails for this state. Ari decides before the revive is built (plan S2). |
+| R5 | **GDD inconsistency.** The §4.2 flowchart checks the path first and loop space second; §6.1 checks loop space first (and says a refused tap is not a toot). **Status: resolved.** The prototype checks loop space, then the Crane, then the path, matching §6.1. | §6.1 is canonical. The §4.2 flowchart should be corrected in the GDD. |
+| R6 | **Level data is not in the GDD** except level 3 (§14.1 vs §23.2, which gives only lengths and colours). **Status: resolved.** All 8 levels, with solutions, are embedded in the prototype source. | Extract to JSON (plan M0). |
+| R7 | **Python tools are outside the repo** (`gen_train.py`, `retune_b.py`, `make_sfx.py`). **Status: not needed for phase 2.** | Needed from the content pipeline (plan M6); port vs call is undecided (§19.8). |
 | R8 | **Fredoka and Vietnamese diacritics** (§3.5) | Check TMP font-asset glyph coverage before committing to the font. |
 | R9 | **Game name and mascot name are pending a trademark search** (§22.4). | Renaming namespaces, asmdefs and folders later is costly. See D10. |
 
@@ -222,7 +225,8 @@ Nothing below has been done. Items marked ⚙ change a package or Project Settin
 | D6 ⚙ | Remove unused packages and add-ons (TCP2, Visual Scripting, Timeline, collab-proxy, Feel demos, extra modules)? |
 | D7 | Create `.claude/rules/*.md` and `README.md`? Both are referenced by `CLAUDE.md` and `AGENTS.md` but do not exist. |
 | D8 | Language and formatting preferences for summaries (the template line is still open in `CLAUDE.md` §0). |
-| D9 | Level data: JSON (solver and CI friendly) or ScriptableObjects (authoring friendly)? Where are the prototype source and Python tools, and port or call? |
+| D9 | Level data format: JSON (solver and CI friendly, recommended) or ScriptableObjects (authoring friendly)? The Python tools matter only from plan M6: port or call? (The prototype source is found; see §1.1.) |
+| D12 | **Approved 2026-11-20:** the implementation plan (`Docs/IMPLEMENTATION_PLAN.md`) and S1, the tunnel-stuck rule (changes GDD §6.6). **Still open:** S2 (boosters and revive vs the physical loop, before M5), and whether the sprites and sounds published with the prototype are the master files (they are 256–300 px wide; needed before M2). |
 | D10 | Namespace and asmdef names: use `CatExpress` now, or a neutral name until the trademark search is done? |
 | D11 | Sub-model delegation rules: recorded in `CLAUDE.md` and `AGENTS.md`. Adjust if they are not what you meant. |
 
@@ -235,3 +239,6 @@ Nothing below has been done. Items marked ⚙ change a package or Project Settin
 | 2026-11-20 | Created. Filled from the GDD v1.0, the project files and the live Editor. Packages, add-ons, gaps, baseline and decisions recorded. |
 | 2026-11-20 | KI-1 fixed with Ari's approval: `DOTWEEN_EPO` removed from the scripting defines of all platforms (Project Settings change). Console baseline updated; D3 closed. |
 | 2026-11-20 | First commit: the project base, on `master`, at Ari's request. KI-4 and D2 updated. Commit message format recorded in `CLAUDE.md`. |
+| 2026-11-20 | Read the prototype source and ran it headless as an oracle. R5 and R6 resolved, R1 and R4 confirmed in code, R7 narrowed. Level-data and art rows rewritten. Added `Docs/IMPLEMENTATION_PLAN.md` (DRAFT) and `Docs/reference/prototype-oracle.js`. Added D12. |
+| 2026-11-20 | Booster probe: R1 reproduced in the prototype with the +2 loop booster (level 8). R1 and R4 rewritten; R4 is a cause of R1. Oracle pinned to artifact version `1794993356-e27e` and its SHA-256. |
+| 2026-11-20 | Ari approved the implementation plan (v0.3) and S1, the tunnel-stuck rule. R1 and D12 updated. No code or settings changed. |

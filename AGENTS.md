@@ -151,7 +151,7 @@ Packages/manifest.json           packages (don't change unasked)
 ProjectSettings/                 settings (don't change unasked)
 PROJECT.md AGENTS.md CLAUDE.md   exist: reference, this manual, Claude entry point
 .claude/rules/  README.md        not created (PROJECT.md D7)
-Docs/                            not created; the GDD may move here (PROJECT.md D1)
+Docs/                            exists: IMPLEMENTATION_PLAN.md (approved v0.3), reference/prototype-oracle.js; the GDD and prototype source may move here (PROJECT.md D1)
 ```
 
 ## 6. Recipes
