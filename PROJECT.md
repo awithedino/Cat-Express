@@ -54,7 +54,7 @@ GDD §21 defines six phases. Today the project is a **blank Unity template with 
 | Phase (GDD §21) | State |
 |---|---|
 | 1. Pre-production (lock GDD, names, art list) | In progress. Open items in GDD §22.3–22.4. |
-| 2. Unity core: rules, movement, stuck check, boosters, placeholder UI, the 8 prototype levels | **Started.** M0 foundations and M0.1 level data format done on branch `chore/foundations` (not yet merged). No rules code yet: M1 is next. The setup gaps in §5 are needed before M3. |
+| 2. Unity core: rules, movement, stuck check, boosters, placeholder UI, the 8 prototype levels | **Started.** M0 foundations and M0.1 level data format done on branch `chore/foundations` (not yet merged). **M1 started** on branch `feat/core-rules` (cut from `chore/foundations`): Step 0 done, the golden traces and `ReferenceLayout` numbers for the 8 levels are in `Assets/CatExpress/Data/Levels/Golden/` (uncommitted). No rules code yet. The setup gaps in §5 are needed before M3. |
 | 3–6 | Not started |
 
 The plan for phases 2–6 is in `Docs/IMPLEMENTATION_PLAN.md` (approved v0.3; M0 and M0.1 done on its branch). Its first steps need no Project Settings change (foundations, then the core rules in plain C#).
@@ -261,4 +261,5 @@ Nothing below has been done. Items marked ⚙ change a package or Project Settin
 | 2026-11-20 | Ari answered D14 (decisions 2–15; decision 1 deferred to the Pixel Pop project, with a 2.5D/3D world direction). Created `.claude/rules/` (9 files; D7 partly closed). Recorded the wanted end-of-level speed-up as an open sim rule. Docs and rules files only: no scene, asset, package or setting changed. |
 | 2026-11-20 | Read Ari's Pixel Pop project (read-only) and recorded its camera angle (orthographic, 70° pitch), aspect handling (9:19.5 target, base ortho size 11) and canvas setup (Overlay, 1080 × 1920, Expand) in `.claude/rules/unity-ui.md` and `unity-scenes-prefabs.md`. D14 decision 1 answered; §5 "2D vs 3D" row updated. Scene camera and Player settings not changed. |
 | 2026-11-20 | At Ari's request, GDD §19.1 (repo copy) and plan §4.3 changed from flat 2D top-down to the tilted orthographic camera. `ReferenceLayout` is unchanged; the M3 spike gains the foreshortening and ray-plane hit-test checks. Remaining flat-2D wording listed in §5. |
+| 2026-11-20 | Committed the pending work as three commits on `chore/foundations` (M0.1, rail kit, conventions) and cut `feat/core-rules`. M1 Step 0 done: 16 prototype runs (8 levels, settled and asap) all win; golden traces and reference layout saved in `Data/Levels/Golden/`. 69 EditMode tests still pass; Console has only the known MCP reconnect line. |
 | 2026-11-20 | Added the isolated presentation reference kit and import plan: all 333 recovered meshes, dependency materials/textures/shaders, 55 non-music clips, two 15-prefab sanitised hierarchy sets, and 23 compact curated model/VFX/environment prefabs created through the live Editor. |
