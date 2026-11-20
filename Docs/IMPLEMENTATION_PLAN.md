@@ -15,7 +15,7 @@ Port the playable prototype rules to Unity as a **deterministic, tested core** w
 
 | GDD phase (§21) | Milestones here |
 |---|---|
-| 2. Unity core | M0, M1, M2, M3 |
+| 2. Unity core | M0, M0.1, M1, M2, M3 |
 | 3. Vertical slice | M4, M5 |
 | 4. Content pipeline | M6 |
 | 5. Meta and monetization | M7, M8 |
@@ -123,7 +123,7 @@ Assets/CatExpress/                    (folder name pending D10)
   Scripts/Editor/    CatExpress.Editor   level tools, validators, debug windows.
   Tests/EditMode/    CatExpress.Tests.EditMode   rules, golden replays, probes.
   Tests/PlayMode/    CatExpress.Tests.PlayMode   a loaded level plays to a win.
-  Data/Levels/       levels.json (extracted from the prototype), later one file per level.
+  Data/Levels/       one file per level (lvl-0001.json …) and Playlist.json (milestone M0.1).
 ```
 
 ### 4.2 Core design
@@ -137,6 +137,8 @@ Assets/CatExpress/                    (folder name pending D10)
 ### 4.3 Units and layout (P3, decided by the measurements in §2.3)
 
 Port the prototype's `layout()` as a **pure function** `ReferenceLayout` in Core, evaluated at a fixed reference stage (390.4 × 723, what a 390×844 phone gives). It produces, from the level alone: loop perimeter, entry point, switch point, the six drop points, loop speed, exit route lengths. All in car or cell lengths. The views scale that reference stage to the real screen (how to use extra height on tall phones is settled by a short spike at the start of M3). Gameplay is then identical on every device, and CI replays on desktop.
+
+**Camera update (2026-11-20, Ari's decision, following Pixel Pop; GDD §19.1).** The world is 2.5D: an orthographic camera pitched 70° (rotation 70°, 0°, 0°) over a mesh and prefab world, with Overlay UI above it (values in `.claude/rules/unity-scenes-prefabs.md` and `unity-ui.md`). This does **not** change `ReferenceLayout`: it stays a pure function in car and cell lengths at the reference stage, and the views map those lengths onto the board plane in world units. Two consequences for the M3 spike below: (1) the 390.4 × 723 stage is now a **logic reference only**, no longer a screen size; the camera fits the board using a base orthographic size and the 9:19.5 aspect compensation; (2) at a 70° pitch, distances along the board's depth axis are drawn at about sin 70° ≈ 0.94 of equal distances across it (computed, not yet seen in the Editor), so the spike should also check readability of cells and the loop at that foreshortening. Hit testing still maps the pointer to a grid cell with no colliders (M3 step 4); with a tilted camera that means a ray-plane intersection with the board plane, not a flat screen-to-cell scale.
 
 ### 4.4 Paths
 
@@ -159,16 +161,22 @@ Each milestone is its own branch from `master` (`feat/<name>`), merged by Ari. C
 ### M0. Foundations (no Project Settings change)
 
 - Branch `chore/foundations`.
-- `Docs/reference/`: the GDD and the prototype `index.html` (D1), next to `prototype-oracle.js` (already written). Extract `levels.json` from the prototype.
+- `Docs/reference/`: the GDD and the prototype `index.html` (D1), next to `prototype-oracle.js` (already written). Extract the levels from the prototype (done; M0.1 then converted them to the v2 format).
 - Create the asmdefs and the folder skeleton from §4.1. This is an assembly change: **approval requested by this plan**.
 - Test scaffolding: one trivial EditMode test, run through the MCP `run_tests` tool, to prove the pipeline.
 - Optional, if Ari agrees (D7): `.claude/rules/*.md`, `README.md`.
 - **Done when:** the Console is clean, the trivial test passes, `git diff --stat` shows only the new files, and `PROJECT.md` §2 and §6 are updated.
-- **Status: done on branch `chore/foundations` (2026-11-20), with these deviations:** (1) only `CatExpress.Core`, `CatExpress.Game` and `CatExpress.Tests.EditMode` were created. The Editor and PlayMode assemblies wait for their first code, because an asmdef with no scripts makes a Console warning, and Git cannot track empty folders. (2) `Core` and `Game` each hold a one-line marker class for the same reason. (3) The trivial test became three smoke tests: Game sees Core, Core has no Unity references, and `levels.json` holds 8 stored solutions. (4) `.claude/rules/` and `README.md` (D7) are not created: Ari has not decided. All 3 tests pass; the Console is clean apart from one MCP reconnect message (`PROJECT.md` §7).
+- **Status: done on branch `chore/foundations` (2026-11-20), with these deviations:** (1) only `CatExpress.Core`, `CatExpress.Game` and `CatExpress.Tests.EditMode` were created. The Editor and PlayMode assemblies wait for their first code, because an asmdef with no scripts makes a Console warning, and Git cannot track empty folders. (2) `Core` and `Game` each hold a one-line marker class for the same reason. (3) The trivial test became three smoke tests: Game sees Core, Core has no Unity references, and `levels.json` holds 8 stored solutions (replaced by the level-file tests in M0.1). (4) `.claude/rules/` and `README.md` (D7) are not created: Ari has not decided. All 3 tests pass; the Console is clean apart from one MCP reconnect message (`PROJECT.md` §7).
+
+### M0.1. Level data format (side milestone, added at Ari's request)
+
+Design first, then build. The design is in [`LEVEL_DATA_DESIGN.md`](LEVEL_DATA_DESIGN.md) (v0.2, reviewed with the advisor): a level data structure that helps a tool generate, validate, solve, rate and reproduce levels. **Ari answered its decisions on 2026-11-20 and accepted every recommendation** (L10 is still open). The build has not started. After approval: a Newtonsoft spike, the new `CatExpress.Levels` assembly (reader, formatter, hash, format validator), `LevelDef` and the semantic validator in Core, the v1 to v2 conversion with a lossless test, and tests. It sits before M1 because M1's golden replays read levels through this format. It does not touch the simulation, the solver or the generator.
+
+**Status: built on branch `chore/foundations` (2026-11-20)**, at Ari's choice to keep M0.1 with M0 on one branch. Delivered: Newtonsoft as a direct dependency (package change, approved), assemblies `CatExpress.Levels` and `CatExpress.Editor`, the level model and validator in Core, reader, formatter, hash and file checks, the v1 to v2 conversion (lossless, tested), the 8 levels and a playlist in the new format, JSON schemas, the GDD §14.1 update, and passing EditMode tests (68 on 2026-11-20). What was built and where it differs from the design: `LEVEL_DATA_DESIGN.md` §15. Not built: spec files, the `LevelDatabase` asset (with loading, in M3), the import-time check, V9 replay (M1).
 
 ### M1. Core rules in plain C#
 
-**Step 0, the oracle.** This plan recorded summaries only (§2). In M1, regenerate with the saved harness, per level: the full golden event trace (taps, train state changes, hops, station done, going home, win) and the `ReferenceLayout` numbers, and store them next to `levels.json`. The Unity tests compare **event order and outcome exactly, and event ticks within a small tolerance (about ±2 ticks) at the reference stage**, because the oracle already steps 1/60 s at that stage. Order alone would miss a wrong loop speed or switch position; a tick comparison catches both.
+**Step 0, the oracle.** This plan recorded summaries only (§2). In M1, regenerate with the saved harness, per level: the full golden event trace (taps, train state changes, hops, station done, going home, win) and the `ReferenceLayout` numbers, and store them next to the level files (`Assets/CatExpress/Data/Levels/`). The Unity tests compare **event order and outcome exactly, and event ticks within a small tolerance (about ±2 ticks) at the reference stage**, because the oracle already steps 1/60 s at that stage. Order alone would miss a wrong loop speed or switch position; a tick comparison catches both.
 
 Then, in order:
 1. Data types and `LoopSizing` (knapsack).

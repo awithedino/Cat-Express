@@ -563,33 +563,26 @@ The bubble art is `ui_bubble.png`, sliced so its rounded ends and tail keep thei
 
 ### 14.1 Level data
 
+*Updated 2026-11-20 (implementation plan milestone M0.1). The prototype's original shape ("v1": `name`, `w`, `h`, `cap`, `queue`, `trains[cells, dir, color]`, `solution` by train index, `rate`, `rounds`) is kept in `Docs/reference/levels-v1.json`. The full design, field reference and validation rules are in `Docs/LEVEL_DATA_DESIGN.md`. A real file to read is `Assets/CatExpress/Data/Levels/lvl-0003.json` (prototype level 3).*
+
+One level is one JSON file (schema 2). A separate playlist file gives the order of the levels.
+
 | Field | Type | Example | Notes |
 | --- | --- | --- | --- |
+| `id` | string | `"lvl-0003"` | Never reused or renamed. The level number is the position in the playlist. |
 | `name` | string | "Two platforms" | Shown on the start card |
-| `w`, `h` | int | 4, 5 | Yard size in cells |
-| `cap` | int | 5 | Loop capacity in carriages (engines free) |
-| `queue` | int[] | `[1, 2, 1, 0]` | Station requests in order (colour IDs); first 3 open at start |
-| `trains` | object[] | see below | Each: `cells` (engine first), `dir`, `color` |
-| `solution` | int[] | `[1, 4, 0, 2, 3]` | One solving tap order (train indices), from the solver |
-| `rate` | float | 0.66 | Random-play win rate (tuning only) |
-| Production additions | | | `blockers[]`, `specials[]`, `note`, `boss`, `seed` |
-
-Example (prototype level 3):
-
-```json
-{
-  "name": "Two platforms", "w": 4, "h": 5, "cap": 5,
-  "queue": [1, 2, 1, 0],
-  "trains": [
-    {"cells": [[1,1],[0,1],[0,2],[0,3]], "dir": [1,0],  "color": 2},
-    {"cells": [[1,0],[2,0],[2,1]],       "dir": [-1,0], "color": 0},
-    {"cells": [[1,2],[1,3],[2,3],[3,3]], "dir": [0,-1], "color": 1},
-    {"cells": [[2,4],[3,4]],             "dir": [-1,0], "color": 0},
-    {"cells": [[3,0],[3,1],[3,2],[2,2]], "dir": [0,-1], "color": 1}
-  ],
-  "solution": [1, 4, 0, 2, 3]
-}
-```
+| `note` | string | `"note.crate"` | Localisation key for the "what's new" line (4.4) |
+| `origin`, `stage` | string | `"prototype"`, `"ready"` | Where the level came from, and how far it is built (`layout`, `coloured`, `timetabled`, `solved`, `ready`). Only `ready` ships. |
+| `grid` | object | `{ "w": 4, "h": 5 }` | Yard size in cells |
+| `rules` | object | `{ "cap": 5 }` | `cap`: loop capacity in carriages (engines free). `stations` defaults to 3. |
+| `trains` | object[] | | Each: `id`, `color`, `cells` (engine first). The direction is **derived** (engine cell minus first carriage cell), not stored. |
+| `blockers` | typed objects | | Reserved. Types are added with the 9.1 elements. |
+| `timetable` | object[] | `[{ "color": 1 }, ...]` | Station requests in order; the first 3 open at start. Optional `count` (default 3; a busy platform is 6, 9.3). |
+| `solution` | object | `{ "taps": [1, 4, 0, 2, 3], "for": "sha256:..." }` | One solving tap order by **train id**, from the solver; `for` is the hash of the playable data it is valid for. |
+| `metrics` | object | | Measured numbers (random-play win rate, burying depth, ...), each with the model, the bot and integer `wins` and `games`, plus the hash they describe. Tuning only. |
+| `gen` | object | | Provenance: spec, seed, generator version |
+| Boss and hard levels | | | Fields of the playlist, by position (14.5) |
+| Special trains (locked, mixed, freight) | | | Fields on trains and timetable entries, defined with each element (9.2) |
 
 ### 14.2 Generator (proto)
 
@@ -790,7 +783,7 @@ After the Unity greybox: 3–4 short ad videos, about $100–300 on TikTok/Faceb
 
 ### 19.1 Decisions
 
-- **2D, top-down, orthographic camera.** Sprite art from the generative pipeline; Unity **Splines** for the loop, the ring and the routes; URP 2D for a soft drop shadow.
+- **2.5D, orthographic camera pitched 70° (changed 2026-11-20 at Ari's request, following the earlier game Pixel Pop).** The world is built from meshes and prefabs, and the UI is Screen Space - Overlay canvases above gameplay. Camera angle, the 9:19.5 aspect target and the 1080 × 1920 canvas setup are in `.claude/rules/unity-scenes-prefabs.md` and `unity-ui.md`. The render pipeline (URP 2D as first planned, URP 3D, or Built-in) is open (`PROJECT.md` D4). Unity **Splines** for the loop, the ring and the routes stay optional (the implementation plan defers them, P2). *Replaces: "2D, top-down, orthographic camera. Sprite art from the generative pipeline; … URP 2D for a soft drop shadow."*
 - **Rules in plain C#** (no MonoBehaviours), so the same code runs the game, the hint, the stuck check and the solver.
 
 ### 19.2 Architecture
@@ -905,6 +898,7 @@ Rough phases for a solo developer; estimates to revisit.
 | 18 Nov | Station timetable preview ("Next") removed; big LOOP meter and loop glow added |
 | 18 Nov | Original synthesised SFX |
 | 19 Nov | Hybrid monetization (ads + IAP); town meta (Whisker Junction); hearts (5, refill over time) |
+| 20 Nov | **Level data format v2** (14.1): one JSON file per level plus a playlist; ids instead of list positions; `dir` derived; measured numbers in `metrics` with provenance; staged levels, only `ready` ships; boss and hard levels owned by the playlist. Details: `Docs/LEVEL_DATA_DESIGN.md`. |
 
 ### 22.3 Open questions
 

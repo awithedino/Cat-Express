@@ -140,16 +140,17 @@ Set by Ari on 2026-11-20. Commit only when Ari asks (`AGENTS.md` §1 still appli
 
 ## Project Rules
 
-No `.claude/rules/` files exist yet, and `.claude/` itself has not been created. Until Ari decides (`PROJECT.md` D7), the rules are `AGENTS.md` (§1 ground rules, §4 how Unity works, §6 recipes) and `PROJECT.md` §6 (architecture rules).
+Ari approved creating `.claude/rules/` on 2026-11-20 (`PROJECT.md` D7, D14). They come from `Docs/conventions/`. Where a rules file and `AGENTS.md` differ, `AGENTS.md` and this file win. The rules are `AGENTS.md` (§1 ground rules, §4 how Unity works, §6 recipes), `PROJECT.md` §6 (architecture rules) and these files:
 
-**Planned, not created** (create only if Ari agrees):
-
-- `unity-csharp.md` — C# in Unity: lifecycle and init order, statics and reloads, null checks, serialization, events, async, allocations (always loaded)
+- `unity-csharp.md` — C# in Unity: lifecycle, statics, null checks, serialization, comments (always loaded)
+- `working-preferences.md` — Ari's working preferences: Play-mode rules, protecting hand-tuned work, report format (always loaded)
+- `sim-core.md` — the pure-C# simulation and level code (`Scripts/Core/**`, `Scripts/Levels/**`)
 - `unity-scenes-prefabs.md` — scenes, prefabs, GUIDs and merge safety (`**/*.unity`, `**/*.prefab`, `**/*.meta`)
-- `unity-assets-config.md` — ScriptableObjects, settings and data assets (`**/*.asset`, the future `Data/` folder)
+- `unity-ui.md` — canvases (Overlay, 1080 × 1920, Expand), safe area, popups, UI kit (UI prefabs and views); the gameplay camera angle and aspect rules sit in `unity-scenes-prefabs.md` (both follow Pixel Pop)
+- `unity-assets-config.md` — ScriptableObjects, settings and data assets (`**/*.asset`, `Data/**`)
 - `unity-editor-tools.md` — Editor scripts and tooling (`**/Editor/**`)
 - `unity-tests.md` — test assemblies and conventions (`**/Tests/**`)
-- a rules-layer file for the pure-C# simulation (GDD §19), once that folder exists
+- `level-data.md` — level files and the formatter (`Data/Levels/**`)
 
 ## Repository Instructions
 

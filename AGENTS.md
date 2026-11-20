@@ -4,7 +4,7 @@
 
 This file is the operating manual for AI coding agents (Claude Code, Codex, Cursor, Copilot, etc.) working in this Unity repository. Humans should start with README.md (not created yet; `PROJECT.md` D7). The project reference (what the game is, how it is built, current values, known issues, roadmap) lives in **[`PROJECT.md`](PROJECT.md)**. This file assumes you will read the parts of it you need.
 
-Claude Code also loads the rule files in `.claude/rules/` if they exist (none exist yet; `PROJECT.md` D7). Other agents should read them before writing C# or touching Unity assets. Where they differ from this file, **this file describes the team standard**.
+Claude Code also loads the rule files in `.claude/rules/` (nine files created 2026-11-20 from `Docs/conventions/`; `PROJECT.md` D7, D14). Other agents should read them before writing C# or touching Unity assets. Where they differ from this file, **this file describes the team standard**.
 
 ## Project facts
 
@@ -18,9 +18,10 @@ Checked on 2026-11-20. Details, versions and open decisions: `PROJECT.md`.
 | Target platforms | iOS and Android phones, portrait. Active build target today: StandaloneWindows64; the Android module is installed, iOS is not. |
 | Scenes | `Assets/Scenes/SampleScene.unity` only (default template scene, not in Build Settings). No boot scene yet. |
 | Content loading | `Resources/` only (`DOTweenSettings.asset`). No Addressables. |
-| Key packages | TextMeshPro 3.0.7, uGUI 1.0.0, Timeline, Visual Scripting, Test Framework 1.1.33, Newtonsoft.Json 3.2.1, Unity MCP. Add-ons: Feel v3.12 (with Nice Vibrations), DOTween, Toony Colors Pro 2. Full list with versions: `PROJECT.md` §4. |
-| Assemblies | `CatExpress.Core` (pure C#, `noEngineReferences`), `CatExpress.Game`, `CatExpress.Tests.EditMode` (created in M0). Editor and PlayMode assemblies come with their first code (`PROJECT.md` §6). Third-party asmdefs come with Feel, DOTween and TCP2. |
-| Tests | Test Framework 1.1.33. `CatExpress.Tests.EditMode` has 3 smoke tests (pass). Run them with the MCP `run_tests` tool; `unity test` refuses while the Editor has the project open. |
+| Key packages | TextMeshPro 3.0.7, uGUI 1.0.0, Timeline, Visual Scripting, Test Framework 1.1.33, Newtonsoft.Json 3.2.1 (a direct dependency since M0.1), Unity MCP. Add-ons: Feel v3.12 (with Nice Vibrations), DOTween, Toony Colors Pro 2. Full list with versions: `PROJECT.md` §4. |
+| Assemblies | `CatExpress.Core` and `CatExpress.Levels` (pure C#, `noEngineReferences`; Levels reads JSON through Newtonsoft), `CatExpress.Game`, `CatExpress.Editor` (Editor-only), `CatExpress.Tests.EditMode`. A PlayMode assembly comes with its first test (`PROJECT.md` §3, §6). Third-party asmdefs come with Feel, DOTween and TCP2. |
+| Tests | Test Framework 1.1.33. `CatExpress.Tests.EditMode` covers every level rule and the committed level files (all pass). Run them with the MCP `run_tests` tool; `unity test` refuses while the Editor has the project open. |
+| Level data | One JSON file per level plus `Playlist.json` in `Assets/CatExpress/Data/Levels/`, canonical layout written by the formatter. After editing or generating a level file, run **CatExpress > Levels > Format all level files**, then the tests. Never hand-format. Format and rules: `Docs/LEVEL_DATA_DESIGN.md`. |
 | Editor automation | Unity MCP (CoplayDev, HTTP) connected. Unity CLI `1.0.0-beta.13` on the PATH, without the Pipeline package. Details in `CLAUDE.md`. |
 | Version control | Git + LFS (images, audio and models go to LFS via `.gitattributes`) · main branch `master` (Ari committed the base there on 2026-11-20; `PROJECT.md` KI-4) |
 | People and ownership | Ari, solo developer. Owns code, art, content and design. |
@@ -141,17 +142,19 @@ Assets/
   Plugins/Demigiant/             exists, third-party: DOTween (don't edit)
   JMO Assets/Toony Colors Pro/   exists, third-party: TCP2 shaders (don't edit)
   CatExpress/                    exists (M0)
-    Scripts/Core/                exists: pure C# rules and solver (asmdef, no engine references)
+    Scripts/Core/                exists: pure C# rules and solver (asmdef, no engine references); LevelData/ = level model + validator
+    Scripts/Levels/              exists: level JSON reader, formatter, hash, checks, migration (asmdef, no engine references)
     Scripts/Game/                exists: MonoBehaviours and views (asmdef)
-    Scripts/Editor/              PLANNED: level tooling and validators (Editor-only)
-    Tests/EditMode/              exists: smoke tests (rule tests from M1). Tests/PlayMode/ is PLANNED
-    Data/Levels/levels.json      exists: the 8 prototype levels
+    Scripts/Editor/              exists: level menu commands (Editor-only); the Level Lab window comes in M6
+    Tests/EditMode/              exists: level, format and schema tests (rule tests from M1). Tests/PlayMode/ is PLANNED
+    Data/Levels/                 exists: lvl-0001.json to lvl-0008.json and Playlist.json (canonical format; use the formatter)
     Prefabs/ Scenes/ Art/ Audio/ PLANNED: prefabs (build new things here), scenes, art and audio (LFS)
 Packages/manifest.json           packages (don't change unasked)
 ProjectSettings/                 settings (don't change unasked)
 PROJECT.md AGENTS.md CLAUDE.md   exist: reference, this manual, Claude entry point
-.claude/rules/  README.md        not created (PROJECT.md D7)
-Docs/                            exists: IMPLEMENTATION_PLAN.md (approved v0.3) and reference/ (GDD, prototype source, prototype-oracle.js)
+.claude/rules/                   exists: 9 rule files (PROJECT.md D7, D14)
+README.md                        not created (PROJECT.md D7)
+Docs/                            exists: IMPLEMENTATION_PLAN.md (approved v0.3), LEVEL_DATA_DESIGN.md, conventions/ (UI, scene and config conventions, answered by Ari 2026-11-20 except decision 1; `PROJECT.md` D14; mirrored in `.claude/rules/`), and reference/ (GDD, prototype source, prototype-oracle.js, levels-v1.json, JSON schemas)
 ```
 
 ## 6. Recipes
