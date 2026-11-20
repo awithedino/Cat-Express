@@ -164,6 +164,7 @@ Each milestone is its own branch from `master` (`feat/<name>`), merged by Ari. C
 - Test scaffolding: one trivial EditMode test, run through the MCP `run_tests` tool, to prove the pipeline.
 - Optional, if Ari agrees (D7): `.claude/rules/*.md`, `README.md`.
 - **Done when:** the Console is clean, the trivial test passes, `git diff --stat` shows only the new files, and `PROJECT.md` §2 and §6 are updated.
+- **Status: done on branch `chore/foundations` (2026-11-20), with these deviations:** (1) only `CatExpress.Core`, `CatExpress.Game` and `CatExpress.Tests.EditMode` were created. The Editor and PlayMode assemblies wait for their first code, because an asmdef with no scripts makes a Console warning, and Git cannot track empty folders. (2) `Core` and `Game` each hold a one-line marker class for the same reason. (3) The trivial test became three smoke tests: Game sees Core, Core has no Unity references, and `levels.json` holds 8 stored solutions. (4) `.claude/rules/` and `README.md` (D7) are not created: Ari has not decided. All 3 tests pass; the Console is clean apart from one MCP reconnect message (`PROJECT.md` §7).
 
 ### M1. Core rules in plain C#
 
@@ -247,7 +248,7 @@ Steam, sparkles, cat hop arc (drawn from simulation state), bubbles, loop meter 
 - One agent at a time changes the Editor, scenes and prefabs. Core code and tests are plain files, so they can be written in parallel without the Editor.
 - Sub-agents (Haiku or Sonnet, per `CLAUDE.md`): spec extraction from the prototype, test writing, review of finished code. A stronger model only after asking.
 - Every sub-agent report is verified before use.
-- **The Unity Editor is not running** (only Unity Hub is), so the Unity MCP refuses connections. To continue with M0's test run and everything after it, open the project in Unity **2022.3.62f3** from the Hub (never the 6000.3 Editor). The CLI offers `unity test --mode EditMode`, which can work with the Editor closed. It is untested here because no tests exist yet.
+- **Editor and tests (checked during M0).** The Unity Editor (2022.3.62f3) can be open or closed. With it open, run tests through the MCP `run_tests` tool; the CLI `unity test` then refuses ("already open in a running Editor"). With it closed, use `unity test --mode EditMode`. The MCP drops its connection briefly during a refresh or domain reload and recovers by itself.
 
 ---
 

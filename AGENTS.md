@@ -19,13 +19,13 @@ Checked on 2026-11-20. Details, versions and open decisions: `PROJECT.md`.
 | Scenes | `Assets/Scenes/SampleScene.unity` only (default template scene, not in Build Settings). No boot scene yet. |
 | Content loading | `Resources/` only (`DOTweenSettings.asset`). No Addressables. |
 | Key packages | TextMeshPro 3.0.7, uGUI 1.0.0, Timeline, Visual Scripting, Test Framework 1.1.33, Newtonsoft.Json 3.2.1, Unity MCP. Add-ons: Feel v3.12 (with Nice Vibrations), DOTween, Toony Colors Pro 2. Full list with versions: `PROJECT.md` §4. |
-| Assemblies | No game asmdefs yet (planned: pure-C# rules, game, Editor, tests; `PROJECT.md` §6). Third-party asmdefs come with Feel, DOTween and TCP2. |
-| Tests | Test Framework installed; no test assemblies yet. |
+| Assemblies | `CatExpress.Core` (pure C#, `noEngineReferences`), `CatExpress.Game`, `CatExpress.Tests.EditMode` (created in M0). Editor and PlayMode assemblies come with their first code (`PROJECT.md` §6). Third-party asmdefs come with Feel, DOTween and TCP2. |
+| Tests | Test Framework 1.1.33. `CatExpress.Tests.EditMode` has 3 smoke tests (pass). Run them with the MCP `run_tests` tool; `unity test` refuses while the Editor has the project open. |
 | Editor automation | Unity MCP (CoplayDev, HTTP) connected. Unity CLI `1.0.0-beta.13` on the PATH, without the Pipeline package. Details in `CLAUDE.md`. |
 | Version control | Git + LFS (images, audio and models go to LFS via `.gitattributes`) · main branch `master` (Ari committed the base there on 2026-11-20; `PROJECT.md` KI-4) |
 | People and ownership | Ari, solo developer. Owns code, art, content and design. |
 | Project reference doc | `PROJECT.md` |
-| Design document | Cat Express GDD v1.0. Outside the repo for now (`PROJECT.md` §1.1). |
+| Design document | Cat Express GDD v1.0, in `Docs/reference/Cat-Express-GDD.md` (`PROJECT.md` §1.1). |
 
 ---
 
@@ -131,7 +131,7 @@ Project-specific architecture (services, scenes, data flow, tuning assets): `PRO
 
 ## 5. Repository map
 
-What exists on 2026-11-20 is marked **exists**. The `CatExpress/` tree is **planned, not created**; its name depends on the final game name (`PROJECT.md` D10, §6).
+What exists on 2026-11-20 is marked **exists**. The `CatExpress/` tree is partly created (M0); its name still depends on the final game name (`PROJECT.md` D10, §6). Git cannot track empty folders, so a folder appears with its first file.
 
 ```
 Assets/
@@ -140,18 +140,18 @@ Assets/
   Feel/                          exists, third-party: Feel v3.12 + Nice Vibrations (don't edit)
   Plugins/Demigiant/             exists, third-party: DOTween (don't edit)
   JMO Assets/Toony Colors Pro/   exists, third-party: TCP2 shaders (don't edit)
-  CatExpress/                    PLANNED
-    Scripts/Core/                pure C# rules and solver (asmdef, no engine references)
-    Scripts/Game/                MonoBehaviours and views (asmdef)
-    Scripts/Editor/              level tooling and validators (Editor-only)
-    Tests/                       EditMode/ and PlayMode/ test assemblies
-    Prefabs/ Scenes/ Data/       prefabs (build new things here), scenes, config and level data
-    Art/ Audio/                  art and audio (LFS)
+  CatExpress/                    exists (M0)
+    Scripts/Core/                exists: pure C# rules and solver (asmdef, no engine references)
+    Scripts/Game/                exists: MonoBehaviours and views (asmdef)
+    Scripts/Editor/              PLANNED: level tooling and validators (Editor-only)
+    Tests/EditMode/              exists: smoke tests (rule tests from M1). Tests/PlayMode/ is PLANNED
+    Data/Levels/levels.json      exists: the 8 prototype levels
+    Prefabs/ Scenes/ Art/ Audio/ PLANNED: prefabs (build new things here), scenes, art and audio (LFS)
 Packages/manifest.json           packages (don't change unasked)
 ProjectSettings/                 settings (don't change unasked)
 PROJECT.md AGENTS.md CLAUDE.md   exist: reference, this manual, Claude entry point
 .claude/rules/  README.md        not created (PROJECT.md D7)
-Docs/                            exists: IMPLEMENTATION_PLAN.md (approved v0.3), reference/prototype-oracle.js; the GDD and prototype source may move here (PROJECT.md D1)
+Docs/                            exists: IMPLEMENTATION_PLAN.md (approved v0.3) and reference/ (GDD, prototype source, prototype-oracle.js)
 ```
 
 ## 6. Recipes

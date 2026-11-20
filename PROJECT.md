@@ -22,9 +22,9 @@ The working title is **pending a store and trademark search** (GDD §22.4). The 
 
 | | |
 |---|---|
-| Game design document | `C:\Users\Ari_2\Downloads\Cat-Express-GDD.md`, version 1.0, 2026-11-19, about 1,000 lines. **It is not in this repository** (decision D1). |
-| Behaviour reference | The HTML prototype "Cat Express – Mode B": <https://claude.ai/artifact/TzfTUfegieNBqGcC3pZPRD>. GDD §6 says it matches the prototype; where the two differ, ask Ari. **Its source was read in full on 2026-11-20** (933 lines). It embeds all 8 levels with their solutions, and its 45 art and sound files are published with it. It was also run headless as an oracle; the harness is `Docs/reference/prototype-oracle.js` and the results are in the implementation plan. **Pinned to artifact version `1794993356-e27e`, `index.html` SHA-256 `be0e39a38149cb9bbc57d0b44d505ad2783bbe1222bb45d29a0a64033da649d9`.** The artifact is live and shared by link, so an edit would silently change those results; copying the source into the repo (D1) fixes that. |
-| Implementation plan | [`Docs/IMPLEMENTATION_PLAN.md`](Docs/IMPLEMENTATION_PLAN.md), **v0.3, approved by Ari on 2026-11-20**, including the tunnel-stuck rule (S1). Nothing in it has been executed yet. |
+| Game design document | `Docs/reference/Cat-Express-GDD.md`, version 1.0, 2026-11-19, 1,004 lines. Copied on 2026-11-20 (plan M0, D1) from `C:\Users\Ari_2\Downloads\Cat-Express-GDD.md`. **The repo copy is now the working copy**; the Downloads file is an unmanaged duplicate that will drift. |
+| Behaviour reference | The HTML prototype "Cat Express – Mode B": <https://claude.ai/artifact/TzfTUfegieNBqGcC3pZPRD>. GDD §6 says it matches the prototype; where the two differ, ask Ari. **Its source was read in full on 2026-11-20** (933 lines). It embeds all 8 levels with their solutions, and its 45 art and sound files are published with it. It was also run headless as an oracle; the harness is `Docs/reference/prototype-oracle.js` and the results are in the implementation plan. **Pinned to artifact version `1794993356-e27e`, `index.html` SHA-256 `be0e39a38149cb9bbc57d0b44d505ad2783bbe1222bb45d29a0a64033da649d9`.** The artifact is live and shared by link, so an edit would silently change those results. The source is now copied to `Docs/reference/prototype-modeB.html` (SHA-256 verified identical on 2026-11-20). |
+| Implementation plan | [`Docs/IMPLEMENTATION_PLAN.md`](Docs/IMPLEMENTATION_PLAN.md), **v0.3, approved by Ari on 2026-11-20**, including the tunnel-stuck rule (S1). **M0 (foundations) is in progress** on branch `chore/foundations`. |
 | Rule | This file does **not** copy GDD numbers (timings, prices, capacities). It points to GDD sections. If the GDD changes, only the pointers need checking. |
 
 Where to look in the GDD:
@@ -52,12 +52,12 @@ GDD §21 defines six phases. Today the project is a **blank Unity template with 
 | Phase (GDD §21) | State |
 |---|---|
 | 1. Pre-production (lock GDD, names, art list) | In progress. Open items in GDD §22.3–22.4. |
-| 2. Unity core: rules, movement, stuck check, boosters, placeholder UI, the 8 prototype levels | **Not started.** No game scripts exist. Waiting on the setup gaps in §5 (the compile error KI-1 was fixed on 2026-11-20). |
+| 2. Unity core: rules, movement, stuck check, boosters, placeholder UI, the 8 prototype levels | **Started.** M0 foundations done on branch `chore/foundations` (assemblies, level data, smoke tests; not yet merged). No rules code yet: M1 is next. The setup gaps in §5 are needed before M3. |
 | 3–6 | Not started |
 
-The plan for phases 2–6 is in `Docs/IMPLEMENTATION_PLAN.md` (approved v0.3, not yet started). Its first steps need no Project Settings change (foundations, then the core rules in plain C#).
+The plan for phases 2–6 is in `Docs/IMPLEMENTATION_PLAN.md` (approved v0.3; M0 done on its branch). Its first steps need no Project Settings change (foundations, then the core rules in plain C#).
 
-What exists in the project today (**verified**): `Assets/Scenes/SampleScene.unity` (default scene: perspective camera and a directional light), `Assets/Feel`, `Assets/Plugins/Demigiant`, `Assets/JMO Assets/Toony Colors Pro`, `Assets/Resources/DOTweenSettings.asset`. No game scripts, no asmdefs, no tests, no prefabs, no art or audio from the GDD.
+What exists in the project today (**verified**): `Assets/Scenes/SampleScene.unity` (default scene: perspective camera and a directional light), `Assets/Feel`, `Assets/Plugins/Demigiant`, `Assets/JMO Assets/Toony Colors Pro`, `Assets/Resources/DOTweenSettings.asset`. **Added by M0 (branch `chore/foundations`):** `Assets/CatExpress/` with the `CatExpress.Core`, `CatExpress.Game` and `CatExpress.Tests.EditMode` assemblies (two one-line marker classes and three smoke tests) and `Data/Levels/levels.json` (the 8 prototype levels, validated). Still none: rules code, prefabs, scenes of our own, art or audio from the GDD.
 
 ---
 
@@ -75,8 +75,8 @@ What exists in the project today (**verified**): `Assets/Scenes/SampleScene.unit
 | Player settings | Product name "Cat Express"; company "DefaultCompany"; no bundle id; orientation Auto Rotation (the GDD wants portrait). |
 | Scenes | `Assets/Scenes/SampleScene.unity` only. **Not** in Build Settings (`EditorBuildSettings` has an empty scene list). No boot scene yet. |
 | Content loading | `Resources/` only (`DOTweenSettings.asset`). Addressables not installed. |
-| Assemblies | No game asmdefs. Third-party asmdefs: `DOTween.Modules`, `MoreMountains.*` and `Lofelt.NiceVibrations*` (Feel), `ToonyColorsPro.*` and `KinoBloom.*` (TCP2). |
-| Tests | `com.unity.test-framework` 1.1.33 is installed. No test assemblies yet. |
+| Assemblies | Ours (M0): `CatExpress.Core` (`noEngineReferences`, autoReferenced off), `CatExpress.Game` (references Core), `CatExpress.Tests.EditMode`. An Editor assembly and a PlayMode test assembly come with their first code (an asmdef with no scripts makes a Console warning). Third-party asmdefs: `DOTween.Modules`, `MoreMountains.*` and `Lofelt.NiceVibrations*` (Feel), `ToonyColorsPro.*` and `KinoBloom.*` (TCP2). |
+| Tests | `com.unity.test-framework` 1.1.33. `CatExpress.Tests.EditMode` has 3 smoke tests, all passing (2026-11-20, through the MCP `run_tests` tool). `unity test` refuses while the Editor has the project open. No PlayMode tests yet. |
 | Editor automation | **Unity MCP** (CoplayDev "MCP for Unity", HTTP). Instance `Cat Express@659d2ee39f9aeeb5`, connected and idle on 2026-11-20. Unity CLI `1.0.0-beta.13` is on the PATH. The `com.unity.pipeline` package is not installed, so `unity command` cannot drive the running Editor. |
 | Installed Editors | `2022.3.62f3` and `6000.3.14f1`. **Never open this project with 6000.3**: it would upgrade the project. |
 | Version control | Git, `git-lfs` 3.7.0 installed. `.gitattributes` routes images, audio, models and similar binaries to LFS. The UnityYAMLMerge driver is **not configured** (KI-3). The base is committed on branch `master` (KI-4). |
@@ -133,7 +133,7 @@ Every row that changes a package or a Project Setting **needs Ari's explicit app
 | UI font | Fredoka, check Vietnamese diacritics (§3.5) | TextMeshPro present; no font asset | Create a TMP font asset; check glyph coverage |
 | Input | Tap only | Legacy Input Manager | None required. Recorded so nobody assumes the Input System exists. |
 | Art and sound | `sprites/` and `sfx/` delivered (§23.3, §23.4) | Not imported. **All 45 files are published with the prototype artifact** (35 sprites, 10 sounds; names and counts match the GDD lists). They are small (for example the train engine is 300×153 px, the grass mat 256×254 px). | Ask Ari whether these are the master files. Then import under `Assets/` (LFS rules apply). Sprite settings and pixels-per-unit need agreeing. |
-| Level data | 8 prototype levels (§14.4, §23.2) | None in Unity. **All 8 are embedded in the prototype source** with cells, directions, colours, timetable, capacity and stored solution. (The GDD itself gives full cells for level 3 only, §14.1.) | Extract to JSON (plan M0). See R6, resolved. |
+| Level data | 8 prototype levels (§14.4, §23.2) | None in Unity. **All 8 are embedded in the prototype source** with cells, directions, colours, timetable, capacity and stored solution. (The GDD itself gives full cells for level 3 only, §14.1.) | **Done in M0:** extracted unchanged to `Assets/CatExpress/Data/Levels/levels.json` and checked (8 levels; each solution is a permutation of the trains; each colour's carriages equal 3 × its requests; no overlapping or out-of-yard cells). See R6, resolved. |
 | Tools | `gen_train.py`, `retune_b.py`, `make_sfx.py` (§19.8) | Not in the repository | Not needed for phase 2. Needed from the content pipeline (plan M6). Decide then whether to port or call them (D9). |
 | Player identity | n/a | Company "DefaultCompany", no bundle id | Set before the first mobile build |
 | Unused add-ons and packages | n/a | TCP2, Visual Scripting, Timeline, collab-proxy, Feel demo folders, many modules | Optional cleanup; needs approval |
@@ -153,16 +153,17 @@ These follow from the GDD's own testing goals (§19.5: the same input gives the 
 7. **Unity 2022.3 limits:** C# 9 only; `Awaitable` is not available (it arrived in Unity 2023.1). `destroyCancellationToken` and coroutines are available.
 8. **Tuning values** (§14.3 levers, §8 prices, §17 economy) are all marked TBD in the GDD. When they are implemented they live in config assets, never as literals in rule code. The location is not created yet.
 
-Planned layout (**proposed, not created**; names depend on the final game name, D10):
+Layout (names depend on the final game name, D10; `CatExpress` is used provisionally). Git cannot track empty folders, so a folder appears when it gets its first file:
 
 ```
 Assets/CatExpress/
-  Scripts/Core/      pure C# rules + solver (asmdef, noEngineReferences)
-  Scripts/Game/      MonoBehaviours and views (asmdef)
-  Scripts/Editor/    level tooling, validators
-  Tests/EditMode/    rule tests; solution replay
-  Tests/PlayMode/
-  Prefabs/  Scenes/  Data/  Art/  Audio/
+  Scripts/Core/      exists (M0): pure C# rules + solver (asmdef, noEngineReferences)
+  Scripts/Game/      exists (M0): MonoBehaviours and views (asmdef)
+  Scripts/Editor/    PLANNED: level tooling, validators
+  Tests/EditMode/    exists (M0): smoke tests now; rule tests and solution replay from M1
+  Tests/PlayMode/    PLANNED
+  Data/Levels/       exists (M0): levels.json
+  Prefabs/  Scenes/  Art/  Audio/   PLANNED
 ```
 
 ---
@@ -172,6 +173,8 @@ Assets/CatExpress/
 "No new Console errors or warnings" means: nothing beyond this list.
 
 **Errors:** none. After KI-1 was fixed (2026-11-20, 00:47) a forced recompile and an enter/exit of Play mode left the Console empty (**verified**, live Editor).
+
+**Transient bridge message:** after a forced refresh or a domain reload the Console can show one `MCP-FOR-UNITY: [WebSocket] Unexpected receive error: WebSocket is not initialised` (a warning from the MCP package while it reconnects; seen after the M0 refresh, **verified**). It is not from our code. It counts as baseline.
 
 **Warnings:** none showing now. Before the fix the Console held these two third-party warnings (**verified**), and they may reappear after a full rebuild or a reimport of TCP2. They count as baseline, not as new:
 - `Assets/JMO Assets/Toony Colors Pro/Demo TCP2/Common Demo Assets/Scripts/TCP2_Demo_Interactive_Environment.cs(25,5)`: `CS0618`, `RenderSettings.customReflection` is obsolete.
@@ -217,7 +220,7 @@ Nothing below has been done. Items marked ⚙ change a package or Project Settin
 
 | ID | Decision |
 |---|---|
-| D1 | Copy the GDD into the repo (suggested: a root `Docs/` folder, **not** under `Assets/`), or keep it outside? |
+| D1 | **Done 2026-11-20 (plan M0):** the GDD and the prototype source are copied to `Docs/reference/`. Remaining question: keep or delete the duplicate in Downloads. |
 | D2 | Git: the first commit is done (on `master`, 2026-11-20). Still open: keep `master` as the main branch name or rename to `main`? Add a remote? Configure the UnityYAMLMerge driver (a local `git config` change)? |
 | D3 ⚙ | **Done 2026-11-20:** KI-1 fixed by removing `DOTWEEN_EPO` (option a), as Ari approved. |
 | D4 ⚙ | "Project setup pass" from §5: URP 2D, Splines, 2D mode and a 2D camera, portrait, platform modules and switch, player identity. Approve as one batch or item by item? |
@@ -227,7 +230,7 @@ Nothing below has been done. Items marked ⚙ change a package or Project Settin
 | D8 | Language and formatting preferences for summaries (the template line is still open in `CLAUDE.md` §0). |
 | D9 | Level data format: JSON (solver and CI friendly, recommended) or ScriptableObjects (authoring friendly)? The Python tools matter only from plan M6: port or call? (The prototype source is found; see §1.1.) |
 | D12 | **Approved 2026-11-20:** the implementation plan (`Docs/IMPLEMENTATION_PLAN.md`) and S1, the tunnel-stuck rule (changes GDD §6.6). **Still open:** S2 (boosters and revive vs the physical loop, before M5), and whether the sprites and sounds published with the prototype are the master files (they are 256–300 px wide; needed before M2). |
-| D10 | Namespace and asmdef names: use `CatExpress` now, or a neutral name until the trademark search is done? |
+| D10 | Namespace and asmdef names: `CatExpress` is used **provisionally** (M0), as the approved plan recommends. A rename later touches three asmdefs, their folders and the namespaces. Final name still depends on the trademark search. |
 | D11 | Sub-model delegation rules: recorded in `CLAUDE.md` and `AGENTS.md`. Adjust if they are not what you meant. |
 
 ---
@@ -242,3 +245,4 @@ Nothing below has been done. Items marked ⚙ change a package or Project Settin
 | 2026-11-20 | Read the prototype source and ran it headless as an oracle. R5 and R6 resolved, R1 and R4 confirmed in code, R7 narrowed. Level-data and art rows rewritten. Added `Docs/IMPLEMENTATION_PLAN.md` (DRAFT) and `Docs/reference/prototype-oracle.js`. Added D12. |
 | 2026-11-20 | Booster probe: R1 reproduced in the prototype with the +2 loop booster (level 8). R1 and R4 rewritten; R4 is a cause of R1. Oracle pinned to artifact version `1794993356-e27e` and its SHA-256. |
 | 2026-11-20 | Ari approved the implementation plan (v0.3) and S1, the tunnel-stuck rule. R1 and D12 updated. No code or settings changed. |
+| 2026-11-20 | M0 foundations on branch `chore/foundations`: GDD and prototype source copied to `Docs/reference/`; `levels.json` extracted; assemblies `CatExpress.Core`, `CatExpress.Game`, `CatExpress.Tests.EditMode` and 3 smoke tests (pass). D1 done, D10 provisional. No Project Settings or package changes. |
