@@ -235,6 +235,13 @@ One itemised approval, then one branch `chore/project-setup`:
 
 **Done when:** the Console is clean, Play mode works, and a 2D scene shows a sprite correctly.
 
+**M2 status: done on `chore/project-setup` (2026-11-20), uncommitted.** The plan above was written for flat 2D; Ari's 2.5D/3D decision and D4 answers changed it, so what was actually done is:
+- **URP 14.0.12 with the 3D (Forward) renderer** instead of URP 2D; `CatExpress_URP.asset` and `CatExpress_URP_Renderer.asset` in `Assets/CatExpress/Settings/`, assigned as the Graphics default and on all six Quality levels. **Splines 2.9.2** added (Ari chose it; plan P2 had recommended against). The Editor stays in **3D mode** (2D mode was dropped).
+- **Portrait only**, **temporary identity** (company "TempStudio", Android bundle id `com.tempstudio.catexpress`). The **Android target** was already active (Ari switched it). The **haptics define** (KI-7) was added to Android by Feel itself.
+- **Not done, by decision:** art and sound import (postponed to M3/M4, confirmed by Ari; the sprite-master question stays open); package cleanup D6 (Ari: not now). Ari also accepted the substitute done-when below and the package-made side effects.
+- **Done when, as met:** Console clean (only the MCP reconnect line), 110 tests pass, Play mode entered and exited twice, and a lit probe cube rendered correctly under URP in a preview scene (no project scene touched). Side effects of URP, all from the package itself: debug axes in `InputManager.asset`, new `URPProjectSettings.asset`, `ShaderGraphSettings.asset` and a URP global settings asset, and 9 Feel demo materials upgraded. A third TCP2 `CS0618` warning appears on a full recompile (baseline, `PROJECT.md` §7). Not checked: iOS (module absent), a device build, and the TCP2 toon shaders under URP (they may need their URP shader variants; first use is M3/M4).
+- **Rail kit under URP (checked with a render probe over all 43 materials):** 41 render (the `Railbound/*` placeholder shaders draw flat placeholder colours, as the kit's README already says). **Two `Standard` materials, `defaultMat` and `M_Cat`, render magenta.** They are used by 4 of the 23 curated prefabs (`CarriageVariant0`, `CarriageVariant1`, `EngineVariant1`, `StationPlatform`) and by the broad sanitised sets. The kit's README claim of "zero missing/error shaders" was true under Built-in only. The kit is immutable reference, so nothing was edited and the URP material converter was not run; the production materials are rebuilt with TCP2 or URP shaders anyway.
+
 ### M3. Greybox game (the playable vertical)
 
 1. Short spike: how the reference stage maps onto a tall phone (§4.3). Compare against screenshots of the HTML prototype at a phone size.

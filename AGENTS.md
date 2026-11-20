@@ -13,9 +13,9 @@ Checked on 2026-11-20. Details, versions and open decisions: `PROJECT.md`.
 | Fact | Value |
 |---|---|
 | Unity version | `2022.3.62f3` (matches `ProjectSettings/ProjectVersion.txt`). A Unity 6 Editor (`6000.3.14f1`) is also installed on the dev machine: **never open this project with it**, it would upgrade the project. |
-| Render pipeline | Built-in, 3D template today. The GDD targets **URP 2D**; the switch is pending Ari's approval (`PROJECT.md` §5). |
+| Render pipeline | **URP 14.0.12, 3D (Forward) renderer** since M2 (2026-11-20); assets in `Assets/CatExpress/Settings/`. The world is 2.5D/3D (tilted orthographic camera); see `.claude/rules/unity-scenes-prefabs.md`. |
 | Input | Legacy Input Manager. The Input System package is not installed. Tap is the only gameplay input. |
-| Target platforms | iOS and Android phones, portrait. Active build target today: StandaloneWindows64; the Android module is installed, iOS is not. |
+| Target platforms | iOS and Android phones, portrait only (Player orientation locked in M2). Active build target: **Android**; the iOS module is not installed. Temporary company "TempStudio" and bundle id `com.tempstudio.catexpress` until the name is final. |
 | Scenes | `Assets/Scenes/SampleScene.unity` only (default template scene, not in Build Settings). No boot scene yet. |
 | Content loading | `Resources/` only (`DOTweenSettings.asset`). No Addressables. |
 | Key packages | TextMeshPro 3.0.7, uGUI 1.0.0, Timeline, Visual Scripting, Test Framework 1.1.33, Newtonsoft.Json 3.2.1 (a direct dependency since M0.1), Unity MCP. Add-ons: Feel v3.12 (with Nice Vibrations), DOTween, Toony Colors Pro 2. Full list with versions: `PROJECT.md` §4. |
