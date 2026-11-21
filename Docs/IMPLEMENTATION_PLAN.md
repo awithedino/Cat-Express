@@ -264,6 +264,33 @@ One itemised approval, then one branch `chore/project-setup`:
 
 Steam, sparkles, cat hop arc (drawn from simulation state), bubbles, loop meter and loop glow, the ten SFX mapped to events, haptics through Nice Vibrations. Tween convention per §4.6.
 
+**M4 plan (approved by Ari 2026-11-21, branch `feat/m4-juice`).**
+- **Scope:** the ten SFX mapped to sim events; haptics; steam, sparkles, wiggles, train bubbles ("Toot!", "!", "No room!"); loop meter pulse and flash; loop rail glow; station sign "✓ thanks!"; separate sound and haptics switches in config (no UI). **Out:** music, settings UI (M5), the production SFX list in GDD §12.2, device builds, final art.
+- **Event map** (from the prototype source; `FeedbackDirector` listens to `GameController.EventDispatched` and never writes to the sim):
+
+| Event | Sound | Visual | Haptic |
+|---|---|---|---|
+| TrainDeparted | `whistle` | 3-puff steam burst | clickety-clack |
+| Toot | `brake` | wiggle, "Toot!" on the train, "!" on the blocker (`SimEvent.Other`) | warning |
+| NoRoom | `brake` | wiggle, "No room!", meter and loop flash red | warning |
+| TrainEmerged | `chuff` | — | clickety-clack |
+| TrainOnLoop | `clack` | — | light click |
+| CatHopped | `mew`/`mew2` alternating, pitch 0.95–1.10 | (hop arc exists in `BoardView`) | soft |
+| CatLanded | — | 2 sparkles | — |
+| StationDone | `bell` | 8 sparkles, sign "✓ thanks!" | medium |
+| TrainHome | `home` | — | — |
+| Won / OutOfMoves | `win` / `jam` | — / loop flashes red | success / failure |
+
+- **Clickety-clack** (Ari's request): a short pattern of light transients in a rail-joint rhythm on departure and emerge, not a continuous rumble. Pattern in config.
+- **Steam:** a puff every 0.26–0.34 s from moving engines (exit, emerge, loop, depot), skipped inside portals and the cat house (prototype `puff` rules). Particle billboards of `fx_steam1–3` and `fx_sparkle`. Bubbles on an Overlay canvas over the train's projected position, Raycast Target off. Loop glow by `MaterialPropertyBlock` tint (green, amber, red; pulse when full).
+- **Config** (`Data/Config/`): an audio cue table (clip, volume, pitch range, per-family voice limit, cooldown, fixed voice pool; CF-12, validated per CF-7) and a feedback config (steam timing, sparkle counts, bubble durations, pulse period, haptic presets, the two switches). Up to 3 ticks per frame, so voice limits apply per frame.
+- **Tools:** haptics through Feel MMF players (one per moment); wiggles, bubbles, pulses through DOTween; sound through the pooled cue player.
+- **Assets:** the ten `sfx/*.mp3` and `fx_steam1–3`, `fx_sparkle`, `ui_bubble` from the pinned prototype artifact (placeholders). Ari allowed the `RailReference` kit for this private prototype phase (2026-11-21); KI-8 remains a release blocker.
+- **Order:** imports and the plain C# mapping with EditMode tests, then MonoBehaviours, then prefabs and config assets, then one scene change (the `Feedback` prefab in `Game.unity`).
+- **Done when:** existing tests and the 16 golden replays pass unchanged; new EditMode tests cover the event map (one per GDD §12.1 row), voice limits and config validity; a PlayMode autoplay of levels 1 and 8 with feedback on logs the cues with no exceptions; portrait capture of steam, bubbles and glow; scene reload and Play re-entry leak nothing; Console clean; `PROJECT.md` updated. **Not checkable here:** audio feel and haptics (no device).
+
+**M4 status: built on `feat/m4-juice` (2026-11-21).** Done-when met in the Editor (`PROJECT.md` §7, "After M4"); audio and haptic feel not checked (no device). Deviations: the Crane lift plays `whistle` and the +2 loop booster plays `bell` (prototype parity); the blocker also wiggles; the station sign reads "thanks!" because the placeholder font has no "✓"; bubbles live on their own `Canvas_Banners` prefab (order 20). Placeholders to tune on a device: clickety-clack timings, voice limits, burst spacing, bubble pop. Follow-ups: `PROJECT.md` KI-9, KI-10.
+
 ### M5–M9 (outline only)
 
 | Milestone | Content | GDD |

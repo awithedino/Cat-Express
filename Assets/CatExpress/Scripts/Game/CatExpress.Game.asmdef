@@ -5,7 +5,10 @@
         "CatExpress.Core",
         "CatExpress.Levels",
         "UnityEngine.UI",
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "DOTween.Modules",
+        "MoreMountains.Feedbacks",
+        "MoreMountains.Feedbacks.NiceVibrations"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

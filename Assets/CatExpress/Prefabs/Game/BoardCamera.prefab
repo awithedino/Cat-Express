@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 3568603415549459101}
   - component: {fileID: 1847614507380124960}
   - component: {fileID: 8829714472272554393}
+  - component: {fileID: 1723345334535923492}
   m_Layer: 0
   m_Name: BoardCamera
   m_TagString: MainCamera
@@ -97,3 +98,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   layout: {fileID: 11400000, guid: 58c69ba36d1d51f4a968501499ae7557, type: 2}
+--- !u!81 &1723345334535923492
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6565755872278368828}
+  m_Enabled: 1

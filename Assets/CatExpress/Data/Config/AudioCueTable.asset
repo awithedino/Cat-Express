@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c3b83d62330ac3418694738d5f2f589, type: 3}
+  m_Name: AudioCueTable
+  m_EditorClassIdentifier: 
+  voicePoolSize: 12
+  entries:
+  - key: whistle
+    clip: {fileID: 8300000, guid: 29cb42c2e104fdc4981610019961af3a, type: 3}
+    volume: 0.45
+    pitchMin: 1
+    pitchMax: 1
+    family: train
+    familyVoiceLimit: 2
+    cooldownSeconds: 0
+  - key: chuff
+    clip: {fileID: 8300000, guid: d07a58548d115ef4293bc8dd96ad50ab, type: 3}
+    volume: 0.45
+    pitchMin: 1
+    pitchMax: 1
+    family: train
+    familyVoiceLimit: 2
+    cooldownSeconds: 0
+  - key: clack
+    clip: {fileID: 8300000, guid: 2161ce6e934d4e34385f974c2aef52a7, type: 3}
+    volume: 0.4
+    pitchMin: 1
+    pitchMax: 1
+    family: train
+    familyVoiceLimit: 2
+    cooldownSeconds: 0.05
+  - key: brake
+    clip: {fileID: 8300000, guid: c31787d5f451cc24c8de3485c6907e05, type: 3}
+    volume: 0.5
+    pitchMin: 1
+    pitchMax: 1
+    family: train
+    familyVoiceLimit: 2
+    cooldownSeconds: 0.05
+  - key: home
+    clip: {fileID: 8300000, guid: 6f57d53645f5d2445b4b2e9a2838e2a6, type: 3}
+    volume: 0.35
+    pitchMin: 1
+    pitchMax: 1
+    family: train
+    familyVoiceLimit: 2
+    cooldownSeconds: 0
+  - key: mew
+    clip: {fileID: 8300000, guid: ba2dc9faaca246447ae29966e3c6b25e, type: 3}
+    volume: 0.35
+    pitchMin: 0.95
+    pitchMax: 1.1
+    family: cat
+    familyVoiceLimit: 2
+    cooldownSeconds: 0.05
+  - key: mew2
+    clip: {fileID: 8300000, guid: a0315a058431abe4fb4154528899fa2a, type: 3}
+    volume: 0.35
+    pitchMin: 0.95
+    pitchMax: 1.1
+    family: cat
+    familyVoiceLimit: 2
+    cooldownSeconds: 0.05
+  - key: bell
+    clip: {fileID: 8300000, guid: 171b85aea0611e8478b80190a96639f8, type: 3}
+    volume: 0.5
+    pitchMin: 1
+    pitchMax: 1
+    family: result
+    familyVoiceLimit: 2
+    cooldownSeconds: 0
+  - key: win
+    clip: {fileID: 8300000, guid: 0b70df222f8b46a449369afe8b709c81, type: 3}
+    volume: 0.55
+    pitchMin: 1
+    pitchMax: 1
+    family: result
+    familyVoiceLimit: 2
+    cooldownSeconds: 0
+  - key: jam
+    clip: {fileID: 8300000, guid: 3592d6ad3db6ea5478143a22b278f6ca, type: 3}
+    volume: 0.5
+    pitchMin: 1
+    pitchMax: 1
+    family: result
+    familyVoiceLimit: 2
+    cooldownSeconds: 0

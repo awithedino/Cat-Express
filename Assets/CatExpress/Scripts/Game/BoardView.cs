@@ -45,11 +45,53 @@ namespace CatExpress.Game
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         // The fitted rail mesh is normalized to the full width of the curated tile's sleepers.
         private const double SleeperWidthShare = 0.649;
+        private readonly List<Renderer> loopRenderers = new List<Renderer>();
         private StationView[] stations;
         private Transform attempt;
         private ReferenceLayout layout;
 
+        /// <summary>Renderers of the loop rails of the current attempt.</summary>
+        public IReadOnlyList<Renderer> LoopRenderers => loopRenderers;
+
         private void Awake() => paint = new MaterialPropertyBlock();
+
+        /// <summary>The engine of a train while it is drawn; false while it is hidden or unknown.</summary>
+        public bool TryGetEngine(int trainId, out Transform engine)
+        {
+            if (rollingStock.TryGetValue(trainId, out var stock) && stock.Cars[0].gameObject.activeSelf)
+            {
+                engine = stock.Cars[0].transform;
+                return true;
+            }
+
+            engine = null;
+            return false;
+        }
+
+        /// <summary>The parent of a train's cars. Its transform is not written by the board.</summary>
+        public bool TryGetTrainRoot(int trainId, out Transform root)
+        {
+            if (rollingStock.TryGetValue(trainId, out var stock))
+            {
+                root = stock.Cars[0].transform.parent;
+                return true;
+            }
+
+            root = null;
+            return false;
+        }
+
+        public bool TryGetStation(int index, out StationView station)
+        {
+            if (stations != null && index >= 0 && index < stations.Length)
+            {
+                station = stations[index];
+                return true;
+            }
+
+            station = null;
+            return false;
+        }
 
         public void Build(Simulation simulation)
         {
@@ -60,6 +102,7 @@ namespace CatExpress.Game
             }
 
             rollingStock.Clear();
+            loopRenderers.Clear();
             hopping.Clear();
             hopOrigins.Clear();
             attempt = new GameObject("Attempt").transform;
@@ -329,7 +372,7 @@ namespace CatExpress.Game
             for (var i = 0; i < segments; i++)
                 oval[i] = layout.LoopPointAt(i * layout.P / segments);
 
-            Track("Loop", oval, layout.TrackWidth, true);
+            loopRenderers.AddRange(Track("Loop", oval, layout.TrackWidth, true).GetComponentsInChildren<Renderer>());
             Track("TunnelApproach", new[] { new Point2(layout.InX, layout.LaneTop),
                 new Point2(layout.InX, layout.InMouth) }, layout.Cs * 0.38, false);
 
@@ -381,6 +424,7 @@ namespace CatExpress.Game
             }
 
             PlaceStationTile(root, rightJunctionPrefab, "DepotJunction", right, layout.Yc, -90f, tile);
+            loopRenderers.AddRange(root.GetComponentsInChildren<Renderer>());
             Track("HomeBranch", new[] { new Point2(right + layout.R, layout.Yc),
                 new Point2(layout.HouseIn, layout.Yc) }, tile * SleeperWidthShare, false);
         }
@@ -395,7 +439,7 @@ namespace CatExpress.Game
             instance.localScale = new Vector3(scale, scale, scale * lengthScale);
         }
 
-        private void Track(string label, IReadOnlyList<Point2> points, double width, bool closed)
+        private TrackView Track(string label, IReadOnlyList<Point2> points, double width, bool closed)
         {
             var track = Instantiate(trackPrefab, attempt);
             track.name = label;
@@ -404,6 +448,7 @@ namespace CatExpress.Game
                 positions[i] = BoardProjection.World(points[i].X, points[i].Y);
 
             track.Build(positions, (float)width * BoardProjection.WorldUnitsPerPixel, closed);
+            return track;
         }
 
         private void Portal(string label, double x, double y, double width) =>

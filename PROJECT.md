@@ -24,7 +24,7 @@ The working title is **pending a store and trademark search** (GDD §22.4). The 
 |---|---|
 | Game design document | `Docs/reference/Cat-Express-GDD.md`, version 1.0, 2026-11-19, 1,004 lines. Copied on 2026-11-20 (plan M0, D1) from `C:\Users\Ari_2\Downloads\Cat-Express-GDD.md`. **The repo copy is now the working copy**; the Downloads file is an unmanaged duplicate that will drift. |
 | Behaviour reference | The HTML prototype "Cat Express – Mode B": <https://claude.ai/artifact/TzfTUfegieNBqGcC3pZPRD>. GDD §6 says it matches the prototype; where the two differ, ask Ari. **Its source was read in full on 2026-11-20** (933 lines). It embeds all 8 levels with their solutions, and its 45 art and sound files are published with it. It was also run headless as an oracle; the harness is `Docs/reference/prototype-oracle.js` and the results are in the implementation plan. **Pinned to artifact version `1794993356-e27e`, `index.html` SHA-256 `be0e39a38149cb9bbc57d0b44d505ad2783bbe1222bb45d29a0a64033da649d9`.** The artifact is live and shared by link, so an edit would silently change those results. The source is now copied to `Docs/reference/prototype-modeB.html` (SHA-256 verified identical on 2026-11-20). |
-| Implementation plan | [Approved plan v0.3](Docs/IMPLEMENTATION_PLAN.md), including S1. M0 through M3 are in `master` (M3 fast-forwarded on 2026-11-21). M4 is next. |
+| Implementation plan | [Approved plan v0.3](Docs/IMPLEMENTATION_PLAN.md), including S1. M0 through M3 are in `master` (M3 fast-forwarded on 2026-11-21). M4 (juice, audio, haptics) is built on `feat/m4-juice`. |
 | Conventions from Sand Drop and Pawtisserie | [`Docs/conventions/`](Docs/conventions/README.md): **Decisions answered by Ari on 2026-11-20 except decision 1** (D14), mirrored in `.claude/rules/`. UI and prefab hierarchy, scenes and services, config and tuning, distilled from Ari's two earlier games and checked against the GDD and plan. Docs and rules only: no asset, scene or setting was changed. |
 | Level data design | [`Docs/LEVEL_DATA_DESIGN.md`](Docs/LEVEL_DATA_DESIGN.md), v0.2 (plan milestone M0.1). A format for tool-generated levels. **Ari accepted the design on 2026-11-20** (D13) and it was **built in M0.1** (branch `chore/foundations`); the design's §15 lists what was delivered and what differs. Level files: `Assets/CatExpress/Data/Levels/`. Schemas: `Docs/reference/level-v2.schema.json`, `playlist-v1.schema.json`. |
 | Rule | This file does **not** copy GDD numbers (timings, prices, capacities). It points to GDD sections. If the GDD changes, only the pointers need checking. |
@@ -54,7 +54,7 @@ GDD §21 defines six phases. The eight prototype levels run in the Unity Editor'
 | Phase (GDD §21) | State |
 |---|---|
 | 1. Pre-production (lock GDD, names, art list) | In progress. Open items in GDD §22.3–22.4. |
-| 2. Unity core: rules, movement, stuck check, boosters, placeholder UI, the 8 prototype levels | M0, M0.1, M1, M2 and **M3** are in `master` (M3 fast-forwarded from `feat/m3-greybox` on 2026-11-21). M3 delivered a prefab-based `Game.unity`, the level database, the 60 Hz controller, yard input, HUD, outcomes and Editor autoplay. |
+| 2. Unity core: rules, movement, stuck check, boosters, placeholder UI, the 8 prototype levels | M0, M0.1, M1, M2 and **M3** are in `master` (M3 fast-forwarded from `feat/m3-greybox` on 2026-11-21). M3 delivered a prefab-based `Game.unity`, the level database, the 60 Hz controller, yard input, HUD, outcomes and Editor autoplay. **M4 is built on `feat/m4-juice`**: the ten SFX, haptics through Feel, steam, sparkles, wiggles, train bubbles, loop glow and meter pulse (plan M4). |
 | 3–6 | Not started |
 
 The plan for phases 2–6 is in `Docs/IMPLEMENTATION_PLAN.md` (approved v0.3; M0 and M0.1 done on its branch). Its first steps need no Project Settings change (foundations, then the core rules in plain C#).
@@ -79,7 +79,7 @@ The project contains the original `SampleScene`, the M3 `Game` scene with protot
 | Player settings | Product name "Cat Express". **Temporary** company "TempStudio" and Android bundle id `com.tempstudio.catexpress` (set in M2; replace when the name is final, D10). Orientation **Portrait** only (all other rotations off). |
 | Scenes | Play `Assets/CatExpress/Scenes/Game.unity` directly in the Editor. The original `Assets/Scenes/SampleScene.unity` also exists. The Build Settings scene list is empty. Boot comes with M5. |
 | Content loading | `GameController` loads ready level JSON from serialized `TextAsset` references in `Assets/CatExpress/Data/LevelDatabase.asset`, generated from the playlist by **CatExpress > Levels > Rebuild level database**. Resource assets include DOTween and the imported TMP default resources. |
-| Assemblies | `CatExpress.Core` and `CatExpress.Levels` have `noEngineReferences`. Levels references Core and Newtonsoft. `CatExpress.Game` references Core, Levels, uGUI and TMP. `CatExpress.Editor` contains the Editor-only level commands. Tests use `CatExpress.Tests.EditMode` and `CatExpress.Tests.PlayMode`. |
+| Assemblies | `CatExpress.Core` and `CatExpress.Levels` have `noEngineReferences`. Levels references Core and Newtonsoft. `CatExpress.Game` references Core, Levels, uGUI, TMP and, since M4, `DOTween.Modules`, `MoreMountains.Feedbacks` and `MoreMountains.Feedbacks.NiceVibrations` (DOTween core is an auto-referenced DLL). `CatExpress.Editor` contains the Editor-only level commands. Tests use `CatExpress.Tests.EditMode` and `CatExpress.Tests.PlayMode`. |
 | Tests | Test Framework 1.1.33. EditMode covers rules, data, golden traces, board projection and safe-area layout. PlayMode loads the real scene for playlist autoplay, grid taps, boosters, outcome panels and restart or reload. Run through Unity MCP while the Editor has the project open. |
 | Editor automation | **Unity MCP** (CoplayDev "MCP for Unity", HTTP). Instance `Cat Express@659d2ee39f9aeeb5`, connected and idle on 2026-11-20. Unity CLI `1.0.0-beta.13` is on the PATH. The `com.unity.pipeline` package is not installed, so `unity command` cannot drive the running Editor. |
 | Installed Editors | `2022.3.62f3` and `6000.3.14f1`. **Never open this project with 6000.3**: it would upgrade the project. |
@@ -213,6 +213,10 @@ Assets/CatExpress/
 
 **After enlarging the platforms and squaring the station loop** (2026-11-20, live Editor): EditMode and PlayMode suites passed. All eight stored solutions won on the rectangular loop. The level 8 portrait check showed centred decks and a train following a curved corner. The final Console showed zero errors and warnings.
 
+**After M4** (2026-11-21, live Editor, checked by Pylon): 220 EditMode and 5 PlayMode tests passed, including both eight-level replay paths and a feedback test on levels 1 and 8 that checks the sound cues fire. The Console showed zero errors and warnings. Portrait captures showed steam, the "Toot!", "!" and "No room!" bubbles, sparkles, loop glow and the meter flash. Scene reload and Play re-entry returned level 1 with no leftover bubbles, particles or voices. **Not checked:** how the sound and haptics feel (no device).
+
+**PlayMode test runner side effect:** a PlayMode run writes its fast-play flags into `ProjectSettings/EditorSettings.asset` (and creates `ProjectSettings/SceneTemplateSettings.json`). The live Editor setting stays off. Restore `EditorSettings.asset` from git after a PlayMode run and never commit the change.
+
 ---
 
 ## 8. Known issues
@@ -226,7 +230,9 @@ Assets/CatExpress/
 | KI-5 | The Build Settings scene list is empty. `Game.unity` is playable directly in the Editor. | Open for build setup |
 | KI-6 | `com.coplaydev.unity-mcp` tracks a git branch (`#main`), so it can change when packages re-resolve. The lock pins `81542a7`. | Open, minor |
 | KI-7 | Mobile haptics define (see §5) | **Fixed/verified (M2):** Feel added the define on Android; iPhone unchecked |
-| KI-8 | `Assets/CatExpress/RailReference/` holds recovered Railbound assets. It is committed with LFS to a repository Ari confirmed is private. The prototype uses nested curated prefabs, direct mesh references and two readable rail mesh copies. | **Release blocker:** Replace the prototype asset dependencies before distribution unless distribution rights are documented. |
+| KI-8 | `Assets/CatExpress/RailReference/` holds recovered Railbound assets. It is committed with LFS to a repository Ari confirmed is private. The prototype uses nested curated prefabs, direct mesh references and two readable rail mesh copies. | **Release blocker:** Replace the prototype asset dependencies before distribution unless distribution rights are documented. **Ari (2026-11-21):** agents may use the kit freely while the project is a private prototype awaiting PO approval; assets get replaced if it is approved, and the project is deleted if not. |
+| KI-9 | `MOREMOUNTAINS_NICEVIBRATIONS_INSTALLED` is defined for Android and Standalone, not iPhone (the iOS module is not installed). Without it, `HapticPlayer` cannot set per-pulse amplitude, so the clickety-clack would play at one strength on iOS. | Open, fix when iOS is set up (scripting define, needs Ari) |
+| KI-10 | M4 feedback follow-ups found in review: (1) the loop glow replaces the rail materials' base colour, so rails and sleepers turn one flat colour (the prototype draws a translucent stroke); (2) steam keeps puffing after the level ends; (3) a second departure within the burst window cuts short the first train's 3-puff burst. | Open: (2) and (3) are small code fixes; (1) is redesigned with the toon repaint |
 
 ---
 
@@ -243,7 +249,7 @@ These are **questions for Ari**, not decisions. They came from a careful read of
 | R5 | **GDD inconsistency.** The §4.2 flowchart checks the path first and loop space second; §6.1 checks loop space first (and says a refused tap is not a toot). **Status: resolved.** The prototype checks loop space, then the Crane, then the path, matching §6.1. | §6.1 is canonical. The §4.2 flowchart should be corrected in the GDD. |
 | R6 | **Level data is not in the GDD** except level 3 (§14.1 vs §23.2, which gives only lengths and colours). **Status: resolved.** All 8 levels, with solutions, are embedded in the prototype source. | Extract to JSON (plan M0). |
 | R7 | **Python tools are outside the repo** (`gen_train.py`, `retune_b.py`, `make_sfx.py`). **Status: not needed for phase 2.** | Needed from the content pipeline (plan M6); port vs call is undecided (§19.8). |
-| R8 | **Fredoka and Vietnamese diacritics** (§3.5) | Check TMP font-asset glyph coverage before committing to the font. |
+| R8 | **Fredoka and Vietnamese diacritics** (§3.5) | Check TMP font-asset glyph coverage before committing to the font. The placeholder Lato font has no "✓", so the M4 station sign reads "thanks!" (Ari, 2026-11-21); restore "✓ thanks!" with the M5 font. |
 | R9 | **Game name and mascot name are pending a trademark search** (§22.4). | Renaming namespaces, asmdefs and folders later is costly. See D10. |
 
 ---
@@ -300,3 +306,4 @@ Nothing below has been done. Items marked ⚙ change a package or Project Settin
 | 2026-11-20 | Added left and right tunnel pairs, the station grid and curated three-way rail junctions at the tunnel openings and depot exit. The paired routes share the loop and its queue. |
 | 2026-11-20 | Enlarged the station platforms to a 2 × 2 footprint and changed the upper rail loop to a tiled rectangle with four curved corners. |
 | 2026-11-21 | Added the MCP restart warning to the §7 baseline. At Ari's request, fast-forwarded `master` to `feat/m3-greybox` (M3 is in `master`); M4 starts on `feat/m4-juice`. |
+| 2026-11-21 | **M4 built** on `feat/m4-juice` by Helix (code, tests) and Knob (assets, prefabs, scene), orchestrated and QA'd by Pylon: event-to-cue mapping, pooled sound player with voice limits, Feel haptics with the clickety-clack pattern, steam, sparkles, wiggles, train bubbles on `Canvas_Banners`, loop glow and meter pulse, two config assets, the prototype's SFX and FX sprites, an AudioListener on `BoardCamera`. Scene: two prefab instances (`Feedback`, `Canvas_Banners`). Added KI-9, KI-10. |

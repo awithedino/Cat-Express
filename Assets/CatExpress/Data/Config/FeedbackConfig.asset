@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 473eca77127325749ada809a92212221, type: 3}
+  m_Name: FeedbackConfig
+  m_EditorClassIdentifier: 
+  soundEnabled: 1
+  hapticsEnabled: 1
+  steamIntervalMin: 0.26
+  steamIntervalMax: 0.34
+  puffLifetime: 0.85
+  burstPuffs: 3
+  burstSpacing: 0.06
+  puffSizeScale: 0.8
+  puffRiseScale: 0.8
+  puffBackScale: 0.6
+  puffHeightScale: 0.3
+  landingSparkles: 2
+  stationSparkles: 8
+  tootBubbleSeconds: 0.9
+  blockerBubbleSeconds: 0.6
+  noRoomBubbleSeconds: 1
+  thanksSignSeconds: 0.7
+  bubbleStartScale: 0.6
+  bubblePopSeconds: 0.12
+  bubbleFadeSeconds: 0.2
+  tootText: Toot!
+  blockerText: '!'
+  noRoomText: No room!
+  thanksText: thanks!
+  wiggleSeconds: 0.4
+  blockerWiggleStrength: 0.7
+  wiggleAmplitude: 0.06
+  wiggleFrequency: 7.2
+  meterPulsePeriod: 1
+  amberFill: 0.7
+  greenColor: {r: 0.427, g: 0.745, b: 0.353, a: 1}
+  amberColor: {r: 0.949, g: 0.639, b: 0.227, a: 1}
+  redColor: {r: 0.941, g: 0.384, b: 0.478, a: 1}
+  glowBaseAlpha: 0.18
+  glowFillAlpha: 0.4
+  glowPulseAlpha: 0.25
+  flashAlpha: 0.5
+  meterOutlineBaseAlpha: 0.4
+  meterOutlinePulseAlpha: 0.6
+  meterFlashGain: 1.5
+  noRoomFlashStrength: 0.6
+  outOfMovesFlashStrength: 1
+  flashDecayPerSecond: 0.8
+  clicketyClack:
+  - time: 0
+    amplitude: 0.6
+  - time: 0.09
+    amplitude: 0.4
+  - time: 0.3
+    amplitude: 0.6
+  - time: 0.39
+    amplitude: 0.4
+  - time: 0.6
+    amplitude: 0.6
+  - time: 0.69
+    amplitude: 0.4
