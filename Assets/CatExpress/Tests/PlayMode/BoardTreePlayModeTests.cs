@@ -1,0 +1,257 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Linq;
+using CatExpress.Core.Layout;
+using CatExpress.Core.Sim;
+using CatExpress.Game;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace CatExpress.Tests
+{
+    /// <summary>Shared lookups for the runtime tree under Board/Attempt. Names are literal on purpose.</summary>
+    internal static class BoardTreeChecks
+    {
+        public static readonly string[] Sides = { "Top", "Right", "Bottom", "Left" };
+
+        /// <summary>The live Attempt: a replaced one is inactive until Unity destroys it at the end of the frame.</summary>
+        public static Transform Attempt()
+        {
+            var board = Object.FindObjectOfType<BoardView>().transform;
+            var live = board.Cast<Transform>().Where(child => child.name == "Attempt" && child.gameObject.activeSelf).ToArray();
+            Assert.That(live, Has.Length.EqualTo(1), "Exactly one live Attempt");
+            return live[0];
+        }
+
+        public static string[] Names(Transform parent) => parent.Cast<Transform>().Select(child => child.name).ToArray();
+
+        public static Transform At(Transform root, string path)
+        {
+            var found = root.Find(path);
+            Assert.That(found, Is.Not.Null, path);
+            return found;
+        }
+
+        public static void AssertChildren(Transform parent, params string[] names) =>
+            Assert.That(Names(parent), Is.EqualTo(names), parent.name);
+
+        public static void AssertNeutral(Transform group)
+        {
+            Assert.That(group.localPosition, Is.EqualTo(Vector3.zero), group.name);
+            Assert.That(group.localRotation, Is.EqualTo(Quaternion.identity), group.name);
+            Assert.That(group.localScale, Is.EqualTo(Vector3.one), group.name);
+        }
+
+        public static string[] Numbered(string prefix, int from, int count) =>
+            Enumerable.Range(from, count).Select(i => prefix + i).ToArray();
+
+        /// <summary>Station ring groups and their tile counts (GDD loop of columns x rows tiles).</summary>
+        public static void AssertStationRing(Transform ring)
+        {
+            var columns = ReferenceLayout.StationGridColumns;
+            var rows = ReferenceLayout.StationGridRows;
+            AssertChildren(ring, "Corners", "Top", "Right", "Bottom", "Left");
+            AssertChildren(At(ring, "Corners"), "TopLeft", "TopRight", "BottomRight", "BottomLeft");
+            Assert.That(At(ring, "Top").childCount, Is.EqualTo(columns));
+            Assert.That(At(ring, "Bottom").childCount, Is.EqualTo(columns));
+            Assert.That(At(ring, "Left").childCount, Is.EqualTo(rows));
+            Assert.That(At(ring, "Right").childCount, Is.EqualTo(rows + 1), "Right side holds the depot junction too");
+            Assert.That(ring.Cast<Transform>().Sum(group => group.childCount), Is.EqualTo(5 + 2 * (columns + rows)));
+            Assert.That(At(ring, "Top/JunctionLeft"), Is.Not.Null);
+            Assert.That(At(ring, "Top/JunctionRight"), Is.Not.Null);
+            AssertChildren(At(ring, "Right"), "Tile0", "Tile1", "DepotJunction", "Tile2", "Tile3");
+        }
+    }
+
+    /// <summary>The regrouped Board/Attempt hierarchy: shape, neutral groups, counts and the view accessors.</summary>
+    public sealed class BoardTreePlayModeTests
+    {
+        private const string ScenePath = "Assets/CatExpress/Scenes/Game.unity";
+        private const int MaxTicks = 60 * 240;
+
+        private static IEnumerator LoadGame()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator PairedTunnels_EveryLevelBuildsTheGroupedTree()
+        {
+            yield return LoadGame();
+            var controller = Object.FindObjectOfType<GameController>();
+            var board = Object.FindObjectOfType<BoardView>();
+            Assert.That(controller.CurrentSimulation.Layout.PairedTunnels, Is.True);
+            for (var level = 0; level < controller.LevelCount; level++)
+            {
+                controller.LoadLevel(level);
+                yield return null;
+                var sim = controller.CurrentSimulation;
+                var attempt = BoardTreeChecks.Attempt();
+                Assert.That(attempt.parent, Is.SameAs(board.transform), $"L{level + 1}");
+                Assert.That(board.transform.Cast<Transform>().Count(child => child.name == "Attempt"), Is.EqualTo(1),
+                    "The replaced Attempt is gone");
+                CheckPaired(board, attempt, sim, level + 1);
+            }
+        }
+
+        private static void CheckPaired(BoardView board, Transform attempt, Simulation sim, int level)
+        {
+            var columns = ReferenceLayout.StationGridColumns;
+            var rows = ReferenceLayout.StationGridRows;
+            var width = sim.Level.W;
+            var height = sim.Level.H;
+            BoardTreeChecks.AssertChildren(attempt, "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Yard"), "Backdrop", "Ring");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations"), "Backdrop", "Ring", "Platforms");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Depot"), "Home", "Branch");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Portals"),
+                "YardTunnel0", "LoopTunnel0", "YardTunnel1", "LoopTunnel1");
+
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Yard/Backdrop"), "Mat", "Grid");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Yard/Backdrop/Grid"), "Columns", "Rows");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Yard/Backdrop/Grid/Columns"),
+                BoardTreeChecks.Numbered("Column", 0, width + 1));
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Yard/Backdrop/Grid/Rows"),
+                BoardTreeChecks.Numbered("Row", 0, height + 1));
+
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations/Backdrop"), "Mat", "Grid");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations/Backdrop/Grid"), "Columns", "Rows");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations/Backdrop/Grid/Columns"),
+                BoardTreeChecks.Numbered("Column", 1, columns - 1));
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations/Backdrop/Grid/Rows"),
+                BoardTreeChecks.Numbered("Row", 1, rows - 1));
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations/Platforms"),
+                BoardTreeChecks.Numbered("Station", 0, sim.Stations.Count));
+
+            var yardRing = BoardTreeChecks.At(attempt, "Yard/Ring");
+            BoardTreeChecks.AssertChildren(yardRing, "Corners", "Top", "Right", "Bottom", "Left");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(yardRing, "Corners"), "Corner0", "Corner1", "Corner2", "Corner3");
+            var sideTiles = new[] { width, height, width, height };
+            for (var side = 0; side < 4; side++)
+                Assert.That(BoardTreeChecks.At(yardRing, BoardTreeChecks.Sides[side]).childCount, Is.EqualTo(sideTiles[side]),
+                    BoardTreeChecks.Sides[side]);
+            Assert.That(BoardTreeChecks.At(yardRing, "Top/Junction0"), Is.Not.Null);
+            Assert.That(BoardTreeChecks.At(yardRing, $"Top/Junction{width - 1}"), Is.Not.Null);
+            BoardTreeChecks.AssertStationRing(BoardTreeChecks.At(attempt, "Stations/Ring"));
+
+            var trains = BoardTreeChecks.At(attempt, "Trains");
+            Assert.That(trains.childCount, Is.EqualTo(sim.Trains.Count));
+            foreach (var train in sim.Trains)
+            {
+                var root = BoardTreeChecks.At(trains, $"Train{train.Id}");
+                BoardTreeChecks.AssertChildren(root, "Cars", "Couplers");
+                var cars = BoardTreeChecks.At(root, "Cars");
+                Assert.That(BoardTreeChecks.Names(cars), Is.EqualTo(
+                    new[] { "Engine" }.Concat(BoardTreeChecks.Numbered("Carriage", 1, train.Length - 1))), root.name);
+                Assert.That(cars.Cast<Transform>().All(car => car.GetComponent<TrainCarView>() != null), Is.True, root.name);
+                BoardTreeChecks.AssertChildren(BoardTreeChecks.At(root, "Couplers"),
+                    BoardTreeChecks.Numbered("Coupler", 0, train.Length - 1));
+                Assert.That(board.TryGetTrainRoot(train.Id, out var found), Is.True);
+                Assert.That(found, Is.SameAs(root), "TryGetTrainRoot is Trains/Train{id}");
+                Assert.That(board.TryGetEngine(train.Id, out var engine) ? engine.parent : cars, Is.SameAs(cars));
+            }
+
+            for (var i = 0; i < sim.Stations.Count; i++)
+            {
+                Assert.That(board.TryGetStation(i, out var station), Is.True);
+                Assert.That(station.transform, Is.SameAs(BoardTreeChecks.At(attempt, $"Stations/Platforms/Station{i}")));
+            }
+
+            Assert.That(board.LoopRenderers.Count, Is.GreaterThan(0), $"L{level}");
+            var loop = BoardTreeChecks.At(attempt, "Stations/Ring");
+            Assert.That(board.LoopRenderers.All(renderer => renderer.transform.IsChildOf(loop)), Is.True, "Loop renderers come from the ring");
+            Assert.That(board.LoopRenderers.Count, Is.EqualTo(loop.GetComponentsInChildren<Renderer>().Length));
+
+            AssertGroupsNeutralAndBackdropsPlain(attempt, sim);
+        }
+
+        private static void AssertGroupsNeutralAndBackdropsPlain(Transform attempt, Simulation sim)
+        {
+            var groups = new[]
+            {
+                "Yard", "Yard/Backdrop", "Yard/Backdrop/Grid", "Yard/Backdrop/Grid/Columns", "Yard/Backdrop/Grid/Rows",
+                "Yard/Ring", "Yard/Ring/Corners", "Yard/Ring/Top", "Yard/Ring/Right", "Yard/Ring/Bottom", "Yard/Ring/Left",
+                "Stations", "Stations/Backdrop", "Stations/Backdrop/Grid", "Stations/Backdrop/Grid/Columns",
+                "Stations/Backdrop/Grid/Rows", "Stations/Ring", "Stations/Ring/Corners", "Stations/Ring/Top",
+                "Stations/Ring/Right", "Stations/Ring/Bottom", "Stations/Ring/Left", "Stations/Platforms",
+                "Depot", "Portals", "Trains", "Passengers"
+            };
+            BoardTreeChecks.AssertNeutral(attempt);
+            foreach (var path in groups)
+                BoardTreeChecks.AssertNeutral(BoardTreeChecks.At(attempt, path));
+            foreach (var train in sim.Trains)
+            {
+                var root = BoardTreeChecks.At(attempt, $"Trains/Train{train.Id}");
+                BoardTreeChecks.AssertNeutral(root);
+                BoardTreeChecks.AssertNeutral(BoardTreeChecks.At(root, "Cars"));
+                BoardTreeChecks.AssertNeutral(BoardTreeChecks.At(root, "Couplers"));
+            }
+
+            foreach (var path in new[] { "Yard/Backdrop", "Stations/Backdrop" })
+            {
+                foreach (var part in BoardTreeChecks.At(attempt, path).GetComponentsInChildren<Component>(true))
+                    Assert.That(part is Transform || part is MeshFilter || part is MeshRenderer, Is.True,
+                        $"{path}: backdrop parts are plain meshes, found {part.GetType().Name} on {part.name}");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PrototypeTunnels_UseTheTracksGroupAndKeepTheLoopRenderers()
+        {
+            yield return LoadGame();
+            var controller = Object.FindObjectOfType<GameController>();
+            var board = Object.FindObjectOfType<BoardView>();
+            var data = new UnityEditor.SerializedObject(controller);
+            data.FindProperty("pairedTunnels").boolValue = false;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            controller.Restart();
+            yield return null;
+
+            var attempt = BoardTreeChecks.Attempt();
+            BoardTreeChecks.AssertChildren(attempt, "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers", "Tracks");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Tracks"), "Loop", "TunnelApproach", "LoopApproach");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Depot"), "Home", "Branch");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations"), "Backdrop", "Platforms");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations/Backdrop"), "Mat");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Portals"), "YardTunnel0", "LoopTunnel0");
+            BoardTreeChecks.AssertNeutral(BoardTreeChecks.At(attempt, "Tracks"));
+            var loop = BoardTreeChecks.At(attempt, "Tracks/Loop");
+            Assert.That(board.LoopRenderers.Count, Is.GreaterThan(0));
+            Assert.That(board.LoopRenderers.All(renderer => renderer.transform.IsChildOf(loop)), Is.True);
+            Assert.That(board.LoopRenderers.Count, Is.EqualTo(loop.GetComponentsInChildren<Renderer>().Length));
+        }
+
+        [UnityTest]
+        public IEnumerator HoppingPassengersLiveUnderPassengersAndRestartBuildsAFreshTree()
+        {
+            yield return LoadGame();
+            var controller = Object.FindObjectOfType<GameController>();
+            controller.StartAutoplay();
+            var sim = controller.CurrentSimulation;
+            var seen = false;
+            while (!sim.Ended && sim.Ticks < MaxTicks && !seen)
+            {
+                controller.AdvanceFrame(3 * Simulation.Dt);
+                var passengers = BoardTreeChecks.At(BoardTreeChecks.Attempt(), "Passengers");
+                seen = passengers.childCount > 0;
+                if (seen)
+                    Assert.That(passengers.Cast<Transform>().All(marker => marker.GetComponent<PassengerView>() != null), Is.True);
+                yield return null;
+            }
+
+            Assert.That(seen, Is.True, "A cat should hop during autoplay");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.Attempt(), "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
+
+            controller.Restart();
+            yield return null;
+            var fresh = BoardTreeChecks.Attempt();
+            Assert.That(BoardTreeChecks.At(fresh, "Passengers").childCount, Is.Zero, "Markers are rebuilt on demand");
+            BoardTreeChecks.AssertChildren(fresh, "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
+        }
+    }
+}
+#endif

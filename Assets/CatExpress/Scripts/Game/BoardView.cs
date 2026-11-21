@@ -36,8 +36,9 @@ namespace CatExpress.Game
         [SerializeField, Tooltip("Board surface colors, ordered loop, yard, grid and coupler trim.")]
         private Color[] surfaceColors;
 
-        private readonly Dictionary<int, (Train Train, TrainCarView[] Cars, Renderer[] Links)> rollingStock =
-            new Dictionary<int, (Train, TrainCarView[], Renderer[])>();
+        private readonly Dictionary<int, (Train Train, TrainCarView[] Cars, Renderer[] Links, Transform Root)> rollingStock =
+            new Dictionary<int, (Train, TrainCarView[], Renderer[], Transform)>();
+        private static readonly string[] SideNames = { "Top", "Right", "Bottom", "Left" };
         private readonly Dictionary<Flyer, Vector3> hopOrigins = new Dictionary<Flyer, Vector3>();
         private readonly List<PassengerView> hopping = new List<PassengerView>();
         private readonly List<Flyer> expiredHops = new List<Flyer>();
@@ -48,6 +49,13 @@ namespace CatExpress.Game
         private readonly List<Renderer> loopRenderers = new List<Renderer>();
         private StationView[] stations;
         private Transform attempt;
+        private Transform yardGroup;
+        private Transform stationsGroup;
+        private Transform depotGroup;
+        private Transform portalsGroup;
+        private Transform trainsGroup;
+        private Transform passengersGroup;
+        private Transform tracksGroup;
         private ReferenceLayout layout;
 
         /// <summary>Renderers of the loop rails of the current attempt.</summary>
@@ -73,7 +81,7 @@ namespace CatExpress.Game
         {
             if (rollingStock.TryGetValue(trainId, out var stock))
             {
-                root = stock.Cars[0].transform.parent;
+                root = stock.Root;
                 return true;
             }
 
@@ -108,18 +116,27 @@ namespace CatExpress.Game
             attempt = new GameObject("Attempt").transform;
             attempt.SetParent(transform, false);
             layout = simulation.Layout;
+            yardGroup = Group("Yard", attempt);
+            stationsGroup = Group("Stations", attempt);
+            depotGroup = Group("Depot", attempt);
+            portalsGroup = Group("Portals", attempt);
+            trainsGroup = Group("Trains", attempt);
+            passengersGroup = Group("Passengers", attempt);
+            tracksGroup = layout.PairedTunnels ? null : Group("Tracks", attempt);
             BuildYard(simulation.Level);
             BuildYardRing(simulation.Level);
             BuildTracks();
 
             for (var i = 0; i < (layout.PairedTunnels ? 2 : 1); i++)
             {
-                Portal($"YardTunnel{i + 1}", layout.YardPortalX(i), layout.InMouth, layout.InWidth);
-                Portal($"LoopTunnel{i + 1}", layout.LoopPortalX(i), layout.OutMouth, layout.Car * 1.65);
+                PlaceBuilding(tunnelPrefab, portalsGroup, $"YardTunnel{i}", layout.YardPortalX(i), layout.InMouth, layout.InWidth, 180f);
+                PlaceBuilding(tunnelPrefab, portalsGroup, $"LoopTunnel{i}", layout.LoopPortalX(i), layout.OutMouth, layout.Car * 1.65, 180f);
             }
-            PlaceBuilding(depotPrefab, "Home", layout.HouseIn, layout.Yc, layout.Car * 1.8, -90f);
+            PlaceBuilding(depotPrefab, depotGroup, "Home", layout.HouseIn, layout.Yc, layout.Car * 1.8, -90f)
+                .SetAsFirstSibling();
 
             stations = new StationView[simulation.Stations.Count];
+            var platforms = Group("Platforms", stationsGroup);
             var stationSize = layout.Car * 2.1;
             for (var i = 1; i < stations.Length; i++)
                 stationSize = Math.Min(stationSize, (layout.StationX[i] - layout.StationX[i - 1]) * 0.90);
@@ -128,8 +145,8 @@ namespace CatExpress.Game
 
             for (var i = 0; i < stations.Length; i++)
             {
-                var view = Instantiate(stationPrefab, attempt);
-                view.name = $"Station{i + 1}";
+                var view = Instantiate(stationPrefab, platforms);
+                view.name = $"Station{i}";
                 view.transform.localPosition = BoardProjection.World(layout.StationX[i], layout.Yc);
                 view.transform.localScale = Vector3.one * (float)(stationSize * BoardProjection.WorldUnitsPerPixel);
                 if (layout.PairedTunnels)
@@ -139,25 +156,26 @@ namespace CatExpress.Game
 
             foreach (var train in simulation.Trains)
             {
-                var root = new GameObject($"Train{train.Id}").transform;
-                root.SetParent(attempt, false);
+                var root = Group($"Train{train.Id}", trainsGroup);
+                var cars = Group("Cars", root);
+                var couplers = Group("Couplers", root);
                 var views = new TrainCarView[train.Length];
                 var links = new Renderer[train.Length - 1];
                 for (var i = 0; i < views.Length; i++)
                 {
-                    views[i] = Instantiate(trainCarPrefab, root);
+                    views[i] = Instantiate(trainCarPrefab, cars);
                     views[i].name = i == 0 ? "Engine" : $"Carriage{i}";
                     views[i].SetColor(palette[train.Color]);
                 }
 
                 for (var i = 0; i < links.Length; i++)
                 {
-                    links[i] = Instantiate(blockPrefab, root);
-                    links[i].name = $"Coupler{i + 1}";
+                    links[i] = Instantiate(blockPrefab, couplers);
+                    links[i].name = $"Coupler{i}";
                     Tint(links[i], Color.Lerp(palette[train.Color], surfaceColors[3], 0.65f));
                 }
 
-                rollingStock.Add(train.Id, (train, views, links));
+                rollingStock.Add(train.Id, (train, views, links, root));
             }
 
             Draw(simulation);
@@ -183,7 +201,7 @@ namespace CatExpress.Game
             var hidden = train.State == TrainState.Tunnel || train.State == TrainState.Gone;
             var parked = train.State == TrainState.Idle || (train.State == TrainState.Exit && train.Lifted);
             var spacing = parked || train.State == TrainState.Exit ? layout.Cs : layout.Car;
-            var (_, views, links) = rollingStock[train.Id];
+            var (_, views, links, _) = rollingStock[train.Id];
             for (var i = 0; i < views.Length; i++)
             {
                 var view = views[i];
@@ -254,7 +272,7 @@ namespace CatExpress.Game
             var count = simulation.Flyers.Count;
             while (hopping.Count < count)
             {
-                var marker = Instantiate(passengerPrefab, attempt);
+                var marker = Instantiate(passengerPrefab, passengersGroup);
                 marker.transform.localScale = Vector3.one * 0.15f;
                 hopping.Add(marker);
             }
@@ -290,40 +308,52 @@ namespace CatExpress.Game
         {
             var width = layout.Cs * level.W;
             var depth = layout.Cs * level.H;
+            var stationBackdrop = Group("Backdrop", stationsGroup);
             if (layout.PairedTunnels)
-                BuildStationGrid();
+                BuildStationGrid(stationBackdrop);
             else
-                Block("LoopMat", ReferenceLayout.StageWidth / 2, layout.TopHeight / 2,
+                Block(stationBackdrop, "Mat", ReferenceLayout.StageWidth / 2, layout.TopHeight / 2,
                     ReferenceLayout.StageWidth, layout.TopHeight, -0.04f, surfaceColors[0]);
-            Block("YardMat", layout.OriginX + width / 2, layout.OriginY + depth / 2,
-                width, depth, -0.045f, surfaceColors[1]);
 
+            var backdrop = Group("Backdrop", yardGroup);
+            Block(backdrop, "Mat", layout.OriginX + width / 2, layout.OriginY + depth / 2,
+                width, depth, -0.045f, surfaceColors[1]);
+            var grid = Group("Grid", backdrop);
+            var columns = Group("Columns", grid);
+            var rows = Group("Rows", grid);
             for (var x = 0; x <= level.W; x++)
-                Block("GridColumn", layout.OriginX + x * layout.Cs, layout.OriginY + depth / 2,
+                Block(columns, $"Column{x}", layout.OriginX + x * layout.Cs, layout.OriginY + depth / 2,
                     1.3, depth, -0.036f, surfaceColors[2]);
             for (var y = 0; y <= level.H; y++)
-                Block("GridRow", layout.OriginX + width / 2, layout.OriginY + y * layout.Cs,
+                Block(rows, $"Row{y}", layout.OriginX + width / 2, layout.OriginY + y * layout.Cs,
                     width, 1.3, -0.035f, surfaceColors[2]);
         }
 
-        private void BuildStationGrid()
+        private void BuildStationGrid(Transform backdrop)
         {
             var tile = layout.StationTileSize;
-            var columns = ReferenceLayout.StationGridColumns;
-            var rows = ReferenceLayout.StationGridRows;
+            var columnCount = ReferenceLayout.StationGridColumns;
+            var rowCount = ReferenceLayout.StationGridRows;
             var centerX = (layout.X0 + layout.X1) * 0.5;
             var gridColor = Color.Lerp(surfaceColors[0], surfaceColors[2], 0.18f);
-            Block("StationMat", centerX, layout.Yc, columns * tile, rows * tile, -0.04f, surfaceColors[0]);
-            for (var x = 1; x < columns; x++)
-                Block("StationGridColumn", layout.X0 + x * tile, layout.Yc, 1, rows * tile, -0.032f, gridColor);
-            for (var y = 1; y < rows; y++)
-                Block("StationGridRow", centerX, layout.Y0 + layout.R + y * tile, columns * tile, 1, -0.031f, gridColor);
+            Block(backdrop, "Mat", centerX, layout.Yc, columnCount * tile, rowCount * tile, -0.04f, surfaceColors[0]);
+            var grid = Group("Grid", backdrop);
+            var columns = Group("Columns", grid);
+            var rows = Group("Rows", grid);
+            for (var x = 1; x < columnCount; x++)
+                Block(columns, $"Column{x}", layout.X0 + x * tile, layout.Yc, 1, rowCount * tile, -0.032f, gridColor);
+            for (var y = 1; y < rowCount; y++)
+                Block(rows, $"Row{y}", centerX, layout.Y0 + layout.R + y * tile, columnCount * tile, 1, -0.031f, gridColor);
         }
 
         private void BuildYardRing(LevelDef level)
         {
-            var root = new GameObject("YardRing").transform;
-            root.SetParent(attempt, false);
+            var root = Group("Ring", yardGroup);
+            var cornerGroup = Group("Corners", root);
+            var sides = new Transform[SideNames.Length];
+            for (var side = 0; side < sides.Length; side++)
+                sides[side] = Group(SideNames[side], root);
+
             var cellSize = (float)layout.Cs * BoardProjection.WorldUnitsPerPixel;
             var corners = new[]
             {
@@ -335,8 +365,8 @@ namespace CatExpress.Game
 
             for (var side = 0; side < corners.Length; side++)
             {
-                var corner = Instantiate(yardCornerPrefab, root);
-                corner.name = $"Corner{side + 1}";
+                var corner = Instantiate(yardCornerPrefab, cornerGroup);
+                corner.name = $"Corner{side}";
                 corner.SetLocalPositionAndRotation(corners[side], Quaternion.Euler(0f, 90f * side, 0f));
                 corner.localScale = Vector3.one * cellSize;
 
@@ -350,8 +380,8 @@ namespace CatExpress.Game
                 {
                     var opening = layout.PairedTunnels && side == 0 && (i == 0 || i == tiles - 1);
                     var prefab = opening ? (i == 0 ? rightJunctionPrefab : leftJunctionPrefab) : yardStraightPrefab;
-                    var tile = Instantiate(prefab, root);
-                    tile.name = opening ? $"YardJunction{i + 1}" : $"Side{side + 1}Tile{i + 1}";
+                    var tile = Instantiate(prefab, sides[side]);
+                    tile.name = opening ? $"Junction{i}" : $"Tile{i}";
                     var center = corners[side] + direction * (cellSize * 0.5f + (i + 0.5f) * length);
                     tile.SetLocalPositionAndRotation(center, opening ? Quaternion.Euler(0f, 180f, 0f) : rotation);
                     tile.localScale = opening ? new Vector3(length, cellSize, cellSize) : new Vector3(cellSize, cellSize, length);
@@ -372,8 +402,8 @@ namespace CatExpress.Game
             for (var i = 0; i < segments; i++)
                 oval[i] = layout.LoopPointAt(i * layout.P / segments);
 
-            loopRenderers.AddRange(Track("Loop", oval, layout.TrackWidth, true).GetComponentsInChildren<Renderer>());
-            Track("TunnelApproach", new[] { new Point2(layout.InX, layout.LaneTop),
+            loopRenderers.AddRange(Track(tracksGroup, "Loop", oval, layout.TrackWidth, true).GetComponentsInChildren<Renderer>());
+            Track(tracksGroup, "TunnelApproach", new[] { new Point2(layout.InX, layout.LaneTop),
                 new Point2(layout.InX, layout.InMouth) }, layout.Cs * 0.38, false);
 
             var emerge = layout.EmergeRoute(2);
@@ -384,64 +414,77 @@ namespace CatExpress.Game
                     approach.Add(emerge.Points[i]);
             }
 
-            Track("LoopApproach", approach, layout.TrackWidth, false);
-            Track("HomeBranch", new[] { new Point2(layout.X1 + layout.R, layout.Yc),
+            Track(tracksGroup, "LoopApproach", approach, layout.TrackWidth, false);
+            Track(depotGroup, "Branch", new[] { new Point2(layout.X1 + layout.R, layout.Yc),
                 new Point2(layout.HouseIn, layout.Yc) }, layout.TrackWidth, false);
         }
 
         private void BuildStationLoop()
         {
-            var root = new GameObject("StationRing").transform;
-            root.SetParent(attempt, false);
+            var root = Group("Ring", stationsGroup);
+            var cornerGroup = Group("Corners", root);
+            var top = Group("Top", root);
+            var rightSide = Group("Right", root);
+            var bottom = Group("Bottom", root);
+            var leftSide = Group("Left", root);
             var tile = layout.StationTileSize;
             var left = layout.X0 - layout.R;
             var right = layout.X1 + layout.R;
             var columns = ReferenceLayout.StationGridColumns;
             var rows = ReferenceLayout.StationGridRows;
-            PlaceStationTile(root, yardCornerPrefab, "TopLeft", left, layout.Y0, 0f, tile);
-            PlaceStationTile(root, yardCornerPrefab, "TopRight", right, layout.Y0, 90f, tile);
-            PlaceStationTile(root, yardCornerPrefab, "BottomRight", right, layout.Y1, 180f, tile);
-            PlaceStationTile(root, yardCornerPrefab, "BottomLeft", left, layout.Y1, 270f, tile);
+            PlaceStationTile(cornerGroup, yardCornerPrefab, "TopLeft", left, layout.Y0, 0f, tile);
+            PlaceStationTile(cornerGroup, yardCornerPrefab, "TopRight", right, layout.Y0, 90f, tile);
+            PlaceStationTile(cornerGroup, yardCornerPrefab, "BottomRight", right, layout.Y1, 180f, tile);
+            PlaceStationTile(cornerGroup, yardCornerPrefab, "BottomLeft", left, layout.Y1, 270f, tile);
 
             for (var i = 0; i < columns; i++)
             {
                 var x = layout.X0 + (i + 0.5) * tile;
                 var opening = i == 0 || i == columns - 1;
-                var name = opening ? (i == 0 ? "StationJunctionLeft" : "StationJunctionRight") : "TopStraight";
-                PlaceStationTile(root, opening ? leftJunctionPrefab : yardStraightPrefab, name,
+                var name = opening ? (i == 0 ? "JunctionLeft" : "JunctionRight") : $"Tile{i}";
+                PlaceStationTile(top, opening ? leftJunctionPrefab : yardStraightPrefab, name,
                     x, layout.Y0, opening ? 180f : 90f, tile);
-                PlaceStationTile(root, yardStraightPrefab, "BottomStraight", x, layout.Y1, 90f, tile);
+                PlaceStationTile(bottom, yardStraightPrefab, $"Tile{i}", x, layout.Y1, 90f, tile);
             }
 
             for (var i = 0; i < rows; i++)
             {
                 var y = layout.Y0 + (i + 1) * tile;
-                PlaceStationTile(root, yardStraightPrefab, "LeftStraight", left, y, 0f, tile);
+                PlaceStationTile(leftSide, yardStraightPrefab, $"Tile{i}", left, y, 0f, tile);
                 var besideDepot = i == rows / 2 - 1 || i == rows / 2;
                 var offset = i < rows / 2 ? -tile * 0.25 : tile * 0.25;
-                PlaceStationTile(root, yardStraightPrefab, "RightStraight",
+                PlaceStationTile(rightSide, yardStraightPrefab, $"Tile{i}",
                     right, besideDepot ? y + offset : y, 0f, tile, besideDepot ? 0.5f : 1f);
             }
 
-            PlaceStationTile(root, rightJunctionPrefab, "DepotJunction", right, layout.Yc, -90f, tile);
+            PlaceStationTile(rightSide, rightJunctionPrefab, "DepotJunction", right, layout.Yc, -90f, tile)
+                .SetSiblingIndex(rows / 2);
             loopRenderers.AddRange(root.GetComponentsInChildren<Renderer>());
-            Track("HomeBranch", new[] { new Point2(right + layout.R, layout.Yc),
+            Track(depotGroup, "Branch", new[] { new Point2(right + layout.R, layout.Yc),
                 new Point2(layout.HouseIn, layout.Yc) }, tile * SleeperWidthShare, false);
         }
 
-        private void PlaceStationTile(Transform root, Transform prefab, string name, double x, double y,
+        private Transform PlaceStationTile(Transform parent, Transform prefab, string name, double x, double y,
             float yaw, double tile, float lengthScale = 1f)
         {
-            var instance = Instantiate(prefab, root);
+            var instance = Instantiate(prefab, parent);
             instance.name = name;
             instance.SetLocalPositionAndRotation(BoardProjection.World(x, y), Quaternion.Euler(0f, yaw, 0f));
             var scale = (float)tile * BoardProjection.WorldUnitsPerPixel;
             instance.localScale = new Vector3(scale, scale, scale * lengthScale);
+            return instance;
         }
 
-        private TrackView Track(string label, IReadOnlyList<Point2> points, double width, bool closed)
+        private static Transform Group(string name, Transform parent)
         {
-            var track = Instantiate(trackPrefab, attempt);
+            var group = new GameObject(name).transform;
+            group.SetParent(parent, false);
+            return group;
+        }
+
+        private TrackView Track(Transform parent, string label, IReadOnlyList<Point2> points, double width, bool closed)
+        {
+            var track = Instantiate(trackPrefab, parent);
             track.name = label;
             var positions = new Vector3[points.Count];
             for (var i = 0; i < positions.Length; i++)
@@ -451,21 +494,19 @@ namespace CatExpress.Game
             return track;
         }
 
-        private void Portal(string label, double x, double y, double width) =>
-            PlaceBuilding(tunnelPrefab, label, x, y, width, 180f);
-
-        private void PlaceBuilding(Transform prefab, string label, double x, double y, double width, float yaw)
+        private Transform PlaceBuilding(Transform prefab, Transform parent, string label, double x, double y, double width, float yaw)
         {
-            var building = Instantiate(prefab, attempt);
+            var building = Instantiate(prefab, parent);
             building.name = label;
             building.localPosition = BoardProjection.World(x, y);
             building.localRotation = Quaternion.Euler(0f, yaw, 0f);
             building.localScale = Vector3.one * ((float)width * BoardProjection.WorldUnitsPerPixel);
+            return building;
         }
 
-        private void Block(string label, double x, double y, double width, double depth, float height, Color color)
+        private void Block(Transform parent, string label, double x, double y, double width, double depth, float height, Color color)
         {
-            var block = Instantiate(blockPrefab, attempt);
+            var block = Instantiate(blockPrefab, parent);
             block.name = label;
             block.transform.localPosition = BoardProjection.World(x, y, height);
             block.transform.localScale = new Vector3((float)width * BoardProjection.WorldUnitsPerPixel,

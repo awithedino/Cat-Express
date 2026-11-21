@@ -135,18 +135,16 @@ namespace CatExpress.Tests
                     Assert.That(route.Points.Last().X, Is.EqualTo(layout.YardPortalX(portal)).Within(0.0001));
                 }
                 CheckYardRing(sim);
-                var stationRing = GameObject.Find("StationRing").transform;
-                Assert.That(stationRing.GetComponentsInChildren<Transform>()
-                    .Count(part => part.parent == stationRing),
-                    Is.EqualTo(5 + 2 * (ReferenceLayout.StationGridColumns + ReferenceLayout.StationGridRows)));
+                BoardTreeChecks.AssertStationRing(BoardTreeChecks.At(BoardTreeChecks.Attempt(), "Stations/Ring"));
                 var depotTurn = layout.LoopPointAt(layout.Sw);
                 Assert.That(depotTurn.X, Is.EqualTo(layout.X1 + layout.R).Within(0.0001));
                 Assert.That(depotTurn.Y, Is.EqualTo(layout.Yc).Within(0.0001));
                 var beforeDepot = layout.LoopPointAt(layout.Sw - layout.StationTileSize);
                 Assert.That(beforeDepot.X, Is.EqualTo(depotTurn.X).Within(0.0001), "The depot is on a straight side.");
-                Assert.That(GameObject.Find("StationJunctionLeft"), Is.Not.Null);
-                Assert.That(GameObject.Find("StationJunctionRight"), Is.Not.Null);
-                Assert.That(GameObject.Find("DepotJunction"), Is.Not.Null);
+                var stationRing = BoardTreeChecks.At(BoardTreeChecks.Attempt(), "Stations/Ring");
+                Assert.That(stationRing.Find("Top/JunctionLeft"), Is.Not.Null);
+                Assert.That(stationRing.Find("Top/JunctionRight"), Is.Not.Null);
+                Assert.That(stationRing.Find("Right/DepotJunction"), Is.Not.Null);
                 foreach (var station in Object.FindObjectsOfType<StationView>())
                     Assert.That(station.transform.localScale.x, Is.EqualTo(2 * layout.StationTileSize * BoardProjection.WorldUnitsPerPixel).Within(0.0001));
 
@@ -195,10 +193,13 @@ namespace CatExpress.Tests
             var tracks = Object.FindObjectsOfType<TrackView>();
             Assert.That(tracks.Select(track => track.name), Is.EquivalentTo(new[]
             {
-                "Loop", "TunnelApproach", "LoopApproach", "HomeBranch"
+                "Loop", "TunnelApproach", "LoopApproach", "Branch"
             }));
+            var attempt = BoardTreeChecks.Attempt();
             foreach (var track in tracks)
             {
+                var home = track.name == "Branch" ? "Depot" : "Tracks";
+                Assert.That(track.transform.parent, Is.SameAs(BoardTreeChecks.At(attempt, home)), track.name);
                 var parts = track.GetComponentsInChildren<MeshFilter>();
                 Assert.That(parts, Has.Length.EqualTo(2), track.name);
                 foreach (var part in parts)
@@ -212,11 +213,17 @@ namespace CatExpress.Tests
         private static void CheckYardRing(Simulation simulation)
         {
             Assert.That(GameObject.Find("YardRails"), Is.Null, "The playable grid must be bare.");
-            var ring = GameObject.Find("YardRing").transform;
+            var ring = BoardTreeChecks.At(BoardTreeChecks.Attempt(), "Yard/Ring");
             var layout = simulation.Layout;
             var width = simulation.Level.W;
             var height = simulation.Level.H;
-            Assert.That(ring.childCount, Is.EqualTo(4 + 2 * (width + height)));
+            BoardTreeChecks.AssertChildren(ring, "Corners", "Top", "Right", "Bottom", "Left");
+            Assert.That(BoardTreeChecks.At(ring, "Corners").childCount, Is.EqualTo(4));
+            var sideTiles = new[] { width, height, width, height };
+            for (var side = 0; side < sideTiles.Length; side++)
+                Assert.That(BoardTreeChecks.At(ring, BoardTreeChecks.Sides[side]).childCount, Is.EqualTo(sideTiles[side]),
+                    BoardTreeChecks.Sides[side]);
+            Assert.That(ring.Cast<Transform>().Sum(group => group.childCount), Is.EqualTo(4 + 2 * (width + height)));
 
             var corners = new[]
             {
@@ -227,15 +234,15 @@ namespace CatExpress.Tests
             };
             for (var side = 0; side < corners.Length; side++)
             {
-                var corner = ring.Find($"Corner{side + 1}");
-                var nextCorner = ring.Find($"Corner{(side + 1) % corners.Length + 1}");
+                var corner = BoardTreeChecks.At(ring, $"Corners/Corner{side}");
+                var nextCorner = BoardTreeChecks.At(ring, $"Corners/Corner{(side + 1) % corners.Length}");
                 Assert.That((corner.localPosition - corners[side]).sqrMagnitude, Is.LessThan(0.000001f));
                 var cursor = corner.TransformPoint(Vector3.right * 0.5f);
                 var tileCount = side % 2 == 0 ? width : height;
                 for (var i = 0; i < tileCount; i++)
                 {
                     var opening = layout.PairedTunnels && side == 0 && (i == 0 || i == tileCount - 1);
-                    var tile = ring.Find(opening ? $"YardJunction{i + 1}" : $"Side{side + 1}Tile{i + 1}");
+                    var tile = BoardTreeChecks.At(ring, $"{BoardTreeChecks.Sides[side]}/{(opening ? "Junction" : "Tile")}{i}");
                     var forward = opening ? Vector3.left : Vector3.forward;
                     var start = tile.TransformPoint(forward * -0.5f);
                     Assert.That((start - cursor).sqrMagnitude, Is.LessThan(0.000001f), tile.name);
