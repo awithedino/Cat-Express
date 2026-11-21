@@ -24,7 +24,7 @@ The working title is **pending a store and trademark search** (GDD §22.4). The 
 |---|---|
 | Game design document | `Docs/reference/Cat-Express-GDD.md`, version 1.0, 2026-11-19, 1,004 lines. Copied on 2026-11-20 (plan M0, D1) from `C:\Users\Ari_2\Downloads\Cat-Express-GDD.md`. **The repo copy is now the working copy**; the Downloads file is an unmanaged duplicate that will drift. |
 | Behaviour reference | The HTML prototype "Cat Express – Mode B": <https://claude.ai/artifact/TzfTUfegieNBqGcC3pZPRD>. GDD §6 says it matches the prototype; where the two differ, ask Ari. **Its source was read in full on 2026-11-20** (933 lines). It embeds all 8 levels with their solutions, and its 45 art and sound files are published with it. It was also run headless as an oracle; the harness is `Docs/reference/prototype-oracle.js` and the results are in the implementation plan. **Pinned to artifact version `1794993356-e27e`, `index.html` SHA-256 `be0e39a38149cb9bbc57d0b44d505ad2783bbe1222bb45d29a0a64033da649d9`.** The artifact is live and shared by link, so an edit would silently change those results. The source is now copied to `Docs/reference/prototype-modeB.html` (SHA-256 verified identical on 2026-11-20). |
-| Implementation plan | [Approved plan v0.3](Docs/IMPLEMENTATION_PLAN.md), including S1. M0 through M2 are in `master`. M3 is implemented on `feat/m3-greybox`. |
+| Implementation plan | [Approved plan v0.3](Docs/IMPLEMENTATION_PLAN.md), including S1. M0 through M3 are in `master` (M3 fast-forwarded on 2026-11-21). M4 is next. |
 | Conventions from Sand Drop and Pawtisserie | [`Docs/conventions/`](Docs/conventions/README.md): **Decisions answered by Ari on 2026-11-20 except decision 1** (D14), mirrored in `.claude/rules/`. UI and prefab hierarchy, scenes and services, config and tuning, distilled from Ari's two earlier games and checked against the GDD and plan. Docs and rules only: no asset, scene or setting was changed. |
 | Level data design | [`Docs/LEVEL_DATA_DESIGN.md`](Docs/LEVEL_DATA_DESIGN.md), v0.2 (plan milestone M0.1). A format for tool-generated levels. **Ari accepted the design on 2026-11-20** (D13) and it was **built in M0.1** (branch `chore/foundations`); the design's §15 lists what was delivered and what differs. Level files: `Assets/CatExpress/Data/Levels/`. Schemas: `Docs/reference/level-v2.schema.json`, `playlist-v1.schema.json`. |
 | Rule | This file does **not** copy GDD numbers (timings, prices, capacities). It points to GDD sections. If the GDD changes, only the pointers need checking. |
@@ -54,7 +54,7 @@ GDD §21 defines six phases. The eight prototype levels run in the Unity Editor'
 | Phase (GDD §21) | State |
 |---|---|
 | 1. Pre-production (lock GDD, names, art list) | In progress. Open items in GDD §22.3–22.4. |
-| 2. Unity core: rules, movement, stuck check, boosters, placeholder UI, the 8 prototype levels | M0, M0.1, M1 and M2 are in `master` through `5c6348f`. **M3 is implemented on `feat/m3-greybox`** with a prefab-based `Game.unity`, the level database, the 60 Hz controller, yard input, HUD, outcomes and Editor autoplay. |
+| 2. Unity core: rules, movement, stuck check, boosters, placeholder UI, the 8 prototype levels | M0, M0.1, M1, M2 and **M3** are in `master` (M3 fast-forwarded from `feat/m3-greybox` on 2026-11-21). M3 delivered a prefab-based `Game.unity`, the level database, the 60 Hz controller, yard input, HUD, outcomes and Editor autoplay. |
 | 3–6 | Not started |
 
 The plan for phases 2–6 is in `Docs/IMPLEMENTATION_PLAN.md` (approved v0.3; M0 and M0.1 done on its branch). Its first steps need no Project Settings change (foundations, then the core rules in plain C#).
@@ -192,6 +192,8 @@ Assets/CatExpress/
 
 **Transient bridge message:** after a forced refresh or a domain reload the Console can show one `MCP-FOR-UNITY: [WebSocket] Unexpected receive error: WebSocket is not initialised` (a warning from the MCP package while it reconnects; seen after the M0 refresh, **verified**). It is not from our code. It counts as baseline.
 
+**MCP restart message:** restarting the Unity MCP server can leave repeated `MCP-FOR-UNITY: Failed to stop HTTP server or no server was running` warnings (38 seen on 2026-11-21, **verified**, live Editor). They come from the MCP package, not our code, and count as baseline. Clear the Console before a check.
+
 **Warnings:** none showing after the last domain reload. These third-party warnings (**verified**) appear on a full recompile of TCP2 and count as baseline, not as new:
 - `Assets/JMO Assets/Toony Colors Pro/Demo TCP2/Common Demo Assets/Scripts/TCP2_Demo_Interactive_Environment.cs(25,5)`: `CS0618`, `RenderSettings.customReflection` is obsolete.
 - `Assets/JMO Assets/Toony Colors Pro/Demo TCP2/TCP2 Demo Assets/Misc/TCP2_Demo_PBS.cs(257,5)`: same `CS0618`.
@@ -297,3 +299,4 @@ Nothing below has been done. Items marked ⚙ change a package or Project Settin
 | 2026-11-20 | Moved the straight and curved yard rail tiles to the perimeter ring and cleared the playable grid. The tile layout follows the yard dimensions. |
 | 2026-11-20 | Added left and right tunnel pairs, the station grid and curated three-way rail junctions at the tunnel openings and depot exit. The paired routes share the loop and its queue. |
 | 2026-11-20 | Enlarged the station platforms to a 2 × 2 footprint and changed the upper rail loop to a tiled rectangle with four curved corners. |
+| 2026-11-21 | Added the MCP restart warning to the §7 baseline. At Ari's request, fast-forwarded `master` to `feat/m3-greybox` (M3 is in `master`); M4 starts on `feat/m4-juice`. |

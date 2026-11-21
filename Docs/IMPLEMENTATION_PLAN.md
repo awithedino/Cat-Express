@@ -253,7 +253,7 @@ One itemised approval, then one branch `chore/project-setup`:
 
 **Done when:** the 8 levels play start to finish in the Editor, the autoplay run matches the golden replay's event order, a scene reload and re-entering Play mode leave no leaked state, and a PlayMode test plays level 1 to a win.
 
-**M3 status: implemented on `feat/m3-greybox`.** Open `Assets/CatExpress/Scenes/Game.unity` and enter Play mode. The `GameController` Inspector context menu has **Autoplay Stored Solution**. Continue advances the playlist, Retry restarts the same level, and Play again returns to level 1 after level 8.
+**M3 status: built on `feat/m3-greybox` and included in `master` (2026-11-21).** Open `Assets/CatExpress/Scenes/Game.unity` and enter Play mode. The `GameController` Inspector context menu has **Autoplay Stored Solution**. Continue advances the playlist, Retry restarts the same level, and Play again returns to level 1 after level 8.
 
 - The level database is generated from the canonical playlist. The 60 Hz controller drives the unmodified M1 simulation, using its routes and state to place trains, stations and passengers. World and UI prefabs use simple original placeholder geometry and an existing Lato TMP font.
 - The 70° orthographic camera starts at 4.5 world units at the 9:19.5 target. Board input maps taps onto the XZ plane. HUD and popup content fit the safe area and the centred play column.
