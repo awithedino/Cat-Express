@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c836a95691c8bc248a302537f269e861, type: 3}
+  m_Name: CarriageVariant1
+  m_EditorClassIdentifier: 
+  sourceMask: {fileID: 2800000, guid: e11ce0d975d5e1f479ccb908d4f28e53, type: 3}
+  red:
+    serializedVersion: 2
+    rgba: 4294967295
+  green:
+    serializedVersion: 2
+    rgba: 4288716960
+  blue:
+    serializedVersion: 2
+    rgba: 4292138196
+  neutral:
+    serializedVersion: 2
+    rgba: 4287335307
+  linework:
+    serializedVersion: 2
+    rgba: 4278190080
+  neutralTolerance: 3
+  lineworkCutoff: 9
+  valuePower: 1
+  outputPath: Assets/CatExpress/Art/Textures/Baked/CarriageVariant1.png
+  paintedParts:
+  - {fileID: 6597965513636087031, guid: 612136acb7fe3e146be19f7f48cd8225, type: 3}
+  sideGray: 0.7
+  undersideGray: 0.45

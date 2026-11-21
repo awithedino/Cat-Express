@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c836a95691c8bc248a302537f269e861, type: 3}
+  m_Name: BarrierStraight
+  m_EditorClassIdentifier: 
+  sourceMask: {fileID: 2800000, guid: 5e3620d189f90b3438aea7a58d38602f, type: 3}
+  red:
+    serializedVersion: 2
+    rgba: 4283324345
+  green:
+    serializedVersion: 2
+    rgba: 4288518029
+  blue:
+    serializedVersion: 2
+    rgba: 4289187810
+  neutral:
+    serializedVersion: 2
+    rgba: 4286677628
+  linework:
+    serializedVersion: 2
+    rgba: 4280427054
+  neutralTolerance: 3
+  lineworkCutoff: 9
+  valuePower: 1
+  outputPath: Assets/CatExpress/Art/Textures/Baked/BarrierStraight.png

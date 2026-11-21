@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c836a95691c8bc248a302537f269e861, type: 3}
+  m_Name: EngineVariant1
+  m_EditorClassIdentifier: 
+  sourceMask: {fileID: 2800000, guid: 65d4bfdb20e768d4e9bc71137b0b90bf, type: 3}
+  red:
+    serializedVersion: 2
+    rgba: 4294967295
+  green:
+    serializedVersion: 2
+    rgba: 4288848546
+  blue:
+    serializedVersion: 2
+    rgba: 4292072403
+  neutral:
+    serializedVersion: 2
+    rgba: 4287335307
+  linework:
+    serializedVersion: 2
+    rgba: 4278190080
+  neutralTolerance: 3
+  lineworkCutoff: 9
+  valuePower: 1
+  outputPath: Assets/CatExpress/Art/Textures/Baked/EngineVariant1.png
+  paintedParts:
+  - {fileID: 4502067922021195903, guid: a75f830354e9c2545bcfdf0d4c67fd65, type: 3}
+  - {fileID: 3226114452943976392, guid: a75f830354e9c2545bcfdf0d4c67fd65, type: 3}
+  - {fileID: 399820335972928917, guid: a75f830354e9c2545bcfdf0d4c67fd65, type: 3}
+  - {fileID: 1562602830840146085, guid: a75f830354e9c2545bcfdf0d4c67fd65, type: 3}
+  sideGray: 0.7
+  undersideGray: 0.45
