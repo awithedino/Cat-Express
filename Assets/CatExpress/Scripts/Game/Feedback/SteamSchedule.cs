@@ -24,6 +24,9 @@ namespace CatExpress.Game.Feedback
             }
         }
 
+        /// <summary>As <see cref="Steams(TrainState,bool)"/>, and no engine puffs once the level has ended.</summary>
+        public static bool Steams(TrainState state, bool lifted, bool ended) => !ended && Steams(state, lifted);
+
         /// <summary>
         /// Counts the timer down and returns true when a puff is due. The first call for a train is due at once.
         /// Call only while <see cref="Steams"/> holds, so the timer waits while a train does not puff.

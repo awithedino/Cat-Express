@@ -1,5 +1,5 @@
 using System;
-using System.Collections;
+using System.Collections.Generic;
 using CatExpress.Core.Sim;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -19,8 +19,9 @@ namespace CatExpress.Game.Feedback
         private BoardView board;
 
         private readonly SteamSchedule schedule = new SteamSchedule();
+        private readonly SteamBurstSchedule bursts = new SteamBurstSchedule();
+        private readonly List<int> dueBursts = new List<int>();
         private FeedbackConfig config;
-        private Coroutine burst;
 
         private void Awake()
         {
@@ -35,11 +36,17 @@ namespace CatExpress.Game.Feedback
         /// <summary>Call once per frame after the board has drawn.</summary>
         public void Tick(Simulation simulation, float deltaSeconds)
         {
+            var ended = simulation.Ended;
+            if (ended)
+                bursts.Clear();
+            else
+                EmitDueBursts(deltaSeconds);
+
             var trains = simulation.Trains;
             for (var i = 0; i < trains.Count; i++)
             {
                 var train = trains[i];
-                if (!SteamSchedule.Steams(train.State, train.Lifted))
+                if (!SteamSchedule.Steams(train.State, train.Lifted, ended))
                     continue;
 
                 if (!schedule.Advance(train.Id, deltaSeconds, config.SteamIntervalMin, config.SteamIntervalMax, Random.value))
@@ -61,36 +68,24 @@ namespace CatExpress.Game.Feedback
                 return;
             }
 
-            if (burst != null)
-                StopCoroutine(burst);
-
-            burst = StartCoroutine(BurstRoutine(trainId));
+            bursts.Start(trainId, config.BurstPuffs);
+            EmitDueBursts(0f);
         }
 
         public void Clear()
         {
             schedule.Clear();
-            if (burst != null)
-            {
-                StopCoroutine(burst);
-                burst = null;
-            }
-
+            bursts.Clear();
             if (steam != null)
                 steam.Clear(true);
         }
 
-        private IEnumerator BurstRoutine(int trainId)
+        private void EmitDueBursts(float deltaSeconds)
         {
-            for (var i = 0; i < config.BurstPuffs; i++)
-            {
-                if (i > 0)
-                    yield return new WaitForSecondsRealtime(config.BurstSpacing);
-
-                PuffFrom(trainId);
-            }
-
-            burst = null;
+            dueBursts.Clear();
+            bursts.Advance(deltaSeconds, config.BurstSpacing, dueBursts);
+            for (var i = 0; i < dueBursts.Count; i++)
+                PuffFrom(dueBursts[i]);
         }
 
         private void PuffFrom(int trainId)
