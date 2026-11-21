@@ -21,7 +21,7 @@ MonoBehaviour:
     rgba: 4287207020
   blue:
     serializedVersion: 2
-    rgba: 4285310917
+    rgba: 4294967295
   neutral:
     serializedVersion: 2
     rgba: 4289643724
@@ -32,3 +32,6 @@ MonoBehaviour:
   lineworkCutoff: 9
   valuePower: 0.86
   outputPath: Assets/CatExpress/Art/Textures/Baked/StationPlatform.png
+  paintedParts: []
+  sideGray: 0.7
+  undersideGray: 0.45

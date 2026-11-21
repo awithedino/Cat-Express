@@ -1,39 +1,62 @@
+using System;
 using UnityEngine;
 
 namespace CatExpress.Game
 {
+    /// <summary>One engine or carriage: paint tint on the baked paint slots, the coat emblem on the roof, and the per-frame pose.</summary>
     public sealed class TrainCarView : MonoBehaviour
     {
-        [SerializeField, Tooltip("Main painted carriage body.")]
+        [SerializeField, Tooltip("Carriage 'Car' renderer. Only material slot 0 is paint; slot 1 (wheels) stays neutral.")]
         private Renderer body;
+        [SerializeField, Tooltip("Carriage 'Roof' renderer. Slot 0 is paint.")]
+        private Renderer carriageRoof;
         [SerializeField, Tooltip("Engine model, facing local positive Z.")]
         private GameObject cab;
         [SerializeField, Tooltip("Carriage model, facing local positive Z.")]
         private GameObject carriage;
-        [SerializeField, Tooltip("Engine parts that share the train's paint color.")]
+        [SerializeField, Tooltip("Engine renderers whose slot 0 is paint: front, base, bottom and roof. Wheels, frames, plow, rings, chimney and deco stay out.")]
         private Renderer[] enginePaint;
-        [SerializeField, Tooltip("Roof renderers with a badge in the train's station color.")]
-        private Renderer[] roofBadges;
+        [SerializeField, Tooltip("The RoofEmblem quads on the engine and on the carriage; each gets the emblem material of the train's coat.")]
+        private Renderer[] emblems;
+        [SerializeField, Tooltip("Emblem materials in coat order: M_Emblem0..4 for ginger, sky blue, black, white, cocoa.")]
+        private Material[] emblemMaterials;
         [SerializeField, Tooltip("Passenger marker visible while this carriage holds a cat.")]
         private GameObject passenger;
         [SerializeField, Tooltip("Highlight shown by Hint.")]
         private GameObject highlight;
 
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
-        private static readonly int BadgeColor = Shader.PropertyToID("_BadgeColor");
+        // Material slot 0 of every painted renderer holds the baked paint ladder; other slots are neutral.
+        private const int PaintSlot = 0;
+        private MaterialPropertyBlock paint;
 
-        public void SetColor(Color color)
+        private void Awake()
         {
-            var properties = new MaterialPropertyBlock();
-            properties.SetColor(BaseColor, color);
-            body.SetPropertyBlock(properties);
-            foreach (var part in enginePaint)
-                part.SetPropertyBlock(properties);
+            Require(body, nameof(body));
+            Require(carriageRoof, nameof(carriageRoof));
+            Require(cab, nameof(cab));
+            Require(carriage, nameof(carriage));
+            Require(passenger, nameof(passenger));
+            Require(highlight, nameof(highlight));
+            RequireAll(enginePaint, nameof(enginePaint));
+            RequireAll(emblems, nameof(emblems));
+            RequireAll(emblemMaterials, nameof(emblemMaterials));
+            paint = new MaterialPropertyBlock();
+        }
 
-            properties.Clear();
-            properties.SetColor(BadgeColor, color);
-            foreach (var roof in roofBadges)
-                roof.SetPropertyBlock(properties);
+        /// <summary>Tints the painted slots with the coat colour and shows the coat's emblem on the roofs.</summary>
+        public void SetCoat(int coat, Color color)
+        {
+            var material = emblemMaterials[EmblemIndex.For(coat, emblemMaterials.Length)];
+            paint.Clear();
+            paint.SetColor(BaseColor, color);
+            body.SetPropertyBlock(paint, PaintSlot);
+            carriageRoof.SetPropertyBlock(paint, PaintSlot);
+            foreach (var part in enginePaint)
+                part.SetPropertyBlock(paint, PaintSlot);
+
+            foreach (var emblem in emblems)
+                emblem.sharedMaterial = material;
         }
 
         public void Draw(Vector3 position, Vector3 direction, float size, bool engine, bool hasCat, bool isHinted)
@@ -47,6 +70,24 @@ namespace CatExpress.Game
             carriage.SetActive(!engine);
             passenger.SetActive(hasCat);
             highlight.SetActive(isHinted);
+        }
+
+        private void Require(UnityEngine.Object value, string field)
+        {
+            if (value == null)
+                throw new InvalidOperationException($"TrainCarView.{field} is not set on {name}.");
+        }
+
+        private void RequireAll(UnityEngine.Object[] values, string field)
+        {
+            if (values == null || values.Length == 0)
+                throw new InvalidOperationException($"TrainCarView.{field} is empty on {name}.");
+
+            for (var i = 0; i < values.Length; i++)
+            {
+                if (values[i] == null)
+                    throw new InvalidOperationException($"TrainCarView.{field}[{i}] is not set on {name}.");
+            }
         }
     }
 }

@@ -165,7 +165,7 @@ namespace CatExpress.Game
                 {
                     views[i] = Instantiate(trainCarPrefab, cars);
                     views[i].name = i == 0 ? "Engine" : $"Carriage{i}";
-                    views[i].SetColor(palette[train.Color]);
+                    views[i].SetCoat(train.Color, palette[train.Color]);
                 }
 
                 for (var i = 0; i < links.Length; i++)
