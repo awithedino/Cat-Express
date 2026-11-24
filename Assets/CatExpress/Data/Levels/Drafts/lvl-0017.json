@@ -1,0 +1,34 @@
+{
+  "schema": 2,
+  "id": "lvl-0017",
+  "name": "First Whistle",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 3, "h": 4 },
+  "rules": { "cap": 3, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 0, "cells": [[0, 0], [0, 1], [1, 1], [1, 0], [2, 0]] },
+    { "id": 1, "color": 1, "cells": [[0, 2], [0, 3], [1, 3], [2, 3], [2, 2]] }
+  ],
+  "timetable": [
+    { "color": 0 },
+    { "color": 1 }
+  ],
+  "solution": {
+    "taps": [0, 1],
+    "for": "sha256:520d591cf27d4fa596acb9fbbbfb7a7d555f5d038b3bc4d026deba390e8be777"
+  },
+  "metrics": {
+    "for": "sha256:520d591cf27d4fa596acb9fbbbfb7a7d555f5d038b3bc4d026deba390e8be777",
+    "simVersion": "reference-layout-1",
+    "escapeRounds": 2,
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 300,
+      "games": 300
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 300, "games": 300 }
+  }
+}

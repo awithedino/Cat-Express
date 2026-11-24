@@ -1,0 +1,40 @@
+{
+  "schema": 2,
+  "id": "lvl-0020",
+  "name": "Window Seats",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 5, "h": 5 },
+  "rules": { "cap": 3, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 2, "cells": [[2, 0], [1, 0], [0, 0]] },
+    { "id": 1, "color": 2, "cells": [[2, 4], [1, 4], [0, 4]] },
+    { "id": 2, "color": 2, "cells": [[3, 4], [3, 3], [3, 2]] },
+    { "id": 3, "color": 0, "cells": [[2, 2], [2, 3], [1, 3], [0, 3], [0, 2]] },
+    { "id": 4, "color": 0, "cells": [[4, 4], [4, 3], [4, 2], [4, 1], [4, 0]] },
+    { "id": 5, "color": 1, "cells": [[0, 1], [1, 1], [2, 1], [3, 1], [3, 0]] }
+  ],
+  "timetable": [
+    { "color": 0 },
+    { "color": 1 },
+    { "color": 0 },
+    { "color": 2 }
+  ],
+  "solution": {
+    "taps": [4, 5, 0, 3, 2, 1],
+    "for": "sha256:0d58af60581df07659d8412739f6be50cc80218f750929ed22e6ea34766fafa7"
+  },
+  "metrics": {
+    "for": "sha256:0d58af60581df07659d8412739f6be50cc80218f750929ed22e6ea34766fafa7",
+    "simVersion": "reference-layout-1",
+    "escapeRounds": 3,
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 0,
+      "games": 300
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 217, "games": 300 }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "schema": 2,
+  "id": "lvl-0018",
+  "name": "Wake-up Toot",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 4, "h": 4 },
+  "rules": { "cap": 4, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 1, "cells": [[2, 0], [2, 1], [3, 1], [3, 0]] },
+    { "id": 1, "color": 1, "cells": [[2, 3], [3, 3], [3, 2]] },
+    { "id": 2, "color": 0, "cells": [[0, 2], [1, 2], [1, 3], [0, 3]] },
+    { "id": 3, "color": 0, "cells": [[1, 1], [0, 1], [0, 0]] }
+  ],
+  "timetable": [
+    { "color": 0 },
+    { "color": 1 }
+  ],
+  "solution": {
+    "taps": [0, 2, 1, 3],
+    "for": "sha256:c626b2ed4319aa0d9423962b0071816439bc4783388bf61244231e06febaaf45"
+  },
+  "metrics": {
+    "for": "sha256:c626b2ed4319aa0d9423962b0071816439bc4783388bf61244231e06febaaf45",
+    "simVersion": "reference-layout-1",
+    "escapeRounds": 2,
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 300,
+      "games": 300
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 300, "games": 300 }
+  }
+}

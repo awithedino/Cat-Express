@@ -1,0 +1,40 @@
+{
+  "schema": 2,
+  "id": "lvl-0021",
+  "name": "Signal Crossing",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 5, "h": 5 },
+  "rules": { "cap": 4, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 0, "cells": [[3, 4], [4, 4], [4, 3]] },
+    { "id": 1, "color": 1, "cells": [[0, 3], [1, 3], [1, 4], [2, 4]] },
+    { "id": 2, "color": 2, "cells": [[0, 1], [0, 2], [1, 2], [2, 2], [2, 3]] },
+    { "id": 3, "color": 0, "cells": [[0, 0], [1, 0], [1, 1], [2, 1]] },
+    { "id": 4, "color": 0, "cells": [[3, 3], [3, 2], [3, 1], [4, 1], [4, 2]] },
+    { "id": 5, "color": 1, "cells": [[4, 0], [3, 0], [2, 0]] }
+  ],
+  "timetable": [
+    { "color": 0 },
+    { "color": 0 },
+    { "color": 2 },
+    { "color": 1 }
+  ],
+  "solution": {
+    "taps": [3, 2, 1, 0, 4, 5],
+    "for": "sha256:fcf312878fb8a65cf9b5caccc8a70f07374f4a8f0e69a93f965742dc51b37edb"
+  },
+  "metrics": {
+    "for": "sha256:fcf312878fb8a65cf9b5caccc8a70f07374f4a8f0e69a93f965742dc51b37edb",
+    "simVersion": "reference-layout-1",
+    "escapeRounds": 3,
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 0,
+      "games": 300
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 176, "games": 300 }
+  }
+}

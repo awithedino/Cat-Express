@@ -1,0 +1,40 @@
+{
+  "schema": 2,
+  "id": "lvl-0019",
+  "name": "Mind the Meter",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 4, "h": 6 },
+  "rules": { "cap": 5, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 2, "cells": [[3, 0], [2, 0], [1, 0]] },
+    { "id": 1, "color": 2, "cells": [[3, 2], [2, 2], [1, 2], [0, 2]] },
+    { "id": 2, "color": 1, "cells": [[2, 5], [2, 4], [2, 3], [1, 3], [1, 4]] },
+    { "id": 3, "color": 0, "cells": [[0, 3], [0, 4], [0, 5], [1, 5]] },
+    { "id": 4, "color": 0, "cells": [[0, 0], [0, 1], [1, 1], [2, 1], [3, 1]] },
+    { "id": 5, "color": 0, "cells": [[3, 3], [3, 4], [3, 5]] }
+  ],
+  "timetable": [
+    { "color": 1 },
+    { "color": 0 },
+    { "color": 0 },
+    { "color": 2 }
+  ],
+  "solution": {
+    "taps": [2, 4, 1, 3, 0, 5],
+    "for": "sha256:0b70d0c26c7896e1fc6791a752417736597466ae0c2c03662d0377916f3a6f4d"
+  },
+  "metrics": {
+    "for": "sha256:0b70d0c26c7896e1fc6791a752417736597466ae0c2c03662d0377916f3a6f4d",
+    "simVersion": "reference-layout-1",
+    "escapeRounds": 2,
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 0,
+      "games": 300
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 261, "games": 300 }
+  }
+}
