@@ -125,6 +125,45 @@ namespace CatExpress.Tests
         }
 
         [UnityTest]
+        public IEnumerator Ki10_LoopGlowLightsTheStripNotTheRailsAndClearsOnRestart()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var controller = Object.FindObjectOfType<GameController>();
+            var board = Object.FindObjectOfType<BoardView>();
+            var config = Resources.FindObjectsOfTypeAll<FeedbackConfig>().First();
+            controller.LoadLevel(7);
+            yield return null;
+            var sim = controller.CurrentSimulation;
+            var properties = new MaterialPropertyBlock();
+            board.GlowRenderer.GetPropertyBlock(properties);
+            Assert.That(properties.GetColor("_BaseColor").a, Is.Zero, "an empty loop shows no glow");
+
+            var train = sim.Trains.First(t => sim.Probe(t, out _));
+            var cell = train.Def.Cells[1];
+            var centre = sim.Layout.CellCentre(cell.X, cell.Y);
+            Assert.That(controller.TapScreenPoint(Camera.main.WorldToScreenPoint(BoardProjection.World(centre.X, centre.Y))), Is.EqualTo(TapResult.Departed));
+            Assert.That(sim.Load, Is.GreaterThan(0));
+            Assert.That(sim.Load, Is.LessThanOrEqualTo(sim.Cap * config.AmberFill), "still the green band");
+            yield return null;
+            yield return null;
+
+            board.GlowRenderer.GetPropertyBlock(properties);
+            var glow = properties.GetColor("_BaseColor");
+            Assert.That(glow.a, Is.GreaterThan(0f), "a loaded loop glows");
+            Assert.That(glow.r, Is.EqualTo(config.GreenColor.r).Within(0.01f));
+            Assert.That(glow.g, Is.EqualTo(config.GreenColor.g).Within(0.01f));
+            Assert.That(glow.b, Is.EqualTo(config.GreenColor.b).Within(0.01f));
+            foreach (var rail in board.GlowRenderer.transform.parent.Find("Ring").GetComponentsInChildren<Renderer>())
+                Assert.That(BoardTreeChecks.IsTinted(rail), Is.False, $"{rail.name}: the rails are never tinted");
+
+            controller.Restart();
+            yield return null;
+            board.GlowRenderer.GetPropertyBlock(properties);
+            Assert.That(properties.GetColor("_BaseColor").a, Is.Zero, "a fresh attempt starts without glow");
+        }
+
+        [UnityTest]
         public IEnumerator Ki10_SteamStopsWhenTheLevelEnds()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));

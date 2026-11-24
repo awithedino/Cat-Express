@@ -30,6 +30,17 @@ namespace CatExpress.Tests
         }
 
         [Test]
+        public void Gdd12_1_AFlashRaisesTheGlowAlphaButNeverLowersIt()
+        {
+            Assert.AreEqual(0.3f, LoopGlowMath.FlashedAlpha(0f, 0.6f, 0.5f), 1e-6f, "an empty loop still flashes");
+            Assert.AreEqual(0.58f, LoopGlowMath.FlashedAlpha(0.58f, 0.6f, 0.5f), 1e-6f, "the fill glow is already stronger");
+            Assert.AreEqual(0.5f, LoopGlowMath.FlashedAlpha(0f, 1f, 0.5f), 1e-6f);
+            Assert.AreEqual(0.4f, LoopGlowMath.FlashedAlpha(0.4f, 0f, 0.5f), 1e-6f, "no flash, no change");
+            Assert.AreEqual(0.5f, LoopGlowMath.FlashedAlpha(0f, 3f, 0.5f), 1e-6f, "the flash is clamped to 1");
+            Assert.AreEqual(0f, LoopGlowMath.FlashedAlpha(0f, -1f, 0.5f), 1e-6f, "a negative flash is ignored");
+        }
+
+        [Test]
         public void PulseCyclesOnceEveryPeriodBetween0And1()
         {
             Assert.AreEqual(0.5f, LoopGlowMath.Pulse(0f, 1f), 1e-5f);

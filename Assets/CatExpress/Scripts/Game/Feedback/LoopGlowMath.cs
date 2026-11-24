@@ -39,6 +39,10 @@ namespace CatExpress.Game.Feedback
             return baseAlpha + fillAlpha * fill + (IsFull(load, capacity) ? pulse * pulseAlpha : 0f);
         }
 
+        /// <summary>Alpha of the loop glow while a red flash runs: the flash can raise it but never lowers the fill glow.</summary>
+        public static float FlashedAlpha(float glowAlpha, float flash01, float flashAlpha) =>
+            Math.Max(glowAlpha, Math.Max(0f, Math.Min(1f, flash01)) * flashAlpha);
+
         /// <summary>Alpha of the red meter outline: it shows while the loop is full or a flash is running.</summary>
         public static float MeterOutlineAlpha(bool full, float pulse, float flash01, float baseAlpha, float pulseAlpha)
         {

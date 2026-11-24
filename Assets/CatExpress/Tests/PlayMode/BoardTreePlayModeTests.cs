@@ -17,6 +17,17 @@ namespace CatExpress.Tests
     {
         public static readonly string[] Sides = { "Top", "Right", "Bottom", "Left" };
 
+        /// <summary>Whether a renderer carries a colour tint. Sprite renderers always hold an internal block for their texture, so only a base colour counts.</summary>
+        public static bool IsTinted(Renderer renderer)
+        {
+            if (!renderer.HasPropertyBlock())
+                return false;
+
+            var block = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(block);
+            return block.HasColor("_BaseColor") || block.HasColor("_Color");
+        }
+
         /// <summary>The live Attempt: a replaced one is inactive until Unity destroys it at the end of the frame.</summary>
         public static Transform Attempt()
         {
@@ -106,7 +117,7 @@ namespace CatExpress.Tests
             var height = sim.Level.H;
             BoardTreeChecks.AssertChildren(attempt, "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
             BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Yard"), "Backdrop", "Ring");
-            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations"), "Backdrop", "Ring", "Platforms");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations"), "Backdrop", "Glow", "Ring", "Platforms");
             BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Depot"), "Home", "Branch");
             BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Portals"),
                 "YardTunnel0", "LoopTunnel0", "YardTunnel1", "LoopTunnel1");
@@ -161,12 +172,23 @@ namespace CatExpress.Tests
                 Assert.That(station.transform, Is.SameAs(BoardTreeChecks.At(attempt, $"Stations/Platforms/Station{i}")));
             }
 
-            Assert.That(board.LoopRenderers.Count, Is.GreaterThan(0), $"L{level}");
-            var loop = BoardTreeChecks.At(attempt, "Stations/Ring");
-            Assert.That(board.LoopRenderers.All(renderer => renderer.transform.IsChildOf(loop)), Is.True, "Loop renderers come from the ring");
-            Assert.That(board.LoopRenderers.Count, Is.EqualTo(loop.GetComponentsInChildren<Renderer>().Length));
+            AssertGlowStrip(board, BoardTreeChecks.At(attempt, "Stations/Glow"), $"L{level}");
+            foreach (var rail in BoardTreeChecks.At(attempt, "Stations/Ring").GetComponentsInChildren<Renderer>())
+                Assert.That(BoardTreeChecks.IsTinted(rail), Is.False, $"{rail.name}: the rails keep their baked look");
 
             AssertGroupsNeutralAndBackdropsPlain(attempt, sim);
+        }
+
+        private static void AssertGlowStrip(BoardView board, Transform glow, string label)
+        {
+            BoardTreeChecks.AssertNeutral(glow);
+            Assert.That(board.GlowRenderer, Is.Not.Null, label);
+            Assert.That(board.GlowRenderer.transform, Is.SameAs(glow), label);
+            Assert.That(glow.GetComponent<RibbonView>(), Is.Not.Null, label);
+            var mesh = glow.GetComponent<MeshFilter>().sharedMesh;
+            Assert.That(mesh, Is.Not.Null, label);
+            Assert.That(mesh.vertexCount, Is.GreaterThan(0).And.EqualTo(2 * 192), label);
+            Assert.That(board.GlowRenderer.shadowCastingMode, Is.EqualTo(UnityEngine.Rendering.ShadowCastingMode.Off), label);
         }
 
         private static void AssertGroupsNeutralAndBackdropsPlain(Transform attempt, Simulation sim)
@@ -200,7 +222,7 @@ namespace CatExpress.Tests
         }
 
         [UnityTest]
-        public IEnumerator PrototypeTunnels_UseTheTracksGroupAndKeepTheLoopRenderers()
+        public IEnumerator PrototypeTunnels_UseTheTracksGroupAndTheGlowStrip()
         {
             yield return LoadGame();
             var controller = Object.FindObjectOfType<GameController>();
@@ -213,16 +235,15 @@ namespace CatExpress.Tests
 
             var attempt = BoardTreeChecks.Attempt();
             BoardTreeChecks.AssertChildren(attempt, "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers", "Tracks");
-            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Tracks"), "Loop", "TunnelApproach", "LoopApproach");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Tracks"), "Glow", "Loop", "TunnelApproach", "LoopApproach");
             BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Depot"), "Home", "Branch");
             BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations"), "Backdrop", "Platforms");
             BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations/Backdrop"), "Mat");
             BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Portals"), "YardTunnel0", "LoopTunnel0");
             BoardTreeChecks.AssertNeutral(BoardTreeChecks.At(attempt, "Tracks"));
-            var loop = BoardTreeChecks.At(attempt, "Tracks/Loop");
-            Assert.That(board.LoopRenderers.Count, Is.GreaterThan(0));
-            Assert.That(board.LoopRenderers.All(renderer => renderer.transform.IsChildOf(loop)), Is.True);
-            Assert.That(board.LoopRenderers.Count, Is.EqualTo(loop.GetComponentsInChildren<Renderer>().Length));
+            AssertGlowStrip(board, BoardTreeChecks.At(attempt, "Tracks/Glow"), "prototype tunnels");
+            foreach (var rail in BoardTreeChecks.At(attempt, "Tracks/Loop").GetComponentsInChildren<Renderer>())
+                Assert.That(BoardTreeChecks.IsTinted(rail), Is.False, $"{rail.name}: the rails keep their baked look");
         }
 
         [UnityTest]

@@ -35,6 +35,12 @@ namespace CatExpress.Game
         private Color[] palette;
         [SerializeField, Tooltip("Board surface colors, ordered loop, yard, grid and coupler trim.")]
         private Color[] surfaceColors;
+        [SerializeField, Tooltip("Ribbon prefab for the glow strip under the loop rails.")]
+        private RibbonView glowPrefab;
+        [SerializeField, Min(1f), Tooltip("Glow strip width as a multiple of the loop track width.")]
+        private float glowWidthScale = 1.6f;
+        [SerializeField, Tooltip("Height of the glow strip, between the floor mats and the rails.")]
+        private float glowHeight = -0.02f;
 
         private readonly Dictionary<int, (Train Train, TrainCarView[] Cars, Renderer[] Links, Transform Root)> rollingStock =
             new Dictionary<int, (Train, TrainCarView[], Renderer[], Transform)>();
@@ -46,7 +52,7 @@ namespace CatExpress.Game
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         // The fitted rail mesh is normalized to the full width of the curated tile's sleepers.
         private const double SleeperWidthShare = 0.649;
-        private readonly List<Renderer> loopRenderers = new List<Renderer>();
+        private RibbonView glow;
         private StationView[] stations;
         private Transform attempt;
         private Transform yardGroup;
@@ -58,8 +64,8 @@ namespace CatExpress.Game
         private Transform tracksGroup;
         private ReferenceLayout layout;
 
-        /// <summary>Renderers of the loop rails of the current attempt.</summary>
-        public IReadOnlyList<Renderer> LoopRenderers => loopRenderers;
+        /// <summary>The glow strip under the loop rails of the current attempt; null before the first Build.</summary>
+        public Renderer GlowRenderer => glow != null ? glow.Renderer : null;
 
         private void Awake() => paint = new MaterialPropertyBlock();
 
@@ -110,7 +116,7 @@ namespace CatExpress.Game
             }
 
             rollingStock.Clear();
-            loopRenderers.Clear();
+            glow = null;
             hopping.Clear();
             hopOrigins.Clear();
             attempt = new GameObject("Attempt").transform;
@@ -391,6 +397,7 @@ namespace CatExpress.Game
 
         private void BuildTracks()
         {
+            BuildGlow(layout.PairedTunnels ? stationsGroup : tracksGroup);
             if (layout.PairedTunnels)
             {
                 BuildStationLoop();
@@ -402,7 +409,7 @@ namespace CatExpress.Game
             for (var i = 0; i < segments; i++)
                 oval[i] = layout.LoopPointAt(i * layout.P / segments);
 
-            loopRenderers.AddRange(Track(tracksGroup, "Loop", oval, layout.TrackWidth, true).GetComponentsInChildren<Renderer>());
+            Track(tracksGroup, "Loop", oval, layout.TrackWidth, true);
             Track(tracksGroup, "TunnelApproach", new[] { new Point2(layout.InX, layout.LaneTop),
                 new Point2(layout.InX, layout.InMouth) }, layout.Cs * 0.38, false);
 
@@ -417,6 +424,24 @@ namespace CatExpress.Game
             Track(tracksGroup, "LoopApproach", approach, layout.TrackWidth, false);
             Track(depotGroup, "Branch", new[] { new Point2(layout.X1 + layout.R, layout.Yc),
                 new Point2(layout.HouseIn, layout.Yc) }, layout.TrackWidth, false);
+        }
+
+        private void BuildGlow(Transform parent)
+        {
+            if (glowPrefab == null)
+                throw new InvalidOperationException("BoardView.glowPrefab is not set.");
+
+            const int samples = 192;
+            var points = new Vector3[samples];
+            for (var i = 0; i < samples; i++)
+            {
+                var point = layout.LoopPointAt(i * layout.P / samples);
+                points[i] = BoardProjection.World(point.X, point.Y, glowHeight);
+            }
+
+            glow = Instantiate(glowPrefab, parent);
+            glow.name = "Glow";
+            glow.Build(points, (float)layout.TrackWidth * glowWidthScale * BoardProjection.WorldUnitsPerPixel, true);
         }
 
         private void BuildStationLoop()
@@ -459,7 +484,6 @@ namespace CatExpress.Game
 
             PlaceStationTile(rightSide, rightJunctionPrefab, "DepotJunction", right, layout.Yc, -90f, tile)
                 .SetSiblingIndex(rows / 2);
-            loopRenderers.AddRange(root.GetComponentsInChildren<Renderer>());
             Track(depotGroup, "Branch", new[] { new Point2(right + layout.R, layout.Yc),
                 new Point2(layout.HouseIn, layout.Yc) }, tile * SleeperWidthShare, false);
         }

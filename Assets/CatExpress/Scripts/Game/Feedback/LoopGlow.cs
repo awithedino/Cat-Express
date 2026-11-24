@@ -4,19 +4,21 @@ using UnityEngine;
 
 namespace CatExpress.Game.Feedback
 {
-    /// <summary>Tints the loop rails green, amber or red by how full the loop is, pulsing when full, plus the red flash. Uses a MaterialPropertyBlock.</summary>
+    /// <summary>
+    /// Lights the glow strip under the loop rails green, amber or red by how full the loop is, pulsing when full, plus the red flash.
+    /// The strip is its own renderer, so the rails keep their baked look. Uses a MaterialPropertyBlock.
+    /// </summary>
     [DisallowMultipleComponent]
     public sealed class LoopGlow : MonoBehaviour
     {
-        [SerializeField, Tooltip("Board that owns the loop rail renderers.")]
+        [SerializeField, Tooltip("Board that owns the glow strip.")]
         private BoardView board;
 
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private MaterialPropertyBlock properties;
         private FeedbackConfig config;
-        private Color applied = Color.white;
-        private int appliedCount = -1;
-        private int appliedFirst;
+        private Color applied = Color.clear;
+        private Renderer appliedTo;
 
         private void Awake()
         {
@@ -39,46 +41,36 @@ namespace CatExpress.Game.Feedback
             var colour = band == LoopBand.Red ? config.RedColor : band == LoopBand.Amber ? config.AmberColor : config.GreenColor;
             var pulse = LoopGlowMath.Pulse(timeSeconds, config.MeterPulsePeriod);
             var glow = LoopGlowMath.GlowAlpha(load, capacity, pulse, config.GlowBaseAlpha, config.GlowFillAlpha, config.GlowPulseAlpha);
-            var tint = Color.Lerp(Color.white, colour, glow);
-            tint = Color.Lerp(tint, config.RedColor, flash * config.FlashAlpha);
-            Apply(tint);
+            var rgb = Color.Lerp(colour, config.RedColor, Mathf.Clamp01(flash));
+            var alpha = LoopGlowMath.FlashedAlpha(glow, flash, config.FlashAlpha);
+            Apply(new Color(rgb.r, rgb.g, rgb.b, alpha));
         }
 
-        /// <summary>Removes the tint from the rails.</summary>
+        /// <summary>Hides the glow.</summary>
         public void Clear()
         {
             if (board == null)
                 return;
 
-            var renderers = board.LoopRenderers;
-            for (var i = 0; i < renderers.Count; i++)
-            {
-                if (renderers[i] != null)
-                    renderers[i].SetPropertyBlock(null);
-            }
+            var glow = board.GlowRenderer;
+            if (glow != null)
+                glow.SetPropertyBlock(null);
 
-            applied = Color.white;
-            appliedCount = -1;
+            applied = Color.clear;
+            appliedTo = null;
         }
 
-        private void Apply(Color tint)
+        private void Apply(Color colour)
         {
-            var renderers = board.LoopRenderers;
-            var first = renderers.Count > 0 && renderers[0] != null ? renderers[0].GetInstanceID() : 0;
-            if (renderers.Count == appliedCount && first == appliedFirst && tint == applied)
+            var glow = board.GlowRenderer;
+            if (glow == null || (glow == appliedTo && colour == applied))
                 return;
 
             properties.Clear();
-            properties.SetColor(BaseColor, tint);
-            for (var i = 0; i < renderers.Count; i++)
-            {
-                if (renderers[i] != null)
-                    renderers[i].SetPropertyBlock(properties);
-            }
-
-            applied = tint;
-            appliedCount = renderers.Count;
-            appliedFirst = first;
+            properties.SetColor(BaseColor, colour);
+            glow.SetPropertyBlock(properties);
+            applied = colour;
+            appliedTo = glow;
         }
     }
 }
