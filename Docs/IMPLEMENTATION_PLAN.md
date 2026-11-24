@@ -5,7 +5,7 @@
 | Status | **v0.3, approved by Ari on 2026-11-20**, including S1 (the tunnel-stuck rule). M0 through M2 are in `master`. M3 implementation and verification are recorded below. See `PROJECT.md` §10 for current decisions. |
 | Inputs | GDD v1.0 (2026-11-19), the HTML prototype "Mode B" **source** (read in full for its rules code) and **run headless as an oracle**, `PROJECT.md`, the live project |
 | Rule | Items marked ⚙ change a package or a Project Setting and need Ari's explicit OK (`AGENTS.md` §1). |
-| Scope | M0–M4 are planned in detail. M5–M9 are outlined and get their own plan when reached. |
+| Scope | M0–M4 are planned in detail. M4.1 (two-cell engine spike), M4.2 (Level Lab v0) and M5 have **draft** plans awaiting Ari's review (2026-11-24). M6–M9 are outlined and get their own plan when reached. |
 
 ---
 
@@ -291,11 +291,190 @@ Steam, sparkles, cat hop arc (drawn from simulation state), bubbles, loop meter 
 
 **M4 status: built on `feat/m4-juice` (2026-11-21).** Done-when met in the Editor (`PROJECT.md` §7, "After M4"); audio and haptic feel not checked (no device). Deviations: the Crane lift plays `whistle` and the +2 loop booster plays `bell` (prototype parity); the blocker also wiggles; the station sign reads "thanks!" because the placeholder font has no "✓"; bubbles live on their own `Canvas_Banners` prefab (order 20). Placeholders to tune on a device: clickety-clack timings, voice limits, burst spacing, bubble pop. Follow-ups: `PROJECT.md` KI-9, KI-10.
 
-### M5–M9 (outline only)
+### M4.1. Two-cell engine spike (side milestone, added at Ari's request, 2026-11-24)
+
+**DRAFT plan for Ari's review. Nothing built.**
+
+**Goal.** Find out whether an engine that **really takes two yard cells** makes better puzzles: longer blockers, more burying, a different feel. This is a gameplay change, not a visual one. The spike makes it possible **per level**, plays 2 or 3 such levels, and ends with Ari's decision. The GDD (§5.2, and its 18 Nov "1.1 cells" decision) is updated only after that decision.
+
+**Approach: a per-level field, `rules.engineCells`, default 1.** A level that leaves the field out behaves exactly as today, so the 8 prototype levels, their golden traces and the oracle (S3) keep working unchanged.
+
+- **Hashes stay put (verified in code).** `LevelHash` puts a later field into its input only when the value differs from the default. `LevelWriter` already leaves `rules.stations` out when it equals its default, and `engineCells` follows the same pattern. So all 8 files and their `solution.for` and `metrics.for` hashes stay byte-identical, and the existing levels need no `simVersion` bump.
+- **Moving length.** Each cell is one car slot when the train moves, so a 2-cell engine is naturally two car lengths on the ring, in the tunnel and on the loop. The gap rule (`L + 1.6` cars) and loop sizing then use the true length. This is the consistent choice and needs no special case (Q2).
+- **Engine direction** stays `cells[0] − cells[1]`. Two neighbouring cells always lie in a straight line, so the engine can't bend. A train needs at least one carriage, so its minimum length becomes `engineCells + 1`.
+
+**Every place that turns cells into carriages today (found by a code search, 2026-11-24).** All must read one `EngineCells` source; if one is missed, the back half of the engine silently drops a cat.
+
+| Where | Today |
+|---|---|
+| `Core/LevelData/LevelModel.cs:61` | `Carriages => Cells.Count - 1` |
+| `Core/LevelData/LevelValidator.cs:93, 172–177` | train length limits; each colour's carriages = 3 × its requests |
+| `Core/Sim/SimTypes.cs:143–147, 164` | `Pass = Length - 1`; cats in cars `j ≥ 1`; `Carriages => Length - 1` |
+| `Core/Sim/Simulation.cs:643` | drops check cars `i ≥ 1` |
+| `Core/Sim/Simulation.cs:691` | cat-house entry uses `(Length - 1)` car lengths |
+| `Core/Layout/LoopSizing.cs:33` | knapsack `units = cells - 1` |
+| `Core/Layout/ReferenceLayout.cs:239, 313` | tunnel route and loop sizing from `Cells.Count` (true length, stays) |
+| `Core/Bots/ReplayBot.cs:73`, `SoftLockProbe.cs:157` | read `Carriages` (fixed by the model change) |
+| `Game/BoardView.cs:75, 169, 173, 238` | car 0 is the engine; links `Length - 1`; `i == 0` picks the engine model and the hint |
+| `Levels` reader, writer, schema `level-v2.schema.json` | the new optional field |
+
+**View.** `BoardView` makes one `TrainCarView` per cell. For a 2-cell engine, car slots 0 and 1 become **one rigid engine model**. It sits at their midpoint and turns along the car 1 → car 0 direction, so it reads right on corners and at the portal and cat-house edges. `TrainCar.prefab` is hand-tuned, so the long engine gets **its own prefab or a variant** and the 1-cell look doesn't change (Q4). The kit engine is about 2.26 carriages long, which fits two cells almost natively.
+
+**Steps (CLAUDE.md §5 order).**
+1. Core and Levels: the field, `EngineCells` used everywhere in the table above, the validator rules, and the schema. EditMode tests for a 2-cell engine: carriage count, which cars drop cats, loop sizing, minimum length, a round trip and the hash staying the same when the field is left out.
+2. Game: the rigid long engine in `BoardView`, plus the new engine prefab or variant (Editor).
+3. A 2-cell smoke level, converted by Claude from one prototype level and marked `timetabled` (not `ready`, so it can't ship). Played through the Level Lab (M4.2).
+4. Ari designs 2 or 3 two-cell levels in the Level Lab, plays them and decides: adopt, adopt for some levels only, or drop.
+
+**Done when:** all 16 golden replays, the 8 scene replays and every existing suite pass **unchanged**. The new tests pass. A 2-cell level plays to a win in Play mode with cats dropping only from carriages. Captures show the engine on a straight, on a corner and at a portal. Scene reload and Play re-entry leak nothing. Console clean. `PROJECT.md` updated. Then Ari's decision is recorded.
+
+**Risks.** A missed `- 1` site, mitigated by the table above and a test that counts cats per car. Loop sizing on 2-cell levels gives a different car size and speed (expected; prototype levels are unaffected). Fewer trains fit on a 6×7 board (that is the thing being tested). The glow-strip work (G0) touches `BoardView.cs` and `Board.prefab`, so M4 must be closed first.
+
+### M4.2. Level Lab v0 (side milestone, added at Ari's request, 2026-11-24)
+
+**DRAFT plan for Ari's review. Nothing built.** `LEVEL_DATA_DESIGN.md` §9 already names the tool "Level Lab" (planned for M6). This is its first, small version, built so the spike levels can be made and tried. M6 grows it.
+
+**What it does** (an Editor window in `CatExpress.Editor`, idempotent and undoable per `unity-editor-tools.md`):
+1. **New, open and save** level files in `Data/Levels/`. Saving goes **through the `Levels` formatter and writer**, never a JSON writer of its own, so files stay canonical. New ids continue the sequence (`lvl-0009`…) and are never reused.
+2. **Paint the yard:** grid size, then trains drawn cell by cell from the engine back, colour per train, `engineCells`, `cap`, the timetable and the name. An ASCII-style preview of the board.
+3. **Check** with the existing validator and file checks, issues listed with their codes (V1–V13). The stage is set from what the file has (`layout` → `coloured` → `timetabled` → `solved` → `ready`).
+4. **Play in the Editor:** opens `Game.unity` with this level through an Editor-only test-direct path (SC-15). The shipping playlist and `LevelDatabase.asset` are not touched.
+5. **Record a solution from play:** the accepted taps of a winning run become `solution.taps` with its `for` hash. They are then replayed with the settled `ReplayBot` to confirm a win (the solver's assumption). If that replay fails, the tool says so and doesn't save the solution.
+6. **Measure:** random and adversarial win rates from `SoftLockProbe` (seeded), written to `metrics` as `realtime` with the bot and seed. Soft-locks are reported.
+
+**Out (M6):** the solver, the generator, spec files, difficulty rating, the import-time check, special elements.
+
+**Steps.** Pure helpers first (paint model, id allocation, solution recording, all EditMode-tested), then the window, then the test-direct path in `GameController` (Editor-only, `#if UNITY_EDITOR`), then the formatter round trip on every save.
+
+**Done when:** a level made from scratch in the window saves, validates, plays in `Game.unity`, records a solution that the settled replay confirms, and gets measured metrics. The formatter leaves a saved file unchanged. Opening and saving a prototype level leaves it byte-identical. Existing suites pass. The Console stays clean. `PROJECT.md` and `LEVEL_DATA_DESIGN.md` §9 and §15 are updated.
+
+**Risks.** Hand-recorded taps can win in real time but fail the settled replay (GDD R2): the tool reports it rather than storing a doubtful solution. Editor-only play must never leak into a build (`#if UNITY_EDITOR`, Editor assembly). The window writes level files, so it must never overwrite a file it didn't open (it asks first).
+
+### Questions for Ari on M4.1 and M4.2 (each with a recommendation)
+
+1. **Per-level field or a global switch?** **Recommend per level** (`rules.engineCells`, default 1). The prototype levels and the oracle stay intact.
+2. **Is the engine also two car lengths while moving?** **Recommend yes.** It falls out of one cell = one car slot, keeps the gap rule honest, and needs no special case.
+3. **Who designs the spike levels?** **Recommend you, in the Level Lab.** Claude converts one prototype level as a smoke test only.
+4. **The long-engine look:** a separate prefab or variant, with today's 1-cell look unchanged? **Recommend yes.** `TrainCar.prefab` is hand-tuned.
+5. **Editor-only test-direct play** overlaps decision 11 (level hot-reload, "ask before building"). **Recommend yes**, Editor-only, for both the Lab and M5.
+6. **Order:** M4.2's window before the M4.1 view work, or after? **Recommend** Core first (M4.1 step 1), then the Lab (M4.2), then the long-engine view, then your levels. You can paint levels while the view is being made.
+7. **Engine width:** still one cell wide? **Recommend yes** (2 long × 1 wide).
+8. **Branches:** `feat/engine-cells` and `feat/level-lab`, each from `master` after M4 is merged. **Recommend** this split, so you can drop the spike without losing the tool.
+
+### M5. Game flow (GDD §4.4, §7, §8, §11.4, §13, §16, §17.1, §19.6, §20)
+
+**M5 plan: DRAFT for Ari's review (2026-11-24). Not approved, nothing built.**
+
+**Goal.** Turn the one-scene greybox into a game you can play session after session. The game boots, routes to a home screen, starts a level with a start card, ends in real win or fail panels, and keeps progress, hearts, coins, tickets and boosters between levels. Levels 1 to 3 teach themselves. A player can finish all 8 levels in one go, quit, come back and continue.
+
+#### Gates before M5 starts
+
+| # | Gate | Why |
+|---|---|---|
+| G0 | **Close M4.** Verify the loop glow strip (KI-10 item 1, uncommitted on `feat/m4-juice`): compile, run both suites, capture level 8 at five fill states, QA, commit. Then Ari merges `feat/m4-juice` into `master`. | One branch per milestone, cut from `master` (§5). M5 touches `GameController`, `GameHud` and `Board.prefab`, which M4 also changes. |
+| G1 | **Ari decides S2** (§3). The revive can't be designed without it. | Options and their costs are in question Q1 below. |
+| G2 | **Ari picks the cut** of M5 into sub-milestones (proposal below), and answers the questions that block the first one. | The outline is too big for one reviewable branch. |
+| G3 | **M4.1 (two-cell engine spike) decided and M4.2 (Level Lab v0) merged.** | The M5c tutorial levels depend on the level layouts, and so on whether engines take two cells. |
+
+#### Proposed cut (one branch each, from `master`, in order)
+
+| Sub-milestone | Content | Branch |
+|---|---|---|
+| **M5a. Boot, services, save** | Boot and Splash scenes, `Bootstrap` and `Services` (SC-1 to SC-4), scene loader (SC-6), `LevelSession` (SC-5), versioned JSON save (SC-12, SC-13), `PerformanceConfig` (SC-11, CF-13), placeholder home screen with Play and a level list (decision 5), "which screen next" as a pure function (SC-7), Continue and Quit wired through it | `feat/m5a-boot-save` |
+| **M5b. Economy and outcomes** | Hearts with refill (§16), coins and tickets on a win (§17.1), booster inventory across levels (§8), revive per S2 (§7.2), real panels: Level start, Win, Fail, Out of hearts (§11.4), with the `AD` paths through a fake ads service | `feat/m5b-economy` |
+| **M5c. Onboarding and settings** | Tutorial for levels 1 to 3 plus booster unlocks (§13.2, §8), idle hint (§10), settings popup with sound, music, haptics and reduce motion (§20), the production TMP font (R8: restores "✓ thanks!") | `feat/m5c-onboarding` |
+
+Each sub-milestone has its own done-when (below) and is merged by Ari before the next starts.
+
+#### Scope
+
+**In:** everything in the cut above. All real-money and ad moments go through **fake services** (`FakeAds` grants the reward instantly; no IAP).
+**Out:** LevelPlay, Unity IAP, analytics and consent (M7). The Town and build tasks (M8; M5 only shows a ticket count). New levels, special elements and the generator (M6). Final art and the GDD §12.2 production SFX. Music content (only the switch). Device builds. Pre-level boosters (§8, TBD). Interstitials (§17.2, from level 12). The end-of-level speed-up (D14), unless Ari settles it (Q8).
+
+#### Architecture
+
+- **Services** (SC-3): one static `Services` lookup. Interfaces and their pure logic live in `Core` (no engine references): `ISaveService`, `SaveData`, `HeartClock`, `Wallet`, `BoosterInventory`, `FlowRules`, `TutorialScript`. Unity adapters live in `Game/Services/`: `JsonFileSave`, `MemorySave`, `FakeAds`, `UnityClock`. `Bootstrap` registers the adapters.
+- **Every scene plays alone** (SC-2). `GameController` calls an idempotent `EnsureServices()`. Opening `Game.unity` directly still works, uses an in-memory save unless told otherwise (SC-15 test-direct toggle), and the existing PlayMode tests keep opening it directly.
+- **Simulation changes, all defaulting to today's behaviour:**
+  1. The starting booster counts come in through the constructor, defaulting to 1 Crane and 1 +2 loop. Today they are hard-coded in `Simulation`'s constructor. Changing a count changes no timing.
+  2. A revive call whose effect depends on S2 (Q1). It clears `Ended`, resets the stuck timer to zero (§7.2) and emits a new `SimEventKind` appended at the end (enums are append-only).
+  3. A hint limit (Q4), only if Ari picks a counted or cooldown hint. Hint time counts in ticks, so it pauses with the simulation.
+- **Pure rules with EditMode tests** before any MonoBehaviour (CLAUDE.md §5):
+  - `HeartClock`: count, max, next refill time, from a passed-in UTC now. Tests cover offline gaps, a clock set backwards, the cap and refill while full.
+  - `Wallet`: coins and tickets, with the win reward and the perfect-run rule (no toots).
+  - `BoosterInventory`: carry-over, the `AD` path at 0, and the unlock levels.
+  - `FlowRules`: which screen next, covering first launch, a win, a fail, a quit, out of hearts and the last level.
+  - `TutorialScript`: steps per level, what they wait for, and which input they allow.
+  - `SaveData`: round-trip, migration, a corrupt file and the `.tmp` write (SC-12).
+- **Panels** follow UI-15 and UI-16: a `PopupManager` on `Canvas_Popups` (order 30) with a shared `Dim`. The panels are saved inactive and built from the UI kit (decision 12). The simulation clock stops while a panel is open (S5), and boosters are disabled then (§8).
+- **Config** (decision 8, CF-1 to CF-6): a new `EconomyConfig` holds rewards, prices, heart count and refill time, revive limits and unlock levels. A new `PerformanceConfig` holds the frame rate and keep-screen-on. Both are created in the Editor. **Every GDD TBD value goes in as a placeholder, labelled TBD in its tooltip,** until Ari sets it.
+- **Copy:** panel titles and bodies come from GDD §7.3 and §11.4. English only (§20).
+
+#### Steps (M5a shown in full; M5b and M5c follow the same order)
+
+1. Pure `Core`: `SaveData`, `ISaveService`, `FlowRules`, `LevelSession` data, plus EditMode tests.
+2. `Game/Services`: `Services`, `Bootstrap`, `JsonFileSave`, `MemorySave`, `SceneLoader` with the Editor fallback (SC-6), and the static resets (SC-4).
+3. `GameController`: `EnsureServices()`, reading the level from `LevelSession`, and writing the result to the save through `FlowRules`. The existing autoplay and Retry paths stay unchanged.
+4. Prefabs: `Bootstrap`, splash view, home screen view (Play, level list, coin and ticket counts), loading overlay only if a load is visible.
+5. Scenes, last and minimal: new `Boot.unity`, `Splash.unity` and `Menu.unity` built from prefab instances. `Game.unity` changes by at most one serialized reference, listed in the report.
+6. ⚙ **Build Settings scene list** (Boot, Splash, Menu, Game). This is a Project Settings change and needs Ari's explicit OK. Until then the SC-6 Editor fallback loads the scenes.
+7. PlayMode tests for Boot → Splash → Menu → Game → win → Menu → Continue, for quit and resume from a save file in a temporary folder, and for `Game.unity` opened alone.
+
+#### Files affected (expected)
+
+| Kind | Files | Editor needed |
+|---|---|---|
+| Code, `Core` | new `Save/`, `Flow/`, `Economy/` and `Tutorial/` folders. `Sim/Simulation.cs` and `SimTypes.cs` get the starting counts, the revive and one appended event kind | no |
+| Code, `Game` | new `Services/`, `Flow/` and `UI/` folders (popup manager, panels, home screen, settings). `GameController.cs` and `GameHud.cs` change | recompile |
+| Tests | new EditMode files per rule. New PlayMode flow tests. Existing tests unchanged | run |
+| Config assets | new `EconomyConfig.asset`, `PerformanceConfig.asset` | yes |
+| Prefabs | new `Bootstrap`, `Canvas_Popups`, `PopupManager`, panels, home screen, tutorial hand and coach. `GameHud.prefab` changes (hearts and coins, and settings later) | yes |
+| Scenes | new `Boot`, `Splash`, `Menu`. `Game.unity` minimal | yes |
+| ⚙ Settings | Build Settings scene list (step 6) | yes, Ari's OK |
+| Assets | production TMP font (M5c) | yes |
+| Docs | this plan's status, `PROJECT.md` §2, §3 (scenes, content loading), §6, §8 (KI-5), §10 | no |
+
+#### Risks
+
+| Risk | Mitigation |
+|---|---|
+| A sim change shifts the golden replays | Every new sim input defaults to today's behaviour. The 16 golden replays and the 8 scene replays must pass **unchanged**. Revive tests are separate. |
+| S2 option (a) resizes the loop for every level | The loop, car size and timing would change, and all 16 traces and the parity fixtures would break. If chosen, apply the larger loop only after a revive, or regenerate the traces with Ari's OK and a `simVersion` bump. |
+| Tests or the Editor write to the real save | Tests use `MemorySave` or a temporary folder. `persistentDataPath` is never touched by a test. |
+| Statics leak across Play-mode runs or scene loads | SC-4 resets, plus a Play re-entry check in every done-when |
+| Wall-clock cheating or clock changes refill hearts | Refill time comes from a passed-in clock. A clock set backwards never grants hearts (tested). |
+| `Game.unity` stops playing alone | `EnsureServices()` plus a PlayMode test that opens it alone |
+| Panel input leaks into the board | Popups block raycasts. The board ignores taps while a panel is open (tested). SC-8's restart safety net. |
+| Three scene files and new prefabs are hard to review | Prefab-first, scenes made of instances only, every scene change listed in words |
+| GDD values are TBD | Placeholders in `EconomyConfig`, marked TBD. No TBD is reported as decided. |
+
+#### Done when (per sub-milestone)
+
+- **All:** Console clean beyond the §7 baseline. All existing EditMode and PlayMode tests and the 16 golden replays pass unchanged. New pure rules have EditMode tests named with their GDD section. Scene reload and Play re-entry leak nothing. `git diff --stat` shows only intended files, and `EditorSettings.asset` is restored after PlayMode runs. `PROJECT.md` is updated.
+- **M5a:** Boot → Splash → Menu → Game → win → Menu works in Play mode. Quit and re-enter Play resumes from the save. A corrupt save starts fresh and keeps a `.corrupt` copy. `Game.unity` still plays alone.
+- **M5b:** a fail costs a heart and a quit counts as a fail. At 0 hearts the Out of hearts panel blocks the level. A win pays coins and tickets. Boosters carry over and show `AD` at 0. The revive works per S2, once per attempt via the fake ad, and a PlayMode test unsticks the §2.4 state (or shows the agreed fallback if Q1 is (c)).
+- **M5c:** levels 1 to 3 play through their tutorial with only the allowed taps. The unlocks fire at their levels. The settings switches work and persist. "✓ thanks!" renders.
+- **Not checkable here:** feel on a device, the real ad and IAP flows (M7), and the 5 outside testers from GDD §21 phase 3.
+
+#### Questions for Ari (each with a recommendation)
+
+1. **S2: how the revive and the +2 loop interact with the physical loop.** (a) Lengthen the loop: changes car size and timing on every level, so the traces must be regenerated. (b) Keep both logical, and have the revive also resolve a tunnel-stuck state, for example by sending one loop train home: a new sim rule with a `simVersion` bump. (c) Accept the loss: no code, but it breaks the §7.2 promise. **Recommend (b):** it keeps every trace and level as it is and keeps the promise.
+2. **The cut M5a / M5b / M5c.** **Recommend as proposed.**
+3. **The home screen form** (decision 5). **Recommend** a placeholder Menu scene with Play, a level list and coin and ticket counts. The Town is M8.
+4. **Hint:** free with a cooldown, or counted (§8, §22.3)? **Recommend** free with a 10 s cooldown (the GDD's suggestion), counted in sim ticks.
+5. **Do restart and quit cost a heart** (§10, §22.3)? **Recommend:** quit costs one (GDD §4.4). Restart costs one only after a move.
+6. **Heart count, refill time, rewards and prices** are all TBD in the GDD. **Recommend** the GDD suggestions as placeholders: 5 hearts, 30 min, 20 coins per win, +10 for a perfect run, revive 150, Crane 120, +2 loop 100, refill 300. Tickets have no suggestion yet.
+7. **Unlocks:** the GDD unlocks +2 loop at level 9, but only 8 levels exist. **Recommend** Hint from level 1, Crane at 6, +2 loop at 8 until M6 adds levels.
+8. **The end-of-level speed-up** (D14). **Recommend** leaving it out of M5 unless you settle its trigger and amount now. It is a sim rule and needs a `simVersion` bump.
+9. **Dev panel** (decision 11: approved in principle, ask before building). **Recommend** building it in M5a (go to level, force win or fail, set hearts and coins, reset save), compiled out of release.
+10. **Tutorial details** (§13.2 is TBD). **Recommend** the §13.2 table as written: a hand, dimming and one coach line per level, with the board accepting only the pointed train.
+11. **Phase 3 gap.** §1 maps GDD phase 3 to M4 + M5, but phase 3's exit criteria need 20 levels and final art, which M5 won't deliver. **Recommend** recording that phase 3 closes only after M6 content and an art pass.
+12. **Fake ads.** **Recommend** that the `AD` buttons grant the reward at once in M5, behind `IAdsService`, with LevelPlay replacing it in M7.
+
+### M6–M9 (outline only)
 
 | Milestone | Content | GDD |
 |---|---|---|
-| M5 Game flow | Boot scene, level select, real panels and copy, hearts, coins and tickets, save data, revive (S2), booster inventory, tutorial levels 1–3, settings | §4.4, §7, §11, §13, §16, §19.6 |
 | M6 Content pipeline | Generator and solver as an Editor tool (port or call the Python tools, D9), level format, the special elements one at a time (crates, freight, luggage, locked, gates, mixed, express, busy platform), each with solver support, stuck-check impact and a golden replay | §9, §14 |
 | M7 Monetization and analytics | LevelPlay, Unity IAP, events, consent | §17, §18 |
 | M8 Whisker Junction | Town, tickets, build tasks | §15 |
