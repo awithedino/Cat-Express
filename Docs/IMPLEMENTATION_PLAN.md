@@ -293,7 +293,7 @@ Steam, sparkles, cat hop arc (drawn from simulation state), bubbles, loop meter 
 
 ### M4.1. Two-cell engine spike (side milestone, added at Ari's request, 2026-11-24)
 
-**DRAFT plan for Ari's review. Nothing built.**
+**Status (2026-11-24): built and committed on `spike/engine-lab`. Ari adopted two-cell engines (`PROJECT.md` D15).** The eight converted drafts showed that straight conversions don't work (levels 1–5 became trivial, 6–8 very hard), so a new set of two-cell levels is being designed for Ari's approval.
 
 **Goal.** Find out whether an engine that **really takes two yard cells** makes better puzzles: longer blockers, more burying, a different feel. This is a gameplay change, not a visual one. The spike makes it possible **per level**, plays 2 or 3 such levels, and ends with Ari's decision. The GDD (§5.2, and its 18 Nov "1.1 cells" decision) is updated only after that decision.
 
@@ -332,7 +332,7 @@ Steam, sparkles, cat hop arc (drawn from simulation state), bubbles, loop meter 
 
 ### M4.2. Level Lab v0 (side milestone, added at Ari's request, 2026-11-24)
 
-**DRAFT plan for Ari's review. Nothing built.** `LEVEL_DATA_DESIGN.md` §9 already names the tool "Level Lab" (planned for M6). This is its first, small version, built so the spike levels can be made and tried. M6 grows it.
+**Status (2026-11-24): built and committed on `spike/engine-lab`**, tested in the Editor and in Play mode (the window's Play path loads drafts from `Data/Levels/Drafts/`). `LEVEL_DATA_DESIGN.md` §9 already names the tool "Level Lab" (planned for M6). This is its first, small version, built so the spike levels can be made and tried. M6 grows it.
 
 **What it does** (an Editor window in `CatExpress.Editor`, idempotent and undoable per `unity-editor-tools.md`):
 1. **New, open and save** level files in `Data/Levels/`. Saving goes **through the `Levels` formatter and writer**, never a JSON writer of its own, so files stay canonical. New ids continue the sequence (`lvl-0009`…) and are never reused.
