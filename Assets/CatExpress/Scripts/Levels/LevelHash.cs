@@ -15,7 +15,7 @@ namespace CatExpress.Levels
     /// written as compact JSON with sorted keys and no whitespace.
     /// <para>
     /// <b>Stability rule for later schemas.</b> The defaults of schema 2 (<c>count</c>, <c>stations</c>) are filled in. A field
-    /// added by a later schema (<c>cats</c>, <c>lock</c>, <c>kind</c>, blocker types) enters the hash input <b>only when it
+    /// added later (<c>engineCells</c>, <c>cats</c>, <c>lock</c>, <c>kind</c>, blocker types) enters the hash input <b>only when it
     /// differs from its default</b>, so a schema bump never makes a stored solution or metrics hash stale.
     /// </para>
     /// In Python:
@@ -74,11 +74,17 @@ namespace CatExpress.Levels
                 timetable.Add(new JObject { { "color", e.Color }, { "count", e.Count } });
             }
 
+            var rules = new JObject { { "cap", d.Cap }, { "stations", d.Stations } };
+            if (d.EngineCells != LevelDef.DefaultEngineCells)
+            {
+                rules["engineCells"] = d.EngineCells;
+            }
+
             return new JObject
             {
                 { "blockers", new JArray() },
                 { "grid", new JObject { { "w", d.W }, { "h", d.H } } },
-                { "rules", new JObject { { "cap", d.Cap }, { "stations", d.Stations } } },
+                { "rules", rules },
                 { "timetable", timetable },
                 { "trains", trains },
             };

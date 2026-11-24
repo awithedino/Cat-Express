@@ -10,15 +10,21 @@ namespace CatExpress.Core.LevelData
     public static class LevelValidator
     {
         public const int MaxGrid = 12;
-        public const int MinTrainLength = 2;
-        public const int MaxTrainLength = 6;
+        private const int MinCarriages = 1;
+        private const int MaxCarriages = 5;
+        public const int MinTrainLength = MinCarriages + LevelDef.DefaultEngineCells;
+        public const int MaxTrainLength = MaxCarriages + LevelDef.MaxEngineCells;
         public const int MaxStations = 6;
+
+        /// <summary>The most cells a train may have with the given engine size.</summary>
+        public static int MaxCells(int engineCells) => MaxCarriages + engineCells;
 
         public static List<ValidationIssue> Validate(LevelDef def, LevelStage stage)
         {
             var issues = new List<ValidationIssue>();
-            CheckRanges(def, issues);                                   // V1
-            CheckCellsAndPaths(def, issues);                            // V2, V3
+            var engineCellsValid = def.EngineCells >= LevelDef.DefaultEngineCells && def.EngineCells <= LevelDef.MaxEngineCells;
+            CheckRanges(def, issues, engineCellsValid);                 // V1
+            CheckCellsAndPaths(def, issues, engineCellsValid);          // V2, V3
             if (stage >= LevelStage.Coloured)
             {
                 CheckColours(def, issues);                              // V4
@@ -26,13 +32,13 @@ namespace CatExpress.Core.LevelData
 
             if (stage >= LevelStage.Timetabled)
             {
-                CheckTimetable(def, issues);                            // V0, V4, V6, V8
+                CheckTimetable(def, issues, engineCellsValid);          // V0, V4, V6, V8
             }
 
             return issues;
         }
 
-        private static void CheckRanges(LevelDef d, List<ValidationIssue> r)
+        private static void CheckRanges(LevelDef d, List<ValidationIssue> r, bool engineCellsValid)
         {
             if (d.W < 1 || d.W > MaxGrid)
             {
@@ -52,6 +58,11 @@ namespace CatExpress.Core.LevelData
             if (d.Stations < 1 || d.Stations > MaxStations)
             {
                 r.Add(new ValidationIssue("V1", "rules.stations", "must be 1 to " + MaxStations + ", was " + d.Stations));
+            }
+
+            if (!engineCellsValid)
+            {
+                r.Add(new ValidationIssue("V1", "rules.engineCells", "must be 1 or 2, was " + d.EngineCells));
             }
 
             if (d.Trains.Count == 0)
@@ -83,17 +94,20 @@ namespace CatExpress.Core.LevelData
             }
         }
 
-        private static void CheckCellsAndPaths(LevelDef d, List<ValidationIssue> r)
+        private static void CheckCellsAndPaths(LevelDef d, List<ValidationIssue> r, bool engineCellsValid)
         {
+            var engineCells = engineCellsValid ? d.EngineCells : LevelDef.DefaultEngineCells;
+            var minCells = engineCells + MinCarriages;
+            var maxCells = engineCells + MaxCarriages;
             var owner = new Dictionary<Cell, int>();
             for (var i = 0; i < d.Trains.Count; i++)
             {
                 var t = d.Trains[i];
                 var path = "trains[" + i + "].cells";
-                if (t.Cells.Count < MinTrainLength || t.Cells.Count > MaxTrainLength)
+                if (engineCellsValid && (t.Cells.Count < minCells || t.Cells.Count > maxCells))
                 {
                     r.Add(new ValidationIssue("V3", path,
-                        "a train has " + MinTrainLength + " to " + MaxTrainLength + " cells, this one has " + t.Cells.Count));
+                        "a train has " + minCells + " to " + maxCells + " cells, this one has " + t.Cells.Count));
                 }
 
                 for (var j = 0; j < t.Cells.Count; j++)
@@ -136,7 +150,7 @@ namespace CatExpress.Core.LevelData
             }
         }
 
-        private static void CheckTimetable(LevelDef d, List<ValidationIssue> r)
+        private static void CheckTimetable(LevelDef d, List<ValidationIssue> r, bool engineCellsValid)
         {
             if (d.Cap <= 0)
             {
@@ -163,18 +177,24 @@ namespace CatExpress.Core.LevelData
                 }
             }
 
+            if (!engineCellsValid)
+            {
+                return;
+            }
+
             var carried = new int[Palette.ColourCount];
             var longest = 0;
             foreach (var t in d.Trains)
             {
+                var carriages = t.Carriages(d.EngineCells);
                 if (t.Color >= 0 && t.Color < Palette.ColourCount)
                 {
-                    carried[t.Color] += t.Carriages;
+                    carried[t.Color] += carriages;
                 }
 
-                if (t.Carriages > longest)
+                if (carriages > longest)
                 {
-                    longest = t.Carriages;
+                    longest = carriages;
                 }
             }
 

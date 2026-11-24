@@ -160,6 +160,7 @@ namespace CatExpress.Levels
 
             d.Def.Cap = r.Int("cap") ?? 0;
             d.Def.Stations = r.Int("stations") ?? LevelDef.DefaultStations;
+            d.Def.EngineCells = r.Int("engineCells") ?? LevelDef.DefaultEngineCells;
             r.Finish();
         }
 

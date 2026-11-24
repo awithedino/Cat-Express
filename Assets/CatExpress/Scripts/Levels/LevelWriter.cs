@@ -54,6 +54,11 @@ namespace CatExpress.Levels
                 rules["stations"] = d.Def.Stations;
             }
 
+            if (d.Def.EngineCells != LevelDef.DefaultEngineCells)
+            {
+                rules["engineCells"] = d.Def.EngineCells;
+            }
+
             if (rules.Count > 0)
             {
                 o["rules"] = rules;

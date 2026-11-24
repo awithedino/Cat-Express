@@ -70,7 +70,7 @@ namespace CatExpress.Core.Sim
             var longest = 0;
             for (var i = 0; i < level.Trains.Count; i++)
             {
-                _trains.Add(new Train(level.Trains[i]));
+                _trains.Add(new Train(level.Trains[i], level.EngineCells));
                 longest = Math.Max(longest, level.Trains[i].Cells.Count);
             }
 
@@ -640,7 +640,7 @@ namespace CatExpress.Core.Sim
             t.HeadS += lstep;
             t.LoopDistance += lstep;
 
-            for (var i = 1; i < t.Length; i++)
+            for (var i = t.EngineCells; i < t.Length; i++)
             {
                 if (!hasPrev[i] || !TryCarLoopS(t, i, out var b) || !t.CarHasCat[i])
                 {

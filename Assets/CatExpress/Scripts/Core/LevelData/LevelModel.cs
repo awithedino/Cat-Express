@@ -58,9 +58,11 @@ namespace CatExpress.Core.LevelData
         public List<Cell> Cells = new List<Cell>();
 
         /// <summary>Passenger carriages. The engine carries no cat and takes no loop space (GDD section 5.5).</summary>
-        public int Carriages => Cells.Count > 0 ? Cells.Count - 1 : 0;
+        public int Carriages(int engineCells) => CountCarriages(Cells.Count, engineCells);
 
-        /// <summary>Direction of travel: the engine cell minus the first carriage cell. Derived, never stored.</summary>
+        internal static int CountCarriages(int cells, int engineCells) => Math.Max(0, cells - engineCells);
+
+        /// <summary>Direction of travel: the first cell minus the second cell. Derived, never stored.</summary>
         public (int Dx, int Dy) Direction =>
             Cells.Count >= 2 ? (Cells[0].X - Cells[1].X, Cells[0].Y - Cells[1].Y) : (0, 0);
     }
@@ -77,6 +79,8 @@ namespace CatExpress.Core.LevelData
     {
         public const int DefaultStations = 3;
         public const int DefaultCount = 3;
+        public const int DefaultEngineCells = 1;
+        public const int MaxEngineCells = 2;
 
         public string Id = "";
         public int W;
@@ -86,6 +90,7 @@ namespace CatExpress.Core.LevelData
         public int Cap;
 
         public int Stations = DefaultStations;
+        public int EngineCells = DefaultEngineCells;
         public List<TrainDef> Trains = new List<TrainDef>();
         public List<TimetableEntry> Timetable = new List<TimetableEntry>();
     }

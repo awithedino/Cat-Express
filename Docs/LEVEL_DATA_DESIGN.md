@@ -152,6 +152,7 @@ Only the **mechanism** is fixed now: typed entries, strict unknown-type errors, 
 | `grid` | `{ w, h }` | Coordinates: `x` right, `y` down, `(0,0)` top-left, as in the prototype. Up is toward the loop. |
 | `rules.cap` | int | Loop capacity in carriages (engines are free, GDD §5.5) |
 | `rules.stations` | int, default 3 | The "extra platform" pre-level booster (GDD §8) would set 4 |
+| `rules.engineCells` | int, default 1 | Each train starts with 1 or 2 engine cells. Omitted when 1. |
 | `trains[].id` | int | Unique within the level |
 | `trains[].color` | int | Colour id (GDD §3.3). For mixed trains: the engine and body colour. |
 | `trains[].cells` | `[x,y][]` | Engine first; each cell touches the previous one. Direction of travel = `cells[0] − cells[1]`. |
@@ -203,7 +204,7 @@ A generator can stop at any stage and save, and a human can finish the rest.
 |---|---|---|
 | V1 | All numbers in range; train ids unique | all |
 | V2 | Every cell inside the grid; no two trains or blockers share a cell | `layout` |
-| V3 | Each train's cells form a connected path; length 2–6 | `layout` |
+| V3 | Each train's cells form a connected path; one to five carriage cells after its `rules.engineCells` engine cells | `layout` |
 | V4 | Every colour id exists in the palette | `coloured` |
 | V5 | `cats` length equals the carriage count | `coloured` |
 | V6 | Per colour, carriages carrying it equal the sum of its timetable counts (GDD §5.4) | `timetabled` |
@@ -223,7 +224,7 @@ hashlib.sha256(json.dumps(playable, sort_keys=True, separators=(",", ":"), ensur
 
 `solution`, `metrics`, `gen`, names, notes and tags are not hashed. Change a train and the hash changes, so the stored solution and metrics are known stale and CI says so.
 
-**Stability rule for later schemas.** The defaults of schema 2 (`count`, `stations`) are filled in. A field added by a later schema (`cats`, `lock`, `kind`, blocker types) enters the hash input **only when it differs from its default**. Then a schema bump never makes a stored `solution.for` or `metrics.for` stale (V10) when no level changed, and the Python one-liner above stays valid.
+**Stability rule for later schemas.** The defaults of schema 2 (`count`, `stations`) are filled in. A field added later (`engineCells`, `cats`, `lock`, `kind`, blocker types) enters the hash input **only when it differs from its default**. Then a schema bump never makes a stored `solution.for` or `metrics.for` stale (V10) when no level changed, and the Python one-liner above stays valid.
 
 ---
 
@@ -299,7 +300,8 @@ An edited generated level becomes `origin: "tweaked"`. The hash changes, so `sol
 | Reading and writing JSON, the formatter, defaults normalisation, the hash, format validator V10–V13, migrations | **`CatExpress.Levels`** (new; no engine references; references Core and Newtonsoft.Json) | Used by Game, Editor tools, tests, a headless generator |
 | `LevelDatabase`, loading | `CatExpress.Game` | |
 | Import-time check (`AssetPostprocessor`) | `CatExpress.Editor` | Logs validation errors on import |
-| "Level Lab" window | `CatExpress.Editor` (plan M6) | |
+| Level Lab v0 authoring helpers | `CatExpress.Levels` | Draft edits, stage inference, settled solution checks, seeded measures and canonical save text |
+| Level Lab v0 window | `CatExpress.Editor` | Authors drafts and starts an Editor-only playtest |
 | CI test | EditMode | Load every playlist entry, validate, formatter check, replay solutions (V9 from M1) |
 
 ### 9.1 The JSON library (⚙ needs Ari)
@@ -417,3 +419,13 @@ Out of scope for M0.1: the simulation, the solver, the generator, the Level Lab 
 9. A JSON file in the level folder that is not `lvl-NNNN.json` or `Playlist.json` is reported (V13), because it would otherwise be silently ignored.
 
 **Checked:** the hash of level 3 equals a Python computation (the vector is in `LevelFormatTests`). **Not checked:** an IL2CPP build on a device. The reader uses `JToken` only, so stripping should not matter, but that is unverified until the first mobile build.
+
+### Level Lab v0 helpers (M4.2, step 1)
+
+`LabLevel` edits a draft and uses the existing file checks to infer its stage. It verifies recorded taps with the settled replay and builds seeded real-time metrics with `SoftLockProbe`. Playable edits retain existing solution and metrics hashes so stale data can be reported. `LabLevelIds` allocates above the highest known file number and accepts retired file names from the caller.
+
+Call `RefreshStage` before preparing a changed draft for save. `GetSaveText` uses `LevelWriter` and reports whether it differs from the opened text after line-ending normalization. Skip writing an unchanged file to preserve its bytes.
+
+Open **CatExpress > Levels > Level Lab** to create, open, paint, validate, save or measure a draft. The window reserves IDs from the file listing and playlist. It asks before overwriting an opened or previously saved level and refuses to replace a file that changed on disk.
+
+**Play** starts the draft in `Game.unity` through an Editor-only override. After a win, click **Record** or exit Play mode to verify the accepted yard taps with the settled replay. Booster-assisted attempts and attempts that fail to win cannot supply a recording. The window uses the level JSON files directly and does not update the playlist or level database.

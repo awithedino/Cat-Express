@@ -134,15 +134,17 @@ namespace CatExpress.Core.Sim
     /// <summary>A train in play. Read it; only <see cref="Simulation"/> changes it.</summary>
     public sealed class Train
     {
-        internal Train(TrainDef def)
+        internal Train(TrainDef def, int engineCells)
         {
             Def = def;
             Id = def.Id;
             Color = def.Color;
             Length = def.Cells.Count;
-            Pass = Length - 1;
+            EngineCells = engineCells;
+            Carriages = def.Carriages(engineCells);
+            Pass = Carriages;
             CarHasCat = new bool[Length];
-            for (var j = 1; j < Length; j++)
+            for (var j = EngineCells; j < Length; j++)
             {
                 CarHasCat[j] = true;
             }
@@ -160,15 +162,17 @@ namespace CatExpress.Core.Sim
         /// <summary>Cells including the engine.</summary>
         public int Length { get; }
 
-        /// <summary>Passenger carriages: the engine takes no loop space.</summary>
-        public int Carriages => Length - 1;
+        public int EngineCells { get; }
+
+        /// <summary>Passenger carriages. Only these count toward loop capacity.</summary>
+        public int Carriages { get; }
 
         public TrainState State { get; internal set; }
 
         /// <summary>Carriages that still hold a cat.</summary>
         public int Pass { get; internal set; }
 
-        /// <summary>Index 0 is the engine and never holds a cat.</summary>
+        /// <summary>Engine slots never hold cats.</summary>
         internal bool[] CarHasCat { get; }
 
         public bool Lifted { get; internal set; }

@@ -313,7 +313,7 @@ namespace CatExpress.Core.Layout
                 cellCounts.Add(level.Trains[i].Cells.Count);
             }
 
-            var physMax = LoopSizing.MaxPhysicalLength(cellCounts, level.Cap + 2);
+            var physMax = LoopSizing.MaxPhysicalLength(cellCounts, level.Cap + 2, level.EngineCells);
             var lc = 30.0;
             for (var k = 0; k < SizingPasses; k++)
             {
