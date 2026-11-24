@@ -36,6 +36,9 @@ namespace CatExpress.Game
         private const int TicksPerFrame = 3;
         private LevelDocument document;
         private ReplayBot autoplay;
+#if UNITY_EDITOR
+        private LevelLabPlaySession labPlay;
+#endif
         private double accumulated;
         private double feedbackRemaining;
         private double resultRemaining;
@@ -93,7 +96,13 @@ namespace CatExpress.Game
 
         public void LoadLevel(int index)
         {
+#if UNITY_EDITOR
+            var next = LevelLabPlaySession.LoadOverride(gameObject.scene.path);
+            labPlay = next == null ? null : new LevelLabPlaySession(next.Def.Trains.Count);
+            next ??= database.Load(index);
+#else
             var next = database.Load(index);
+#endif
             document = next;
             levelIndex = index;
             accumulated = 0;
@@ -150,6 +159,9 @@ namespace CatExpress.Game
                 if (train.State == TrainState.Idle && train.Def.Cells.Contains(cell))
                 {
                     var result = sim.Tap(train.Id);
+#if UNITY_EDITOR
+                    labPlay?.YardTap(train.Id, result);
+#endif
                     DrainEvents();
                     RefreshHud();
                     return result;
@@ -195,6 +207,11 @@ namespace CatExpress.Game
         {
             if (!Application.isPlaying || CurrentSimulation == null)
                 return;
+
+#if UNITY_EDITOR
+            if (labPlay != null)
+                return;
+#endif
 
             Restart();
             autoplay = new ReplayBot(document.SolutionTaps, TapPolicy.Settled);
@@ -274,6 +291,9 @@ namespace CatExpress.Game
                         resultRemaining = failPanelDelay;
                         break;
                 }
+#if UNITY_EDITOR
+                labPlay?.Observe(cue);
+#endif
                 EventDispatched?.Invoke(cue);
             }
         }
