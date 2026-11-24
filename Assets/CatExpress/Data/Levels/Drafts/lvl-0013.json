@@ -1,0 +1,40 @@
+{
+  "schema": 2,
+  "id": "lvl-0013",
+  "name": "Long haul (2-cell)",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 6, "h": 5 },
+  "rules": { "cap": 7, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 0, "cells": [[2, 1], [2, 0], [1, 0], [0, 0]] },
+    { "id": 1, "color": 0, "cells": [[2, 3], [2, 2], [3, 2], [3, 1], [3, 0]] },
+    { "id": 2, "color": 0, "cells": [[1, 3], [1, 2], [1, 1], [0, 1]] },
+    { "id": 3, "color": 0, "cells": [[5, 2], [5, 3], [4, 3], [4, 4]] },
+    { "id": 4, "color": 2, "cells": [[4, 0], [5, 0], [5, 1], [4, 1], [4, 2]] },
+    { "id": 5, "color": 1, "cells": [[0, 4], [1, 4], [2, 4], [3, 4], [3, 3]] }
+  ],
+  "timetable": [
+    { "color": 0 },
+    { "color": 0 },
+    { "color": 0 },
+    { "color": 2 },
+    { "color": 1 }
+  ],
+  "solution": {
+    "taps": [5, 1, 0, 2, 4, 3],
+    "for": "sha256:2432fb8baa1d7c7f6b2964989cb7ce988d3b04240f5583eb92787d2de45c8b9f"
+  },
+  "metrics": {
+    "for": "sha256:2432fb8baa1d7c7f6b2964989cb7ce988d3b04240f5583eb92787d2de45c8b9f",
+    "simVersion": "reference-layout-1",
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 200,
+      "games": 200
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 200, "games": 200 }
+  }
+}

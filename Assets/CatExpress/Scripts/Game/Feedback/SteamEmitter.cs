@@ -52,7 +52,7 @@ namespace CatExpress.Game.Feedback
                 if (!schedule.Advance(train.Id, deltaSeconds, config.SteamIntervalMin, config.SteamIntervalMax, Random.value))
                     continue;
 
-                if (board.TryGetEngine(train.Id, out var engine))
+                if (board.TryGetEngineView(train.Id, out var engine))
                     Puff(engine);
             }
         }
@@ -90,17 +90,18 @@ namespace CatExpress.Game.Feedback
 
         private void PuffFrom(int trainId)
         {
-            if (board.TryGetEngine(trainId, out var engine))
+            if (board.TryGetEngineView(trainId, out var engine))
                 Puff(engine);
         }
 
-        private void Puff(Transform engine)
+        private void Puff(TrainCarView engineView)
         {
+            var engine = engineView.transform;
             var car = engine.lossyScale.x;
             var velocity = -engine.forward * (car * config.PuffBackScale) + Vector3.up * (car * config.PuffRiseScale);
             steam.Emit(new ParticleSystem.EmitParams
             {
-                position = engine.position + Vector3.up * (car * config.PuffHeightScale),
+                position = engineView.SteamOrigin + Vector3.up * (car * config.PuffHeightScale),
                 velocity = velocity,
                 startSize = car * config.PuffSizeScale,
                 startLifetime = config.PuffLifetime,

@@ -27,6 +27,8 @@ namespace CatExpress.Game
         private Transform depotPrefab;
         [SerializeField, Tooltip("Reusable engine and carriage prefab.")]
         private TrainCarView trainCarPrefab;
+        [SerializeField, Tooltip("One rigid engine model that spans both slots of a two-cell engine. Used only by levels with engineCells 2.")]
+        private TrainCarView longEnginePrefab;
         [SerializeField, Tooltip("Reusable station platform prefab.")]
         private StationView stationPrefab;
         [SerializeField, Tooltip("Mesh marker used for an airborne passenger.")]
@@ -72,13 +74,26 @@ namespace CatExpress.Game
         /// <summary>The engine of a train while it is drawn; false while it is hidden or unknown.</summary>
         public bool TryGetEngine(int trainId, out Transform engine)
         {
-            if (rollingStock.TryGetValue(trainId, out var stock) && stock.Cars[0].gameObject.activeSelf)
+            if (TryGetEngineView(trainId, out var view))
             {
-                engine = stock.Cars[0].transform;
+                engine = view.transform;
                 return true;
             }
 
             engine = null;
+            return false;
+        }
+
+        /// <summary>The engine view of a train while it is drawn; false while it is hidden or unknown.</summary>
+        public bool TryGetEngineView(int trainId, out TrainCarView view)
+        {
+            if (rollingStock.TryGetValue(trainId, out var stock) && stock.Cars[0].gameObject.activeSelf)
+            {
+                view = stock.Cars[0];
+                return true;
+            }
+
+            view = null;
             return false;
         }
 
@@ -165,12 +180,17 @@ namespace CatExpress.Game
                 var root = Group($"Train{train.Id}", trainsGroup);
                 var cars = Group("Cars", root);
                 var couplers = Group("Couplers", root);
-                var views = new TrainCarView[train.Length];
-                var links = new Renderer[train.Length - 1];
+                // A two-cell engine is one view: view 0 covers slots 0 and 1, then one view per carriage slot.
+                var views = new TrainCarView[train.Length - (train.EngineCells - 1)];
+                var links = new Renderer[views.Length - 1];
                 for (var i = 0; i < views.Length; i++)
                 {
-                    views[i] = Instantiate(trainCarPrefab, cars);
-                    views[i].name = i == 0 ? "Engine" : $"Carriage{i}";
+                    var longEngine = i == 0 && train.EngineCells > 1;
+                    if (longEngine && longEnginePrefab == null)
+                        throw new InvalidOperationException("BoardView.longEnginePrefab is not set.");
+
+                    views[i] = Instantiate(longEngine ? longEnginePrefab : trainCarPrefab, cars);
+                    views[i].name = i == 0 ? "Engine" : $"Carriage{SlotOf(train, i)}";
                     views[i].SetCoat(train.Color, palette[train.Color]);
                 }
 
@@ -211,7 +231,10 @@ namespace CatExpress.Game
             for (var i = 0; i < views.Length; i++)
             {
                 var view = views[i];
-                var offset = i * spacing;
+                var slot = SlotOf(train, i);
+                // A long engine stands at the midpoint of its slots and points from its last slot to its first.
+                var centreSlots = i == 0 ? (train.EngineCells - 1) * 0.5 : 0.0;
+                var offset = (slot + centreSlots) * spacing;
                 var point = default(Point2);
                 var visible = !hidden;
                 if (visible)
@@ -230,12 +253,13 @@ namespace CatExpress.Game
                 if (!visible)
                     continue;
 
-                var front = SampleCar(train, parked, Math.Max(0, offset - spacing * 0.22));
-                var back = SampleCar(train, parked, offset + spacing * 0.22);
+                var reach = centreSlots > 0 ? centreSlots * spacing : spacing * 0.22;
+                var front = SampleCar(train, parked, Math.Max(0, offset - reach));
+                var back = SampleCar(train, parked, offset + reach);
                 var direction = BoardProjection.World(front.X, front.Y) - BoardProjection.World(back.X, back.Y);
                 var height = parked && train.Lifted ? (float)train.Lift * 0.70f : 0.06f;
                 view.Draw(BoardProjection.World(point.X, point.Y, height), direction,
-                    (float)spacing * BoardProjection.WorldUnitsPerPixel, i == 0, train.HasCat(i), hinted && i == 0);
+                    (float)spacing * BoardProjection.WorldUnitsPerPixel, i == 0, train.HasCat(slot), hinted && i == 0);
             }
 
             var linkSize = (float)spacing * BoardProjection.WorldUnitsPerPixel;
@@ -256,6 +280,9 @@ namespace CatExpress.Game
                 link.localScale = new Vector3(linkSize * 0.25f, linkSize * 0.10f, length);
             }
         }
+
+        /// <summary>The first slot a view covers: view 0 is the engine, later views are one carriage slot each.</summary>
+        private static int SlotOf(Train train, int view) => view == 0 ? 0 : view + train.EngineCells - 1;
 
         private Point2 SampleCar(Train train, bool parked, double offset) =>
             parked ? TrainPath.Parked(train, layout, offset) : TrainPath.Car(train, layout, offset);

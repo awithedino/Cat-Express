@@ -24,6 +24,8 @@ namespace CatExpress.Game
         private GameObject passenger;
         [SerializeField, Tooltip("Highlight shown by Hint.")]
         private GameObject highlight;
+        [SerializeField, Tooltip("Optional point the steam leaves from, such as the chimney of a long engine. Empty: the car's own position.")]
+        private Transform steamAnchor;
 
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         // Material slot 0 of every painted renderer holds the baked paint ladder; other slots are neutral.
@@ -43,6 +45,9 @@ namespace CatExpress.Game
             RequireAll(emblemMaterials, nameof(emblemMaterials));
             paint = new MaterialPropertyBlock();
         }
+
+        /// <summary>Where the steam of this engine starts.</summary>
+        public Vector3 SteamOrigin => steamAnchor != null ? steamAnchor.position : transform.position;
 
         /// <summary>Tints the painted slots with the coat colour and shows the coat's emblem on the roofs.</summary>
         public void SetCoat(int coat, Color color)

@@ -1,0 +1,39 @@
+{
+  "schema": 2,
+  "id": "lvl-0012",
+  "name": "Rush hour (2-cell)",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 5, "h": 5 },
+  "rules": { "cap": 5, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 2, "cells": [[3, 3], [3, 2], [4, 2], [4, 3]] },
+    { "id": 1, "color": 2, "cells": [[0, 0], [0, 1], [0, 2], [0, 3]] },
+    { "id": 2, "color": 2, "cells": [[2, 1], [3, 1], [4, 1], [4, 0]] },
+    { "id": 3, "color": 1, "cells": [[2, 2], [1, 2], [1, 1], [1, 0], [2, 0]] },
+    { "id": 4, "color": 0, "cells": [[4, 4], [3, 4], [2, 4], [2, 3]] },
+    { "id": 5, "color": 0, "cells": [[0, 4], [1, 4], [1, 3]] }
+  ],
+  "timetable": [
+    { "color": 1 },
+    { "color": 2 },
+    { "color": 2 },
+    { "color": 0 }
+  ],
+  "solution": {
+    "taps": [1, 4, 0, 3, 2, 5],
+    "for": "sha256:62e76210a4c067c240332a3df2b1bccf491c347fc1a5dc4566b3138ee1b39649"
+  },
+  "metrics": {
+    "for": "sha256:62e76210a4c067c240332a3df2b1bccf491c347fc1a5dc4566b3138ee1b39649",
+    "simVersion": "reference-layout-1",
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 200,
+      "games": 200
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 200, "games": 200 }
+  }
+}

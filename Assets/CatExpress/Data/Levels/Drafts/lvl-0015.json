@@ -1,0 +1,43 @@
+{
+  "schema": 2,
+  "id": "lvl-0015",
+  "name": "Night express (2-cell)",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 6, "h": 6 },
+  "rules": { "cap": 6, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 3, "cells": [[2, 2], [3, 2], [3, 1], [3, 0]] },
+    { "id": 1, "color": 2, "cells": [[5, 4], [4, 4], [4, 5], [5, 5]] },
+    { "id": 2, "color": 1, "cells": [[4, 2], [5, 2], [5, 3], [4, 3], [3, 3]] },
+    { "id": 3, "color": 2, "cells": [[5, 1], [4, 1], [4, 0], [5, 0]] },
+    { "id": 4, "color": 3, "cells": [[3, 5], [3, 4], [2, 4], [2, 3]] },
+    { "id": 5, "color": 0, "cells": [[1, 4], [0, 4], [0, 5], [1, 5], [2, 5]] },
+    { "id": 6, "color": 2, "cells": [[0, 0], [1, 0], [2, 0], [2, 1]] },
+    { "id": 7, "color": 3, "cells": [[1, 3], [1, 2], [1, 1], [0, 1]] }
+  ],
+  "timetable": [
+    { "color": 2 },
+    { "color": 0 },
+    { "color": 3 },
+    { "color": 1 },
+    { "color": 3 },
+    { "color": 2 }
+  ],
+  "solution": {
+    "taps": [1, 3, 4, 5, 6, 7, 0, 2],
+    "for": "sha256:b9b7f845dfb6382995f6959a924a44f333faa14a7e2c7476765bee1c8004a8fb"
+  },
+  "metrics": {
+    "for": "sha256:b9b7f845dfb6382995f6959a924a44f333faa14a7e2c7476765bee1c8004a8fb",
+    "simVersion": "reference-layout-1",
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 0,
+      "games": 200
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 28, "games": 200 }
+  }
+}

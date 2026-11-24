@@ -151,6 +151,8 @@ Every row that changes a package or a Project Setting **needs Ari's explicit app
 
 ## 6. Architecture rules (proposed, from GDD §19 and the add-ons we have)
 
+The M4.1 Core and Levels spike accepts optional `rules.engineCells` (1 by default, or 2). Trains have one to five passenger carriages. Engine cells occupy physical track space and carry no cats. The eight prototype levels retain their one-cell engines and existing hashes. For a two-cell engine, `BoardView` draws one rigid engine from the `TrainEngineLong.prefab` variant across car slots 0 and 1; one-cell levels still use `TrainCar.prefab` unchanged. Eight two-cell copies of the prototype levels (`lvl-0009` to `lvl-0016`) live in `Data/Levels/Drafts/`, outside the playlist, and are played from the Level Lab. **This is a spike on branch `spike/engine-lab`; Ari has not decided whether two-cell engines are adopted** (the GDD still says one cell).
+
 These follow from the GDD's own testing goals (§19.5: the same input gives the same result, and CI replays every level's stored solution). **Proposed**: confirm them before the first game script is written (D5, D10).
 
 1. **Rules are plain C#**, with no `MonoBehaviour` and no `UnityEngine` types. The same code runs the game, the hint, the stuck check and the solver. Enforce it with a separate asmdef that sets `noEngineReferences`, so the solver and CI can run it headless.
@@ -167,12 +169,12 @@ Layout (names depend on the final game name, D10; `CatExpress` is used provision
 ```
 Assets/CatExpress/
   Scripts/Core/      exists: pure C# rules + solver (asmdef, noEngineReferences); LevelData/ holds the level model and validator (M0.1); Layout/ (reference layout, loop sizing, routes), Sim/ (simulation, state, events) and Bots/ (replay bot, soft-lock probe) built in M1
-  Scripts/Levels/    exists (M0.1): level JSON reader, formatter, hash, checks, migration (asmdef, noEngineReferences, Newtonsoft)
+  Scripts/Levels/    exists (M0.1): level JSON reader, formatter, hash, checks, migration, and the M4.2 Level Lab v0 authoring helpers (asmdef, noEngineReferences, Newtonsoft)
   Scripts/Game/      M3 controller, level database, board projection and paths, camera, world views and HUD
-  Scripts/Editor/    level-file commands and level database generation. Level Lab comes in M6
+  Scripts/Editor/    level-file commands, level database generation and the M4.2 Level Lab v0 window
   Tests/EditMode/    smoke, level, schema, layout, rules, soft-lock, golden replay, camera and safe area
   Tests/PlayMode/    M3 scene, autoplay, input, boosters and outcomes
-  Data/Levels/       exists (M0.1): lvl-0001.json to lvl-0008.json, Playlist.json
+  Data/Levels/       exists (M0.1): lvl-0001.json to lvl-0008.json, Playlist.json; Drafts/ holds Level Lab drafts outside the playlist (spike: lvl-0009 to lvl-0016)
   RailReference/    immutable presentation reference kit with prototype mesh dependencies
   Data/Config/      CameraLayout.asset
   Prefabs/          world and UI prefabs, including mesh models for the prototype
@@ -216,6 +218,10 @@ Assets/CatExpress/
 **After M4** (2026-11-21, live Editor, checked by Pylon): 220 EditMode and 5 PlayMode tests passed, including both eight-level replay paths and a feedback test on levels 1 and 8 that checks the sound cues fire. The Console showed zero errors and warnings. Portrait captures showed steam, the "Toot!", "!" and "No room!" bubbles, sparkles, loop glow and the meter flash. Scene reload and Play re-entry returned level 1 with no leftover bubbles, particles or voices. **Not checked:** how the sound and haptics feel (no device).
 
 **After the loop glow strip** (2026-11-24, live Editor, run by Helix, checked by Pylon): 262 EditMode and 11 PlayMode tests passed, including both eight-level replay paths. The Console showed zero errors and warnings. Level 8 captures at empty, 3/7, 5/7, 7/7 and a "No room!" tap showed the strip under the rails, with trains and steam drawn over it. Five level reloads and a Play re-entry left one strip and no leftover glow.
+
+**After the two-cell engine spike and Level Lab v0** (2026-11-24, live Editor, branch `spike/engine-lab`, run by Helix, checked by Pylon): 288 EditMode and 12 PlayMode tests passed, including the 16 golden replays. All eight two-cell drafts won in Play mode through the Level Lab play path with their stored solutions, with cats leaving only from carriages. Level 8 with one-cell engines was pixel-identical at tick 0. The Console showed no errors from project code. Baseline addition: after MCP stops Play following a test run, Unity Test Framework 1.1.33 can log a `NullReferenceException` in its own `PlaymodeLauncher.BackgroundWatcher`; it is not from project code.
+
+**Watch item (2026-11-24):** two unexplained script reloads interrupted Play sessions and one PlayMode run; nothing on disk was found to have changed. Reloading scripts before a PlayMode run avoids a stale test job. Cause unknown.
 
 **PlayMode test runner side effect:** a PlayMode run writes its fast-play flags into `ProjectSettings/EditorSettings.asset` (and creates `ProjectSettings/SceneTemplateSettings.json`). The live Editor setting stays off. Restore `EditorSettings.asset` from git after a PlayMode run and never commit the change.
 
@@ -316,6 +322,7 @@ Nothing below has been done. Items marked ⚙ change a package or Project Settin
 | 2026-11-22 | Enabled soft shadows on the URP asset and `KeyLight.prefab`; the 2048 shadow map, single cascade and 50-unit distance stayed fixed. Rebaked the station deck's blue mask region with white paint so the gameplay tint carries the coat hue. Level 8 portrait verified the deck colours and unchanged trim. 253 EditMode and 10 PlayMode tests pass. |
 | 2026-11-22 | Restored train model proportions in `TrainCar.prefab` with uniform scales of 0.4643 (engine) and 1.0026 (carriage), preserving model lengths and wheel contact. Adjusted the carriage passenger height and engine hint width. Verified the round emblems, coupler fit and passenger clearance in level 8. 253 EditMode and 10 PlayMode tests pass. |
 | 2026-11-22 | Carriage height lowered to 70% at Ari's request (`TrainCar.prefab` `CarriageModel` scale 1.0026, 0.70, 1.0026; re-seated; passenger lowered) so carriages read long and low from the 70° camera; length, width and spacing unchanged; PlayMode 10/10. **Open (Ari, on hold):** engine size: today's engine fills about 0.91 of a cell and looks small next to the carriage; a true two-cell engine would change the rules, level files, solver and golden traces; a visual-only version is capped at about 1.1 cells. |
+| 2026-11-24 | Spike on `spike/engine-lab` (Ari's request, not adopted yet): optional `rules.engineCells`, a long-engine view variant, Level Lab v0 (Editor window with engine size, `Drafts/` folder, id allocation, Editor-only play and solution recording, guarded against a stale lab session), and eight two-cell drafts that win in Play mode. Results for Ari: copies of levels 1–5 became easy (bots win 200 of 200), copies of 6–8 became hard (adversarial bot never wins). |
 | 2026-11-24 | KI-10 (1) fixed on `feat/m4-juice`: the loop glow is a soft strip under the station loop instead of a rail tint. Three PlayMode rail checks now test for a colour override, not for any property block (sprite renderers always carry one). |
 | 2026-11-24 | Drafted the M5 (game flow) plan in `Docs/IMPLEMENTATION_PLAN.md` for Ari's review: gates (close M4, decide S2), a proposed split into M5a boot and save, M5b economy and outcomes, M5c onboarding and settings, and 12 numbered questions. Docs only. |
 | 2026-11-24 | At Ari's request (gameplay), drafted side milestones M4.1 (two-cell engine spike, per-level `rules.engineCells`) and M4.2 (Level Lab v0) before M5, with 8 questions. Reopens the engine-size point that was on hold. Docs only. |

@@ -1,0 +1,38 @@
+{
+  "schema": 2,
+  "id": "lvl-0011",
+  "name": "Two platforms (2-cell)",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 5, "h": 5 },
+  "rules": { "cap": 5, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 2, "cells": [[1, 1], [0, 1], [0, 2], [0, 3], [0, 4]] },
+    { "id": 1, "color": 0, "cells": [[0, 0], [1, 0], [2, 0], [2, 1]] },
+    { "id": 2, "color": 1, "cells": [[1, 2], [1, 3], [2, 3], [3, 3], [4, 3]] },
+    { "id": 3, "color": 0, "cells": [[1, 4], [2, 4], [3, 4]] },
+    { "id": 4, "color": 1, "cells": [[4, 0], [3, 0], [3, 1], [3, 2], [2, 2]] }
+  ],
+  "timetable": [
+    { "color": 1 },
+    { "color": 2 },
+    { "color": 1 },
+    { "color": 0 }
+  ],
+  "solution": {
+    "taps": [1, 4, 0, 2, 3],
+    "for": "sha256:36a7406bd770bc7129973e6fc3217e752644e21bd793aa18067978e408fc06a6"
+  },
+  "metrics": {
+    "for": "sha256:36a7406bd770bc7129973e6fc3217e752644e21bd793aa18067978e408fc06a6",
+    "simVersion": "reference-layout-1",
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 200,
+      "games": 200
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 200, "games": 200 }
+  }
+}

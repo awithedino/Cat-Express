@@ -53,6 +53,7 @@ MonoBehaviour:
   tunnelPrefab: {fileID: 3300376299133609935, guid: 248f75ef098d10e42a4b1a020d6bc174, type: 3}
   depotPrefab: {fileID: 7343813564022645698, guid: 57b4930bd1089cf409d6d193fac2f17f, type: 3}
   trainCarPrefab: {fileID: 5209775404894535137, guid: 75db8dbe8ba15bd47997b2a260820372, type: 3}
+  longEnginePrefab: {fileID: 5063147815552460456, guid: e5c791cf6946cb24890987f1d948b1c2, type: 3}
   stationPrefab: {fileID: 8792158596757780222, guid: 188210bee8e446442ba981183998122c, type: 3}
   passengerPrefab: {fileID: 3489511825922262877, guid: 0e5f020aaaf6e1a44be85569ad60f753, type: 3}
   palette:
