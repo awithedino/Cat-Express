@@ -171,7 +171,7 @@ namespace CatExpress.Game
 
         private static IEnumerator LoadRoutine(string path, bool markLaunched)
         {
-            yield return screen.Hide();
+            yield return screen.Hide(path != MenuScene);
             AsyncOperation operation = null;
             try
             {
@@ -201,7 +201,7 @@ namespace CatExpress.Game
 
         private static IEnumerator ReplaceRoutine(Action load)
         {
-            yield return screen.Hide();
+            yield return screen.Hide(nightToDay: true);
             try { load(); }
             catch (Exception ex) { Debug.LogError("Could not load level: " + ex.Message); }
             yield return null;

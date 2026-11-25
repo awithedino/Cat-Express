@@ -18,6 +18,7 @@ namespace SandDrop
         [SerializeField] TabView homeTab;
         [SerializeField] TabView galleryTab;
         [SerializeField] HomeTabView homeView;
+        [SerializeField, Tooltip("Train and track shown on the Home tab.")] HomeTrainPass homeTrain;
         bool _shopReady;
 
         void Start()
@@ -30,6 +31,7 @@ namespace SandDrop
             UiParts.Need(homeTab, this, nameof(homeTab));
             UiParts.Need(galleryTab, this, nameof(galleryTab)).Hide();
             Tab(navBar.Current).Show(true);
+            UiParts.Need(homeTrain, this, nameof(homeTrain)).gameObject.SetActive(navBar.Current == NavTab.Home);
             if (navBar.Current == NavTab.Shop) Shop().ScrollToTop();
             homeView.SetLevel(AppFlow.StartingLevelIndex(levelDatabase) + 1, AppFlow.HasCompletedPlaylist(levelDatabase));
             if (AppFlow.RefillRequested)
@@ -63,6 +65,7 @@ namespace SandDrop
         {
             Tab(change.Hide).Hide();
             Tab(change.Show).Show(false);
+            homeTrain.gameObject.SetActive(change.Show == NavTab.Home);
             if (change.Show == NavTab.Shop) Shop().ScrollToTop();
         }
 

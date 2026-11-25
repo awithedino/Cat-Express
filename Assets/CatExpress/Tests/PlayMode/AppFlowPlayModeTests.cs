@@ -261,6 +261,74 @@ namespace CatExpress.Tests
             Assert.That(AppFlow.Economy.Coins, Is.EqualTo(initial.Coins - 300));
         }
 
+        [UnityTest]
+        public IEnumerator HomeTrainCrossesItsTrackAndParksWithReducedMotion()
+        {
+            UseSave(new MemorySave());
+            yield return OpenScene("MainMenu");
+            yield return null;
+            yield return WaitForScene("MainMenu");
+
+            var display = Find<HomeTrainPass>();
+            var train = Part<Transform>(display, "train");
+            var camera = Part<Camera>(display, "menuCamera");
+            var cars = train.GetComponentsInChildren<TrainCarView>();
+            Assert.That(cars, Has.Length.EqualTo(3));
+            Assert.That(cars.Count(car => Part<GameObject>(car, "cab").activeInHierarchy), Is.EqualTo(1));
+            Assert.That(cars.Count(car => Part<GameObject>(car, "carriage").activeInHierarchy), Is.EqualTo(2));
+
+            var rail = Part<Transform>(display, "track");
+            var sections = rail.Cast<Transform>().Where(child => child.gameObject.activeSelf).ToArray();
+            Assert.That(camera.WorldToViewportPoint(sections.First().position).x, Is.LessThanOrEqualTo(0f));
+            Assert.That(camera.WorldToViewportPoint(sections.Last().position).x, Is.GreaterThanOrEqualTo(1f));
+
+            var paintRenderer = Part<Renderer>(cars[0], "enginePaint", 0);
+            var paintBlock = new MaterialPropertyBlock();
+            var baseColor = Shader.PropertyToID("_BaseColor");
+            Color ReadPaint()
+            {
+                paintRenderer.GetPropertyBlock(paintBlock, 0);
+                return paintBlock.GetColor(baseColor);
+            }
+
+            float ViewportX() => camera.WorldToViewportPoint(train.position).x;
+            void AssertTrainIsEntering()
+            {
+                var heading = Mathf.Sign(train.right.x);
+                var entrance = heading > 0f ? 0f : 1f;
+                Assert.That((ViewportX() - entrance) * heading, Is.LessThanOrEqualTo(0f));
+            }
+
+            AssertTrainIsEntering();
+            var firstPaint = ReadPaint();
+            var direction = Mathf.Sign(train.right.x);
+            var exit = direction > 0f ? 1f : 0f;
+            var deadline = Time.realtimeSinceStartup + SceneTimeout;
+            while ((ViewportX() - exit) * direction < 0f && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That((ViewportX() - exit) * direction, Is.GreaterThanOrEqualTo(0f));
+
+            deadline = Time.realtimeSinceStartup + SceneTimeout;
+            while (ReadPaint() == firstPaint && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(ReadPaint(), Is.Not.EqualTo(firstPaint));
+            AssertTrainIsEntering();
+
+            AppFlow.SetSettings(true, true, true, true);
+            yield return null;
+            Assert.That(train.localPosition.x, Is.Zero);
+            yield return null;
+            Assert.That(train.localPosition.x, Is.Zero);
+
+            var nav = Find<NavBar>();
+            nav.Select(NavTab.Shop);
+            Assert.That(display.gameObject.activeSelf, Is.False);
+            nav.Select(NavTab.Home);
+            yield return null;
+            Assert.That(display.gameObject.activeSelf, Is.True);
+            Assert.That(train.localPosition.x, Is.Zero);
+        }
+
         private static IEnumerator WinAndShowResult(GameController game)
         {
             var sim = game.CurrentSimulation;

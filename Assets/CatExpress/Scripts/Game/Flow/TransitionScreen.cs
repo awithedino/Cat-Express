@@ -9,6 +9,8 @@ namespace CatExpress.Game
     {
         [SerializeField, Tooltip("Full-screen input-blocking cover.")]
         private CanvasGroup cover;
+        [SerializeField, Tooltip("Landscape and train artwork shown while the cover is visible.")]
+        private LoadingJourneyGraphic journey;
         [SerializeField, Min(0), Tooltip("Seconds to reveal a ready scene, using unscaled time.")]
         private float revealDuration = 0.25f;
         [SerializeField, Min(0), Tooltip("Seconds to cover the current scene, using unscaled time.")]
@@ -40,8 +42,23 @@ namespace CatExpress.Game
 
         private void OnDestroy() { if (instance == this) instance = null; }
 
-        internal IEnumerator Hide() => Fade(1, hideDuration);
-        internal IEnumerator Reveal() => Fade(0, revealDuration);
+        internal IEnumerator Hide(bool nightToDay)
+        {
+            if (journey != null) journey.Begin(nightToDay, AppFlow.ReducedMotion);
+            return Fade(1, hideDuration);
+        }
+
+        internal IEnumerator Reveal()
+        {
+            if (journey != null)
+            {
+                journey.ParkAfterPass();
+                while (journey != null && journey.IsMidPass) yield return null;
+            }
+            if (journey != null) journey.Finish(revealDuration);
+            yield return Fade(0, revealDuration);
+            if (journey != null) journey.Stop();
+        }
 
         private IEnumerator Fade(float target, float duration)
         {
