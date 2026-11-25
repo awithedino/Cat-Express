@@ -74,3 +74,89 @@ MonoBehaviour:
   glowPrefab: {fileID: 2085063616689325310, guid: 662bf5c734a24664c9304545d89c1699, type: 3}
   glowWidthScale: 1.6
   glowHeight: -0.02
+  couplerColor: {r: 0.2, g: 0.19, b: 0.22, a: 1}
+  couplerWidthShare: 0.07
+  couplerHeightShare: 0.07
+  plateauSettings:
+    height: 0.5
+    rampDepth: 32
+    minRampDepth: 12
+    frontMargin: 2
+    sideMargin: 8
+    backDepth: 40
+    ridgeHeight: 1
+    faceDepth: 16
+    ridgeTop: 20
+    tunnelDarkHeight: 0.3
+    tunnelDarkColor: {r: 0.09, g: 0.09, b: 0.11, a: 1}
+    sideSlope: 56
+    edgeWobble: 16
+    edgeWavelength: 90
+    cliffJitter: 0.2
+    cliffFacet: 30
+    shoulderMargin: 4
+    shoulderBlend: 14
+    gridStep: 4
+    fieldHalfExtent: 30
+    fieldColor: {r: 0.55, g: 0.72, b: 0.4, a: 1}
+    grassColor: {r: 0.6, g: 0.78, b: 0.38, a: 1}
+    rockColor: {r: 0.52, g: 0.47, b: 0.4, a: 1}
+    lipColor: {r: 0.72, g: 0.88, b: 0.45, a: 1}
+    footColor: {r: 0.36, g: 0.54, b: 0.27, a: 1}
+    rockBelowNormalY: 0.93
+    lipFromShare: 0.82
+    footToShare: 0.14
+  dressing:
+    seed: 4721
+    fieldMargin: {x: 30, y: 60, z: 30, w: 40}
+    minSpacing: 2
+    clearance: 4
+    minScale: 0.8
+    maxScale: 1.25
+    attemptsPerItem: 96
+    cliffApron: 12
+    cliffWallExtra: 12
+    trees:
+      prefabs:
+      - {fileID: 2456627617836018851, guid: 3b39ebceec9b7c8488cf932c9bd03c6c, type: 3}
+      - {fileID: 3478295248213955802, guid: afd3b5091f55afb46bef08087b1c39f0, type: 3}
+      - {fileID: 1668232934670417809, guid: a0af2cb616020d346a503fafa1c6bab7, type: 3}
+      plateauCount: 0
+      ridgeCount: 3
+      fieldCount: 6
+      cliffCount: 0
+      radius: 20
+    bushes:
+      prefabs:
+      - {fileID: 7816904950303046012, guid: 2b6f8420fdee9794b9d1998924010854, type: 3}
+      - {fileID: 9109930523994942977, guid: 1e3a6905e631c384387665897dd3bc90, type: 3}
+      plateauCount: 2
+      ridgeCount: 3
+      fieldCount: 6
+      cliffCount: 4
+      radius: 13
+    rocks:
+      prefabs:
+      - {fileID: 7958797694785437197, guid: 60d25ed21712f1141821e7254cf53682, type: 3}
+      - {fileID: 625181137565099554, guid: 6e54fece630578d49ad412e00dcc5d94, type: 3}
+      plateauCount: 2
+      ridgeCount: 4
+      fieldCount: 5
+      cliffCount: 6
+      radius: 10
+    grass:
+      prefabs:
+      - {fileID: 6206512539902589473, guid: 27c119814f30895409cfaa7321ee0fea, type: 3}
+      plateauCount: 6
+      ridgeCount: 6
+      fieldCount: 10
+      cliffCount: 6
+      radius: 7
+    flowers:
+      prefabs:
+      - {fileID: 7152060246548259431, guid: 5ee39f9849cc83a4f86f9bbacbcc60ef, type: 3}
+      plateauCount: 5
+      ridgeCount: 4
+      fieldCount: 10
+      cliffCount: 0
+      radius: 6

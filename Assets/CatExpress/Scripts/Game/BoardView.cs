@@ -51,6 +51,16 @@ namespace CatExpress.Game
         private float glowWidthScale = 1.6f;
         [SerializeField, Tooltip("Height of the glow strip, between the floor mats and the rails.")]
         private float glowHeight = -0.02f;
+        [SerializeField, Tooltip("Drawbar between an engine and its carriages.")]
+        private Color couplerColor = new Color(0.20f, 0.19f, 0.22f);
+        [SerializeField, Range(0.02f, 0.3f), Tooltip("Drawbar width as a share of the car spacing.")]
+        private float couplerWidthShare = 0.07f;
+        [SerializeField, Range(0.02f, 0.3f), Tooltip("Drawbar height as a share of the car spacing.")]
+        private float couplerHeightShare = 0.07f;
+        [SerializeField, Tooltip("Size of the raised grass plateau under the station loop.")]
+        private PlateauSettings plateauSettings = new PlateauSettings();
+        [SerializeField, Tooltip("Trees, bushes, rocks, grass and flowers around the board.")]
+        private DressingSettings dressing = new DressingSettings();
 
         private readonly Dictionary<int, (Train Train, TrainCarView[] Cars, Renderer[] Links, Transform Root, float[] Opacities)> rollingStock =
             new Dictionary<int, (Train, TrainCarView[], Renderer[], Transform, float[])>();
@@ -65,6 +75,9 @@ namespace CatExpress.Game
         private const float PairedTunnelDepthShare = 0.65f;
         private const float PairedLoopTunnelWidthScale = 0.95f;
         private const float PairedYardTunnelLengthShare = 0.8f;
+        private const float LongEngineOverhang = 0.7f;
+        private const double LoopTunnelWidthInCars = 1.65;
+        private const double DepotWidthInCars = 1.8;
         private RibbonView glow;
         private StationView[] stations;
         private Transform attempt;
@@ -76,7 +89,10 @@ namespace CatExpress.Game
         private Transform passengersGroup;
         private Transform tracksGroup;
         private ReferenceLayout layout;
+        private PlateauLayout plateau;
+        private TerrainShape shape;
         private RollingStockOpacity trainOpacity;
+        private readonly List<UnityEngine.Object> terrainAssets = new List<UnityEngine.Object>();
         private Mesh tunnelInteriorMesh;
         private Material tunnelInteriorMaterial;
         private float InteriorDepthInCars => layout.PairedTunnels
@@ -91,6 +107,7 @@ namespace CatExpress.Game
         private void OnDestroy()
         {
             trainOpacity?.Dispose();
+            ClearTerrain();
             if (tunnelInteriorMesh != null)
                 Destroy(tunnelInteriorMesh);
             if (tunnelInteriorMaterial != null)
@@ -152,6 +169,7 @@ namespace CatExpress.Game
         {
             trainOpacity?.Dispose();
             trainOpacity = new RollingStockOpacity();
+            ClearTerrain();
             if (attempt != null)
             {
                 attempt.gameObject.SetActive(false);
@@ -165,6 +183,10 @@ namespace CatExpress.Game
             attempt = new GameObject("Attempt").transform;
             attempt.SetParent(transform, false);
             layout = simulation.Layout;
+            plateau = layout.PairedTunnels ? new PlateauLayout(layout, PlateauSpecFor(layout)) : null;
+            shape = plateau != null ? new TerrainShape(layout, plateau, plateauSettings, ArchHalfWidth(layout),
+                ShellRear(layout.Car, 1f)) : null;
+            BuildTerrain();
             yardGroup = Group("Yard", attempt);
             stationsGroup = Group("Stations", attempt);
             depotGroup = Group("Depot", attempt);
@@ -182,10 +204,10 @@ namespace CatExpress.Game
             {
                 PlaceTunnel($"YardTunnel{i}", layout.YardPortalX(i), layout.InMouth, layout.InWidth,
                     layout.Cs, layout.Cs, tunnelWidthScale, YardTunnelLengthShare);
-                PlaceTunnel($"LoopTunnel{i}", layout.LoopPortalX(i), layout.OutMouth, layout.Car * 1.65,
+                PlaceTunnel($"LoopTunnel{i}", layout.LoopPortalX(i), layout.OutMouth, layout.Car * LoopTunnelWidthInCars,
                     layout.Car, loopRailTile, loopWidthScale, 1f);
             }
-            PlaceBuilding(depotPrefab, depotGroup, "Home", layout.HouseIn, layout.Yc, layout.Car * 1.8, -90f)
+            PlaceBuilding(depotPrefab, depotGroup, "Home", layout.HouseIn, layout.Yc, layout.Car * DepotWidthInCars, -90f)
                 .SetAsFirstSibling();
 
             stations = new StationView[simulation.Stations.Count];
@@ -200,7 +222,7 @@ namespace CatExpress.Game
             {
                 var view = Instantiate(stationPrefab, platforms);
                 view.name = $"Station{i}";
-                view.transform.localPosition = BoardProjection.World(layout.StationX[i], layout.Yc);
+                view.transform.localPosition = Project(layout.StationX[i], layout.Yc);
                 view.transform.localScale = Vector3.one * (float)(stationSize * BoardProjection.WorldUnitsPerPixel);
                 if (layout.PairedTunnels)
                     view.SetDepth(2f);
@@ -230,7 +252,7 @@ namespace CatExpress.Game
                 {
                     links[i] = Instantiate(blockPrefab, couplers);
                     links[i].name = $"Coupler{i}";
-                    Tint(links[i], Color.Lerp(palette[train.Color], surfaceColors[3], 0.65f));
+                    Tint(links[i], couplerColor);
                 }
 
                 rollingStock.Add(train.Id, (train, views, links, root, new float[views.Length]));
@@ -293,9 +315,9 @@ namespace CatExpress.Game
                 var reach = centreSlots > 0 ? centreSlots * spacing : spacing * 0.22;
                 var front = SampleCar(train, parked, Math.Max(0, offset - reach));
                 var back = SampleCar(train, parked, offset + reach);
-                var direction = BoardProjection.World(front.X, front.Y) - BoardProjection.World(back.X, back.Y);
+                var direction = Project(front.X, front.Y) - Project(back.X, back.Y);
                 var height = parked && train.Lifted ? (float)train.Lift * 0.70f : 0.06f;
-                view.Draw(BoardProjection.World(point.X, point.Y, height), direction,
+                view.Draw(Project(point.X, point.Y, height), direction,
                     (float)spacing * BoardProjection.WorldUnitsPerPixel, i == 0, train.HasCat(slot), hinted && i == 0);
                 view.ApplyOpacity(trainOpacity, opacity);
             }
@@ -315,7 +337,7 @@ namespace CatExpress.Game
 
                 link.localPosition = (ahead.localPosition + behind.localPosition) * 0.5f + Vector3.up * (linkSize * 0.16f);
                 link.localRotation = Quaternion.LookRotation(direction);
-                link.localScale = new Vector3(linkSize * 0.25f, linkSize * 0.10f, length);
+                link.localScale = new Vector3(linkSize * couplerWidthShare, linkSize * couplerHeightShare, length);
                 trainOpacity.Set(links[i], Mathf.Min(opacities[i], opacities[i + 1]));
             }
         }
@@ -338,7 +360,7 @@ namespace CatExpress.Game
 
                 var train = rollingStock[flyer.FromTrain].Train;
                 var point = layout.LoopPointAt(train.HeadS - flyer.FromCar * layout.Car);
-                hopOrigins.Add(flyer, BoardProjection.World(point.X, point.Y, 0.20f));
+                hopOrigins.Add(flyer, Project(point.X, point.Y, 0.20f));
             }
         }
 
@@ -432,10 +454,10 @@ namespace CatExpress.Game
             var cellSize = (float)layout.Cs * BoardProjection.WorldUnitsPerPixel;
             var corners = new[]
             {
-                BoardProjection.World(layout.LaneLeft, layout.LaneTop),
-                BoardProjection.World(layout.LaneRight, layout.LaneTop),
-                BoardProjection.World(layout.LaneRight, layout.LaneBottom),
-                BoardProjection.World(layout.LaneLeft, layout.LaneBottom)
+                Project(layout.LaneLeft, layout.LaneTop),
+                Project(layout.LaneRight, layout.LaneTop),
+                Project(layout.LaneRight, layout.LaneBottom),
+                Project(layout.LaneLeft, layout.LaneBottom)
             };
 
             for (var side = 0; side < corners.Length; side++)
@@ -505,7 +527,7 @@ namespace CatExpress.Game
             for (var i = 0; i < samples; i++)
             {
                 var point = layout.LoopPointAt(i * layout.P / samples);
-                points[i] = BoardProjection.World(point.X, point.Y, glowHeight);
+                points[i] = Project(point.X, point.Y, glowHeight);
             }
 
             glow = Instantiate(glowPrefab, parent);
@@ -562,10 +584,87 @@ namespace CatExpress.Game
         {
             var instance = Instantiate(prefab, parent);
             instance.name = name;
-            instance.SetLocalPositionAndRotation(BoardProjection.World(x, y), Quaternion.Euler(0f, yaw, 0f));
+            instance.SetLocalPositionAndRotation(Project(x, y), Quaternion.Euler(0f, yaw, 0f));
             var scale = (float)tile * BoardProjection.WorldUnitsPerPixel;
             instance.localScale = new Vector3(scale, scale, scale * lengthScale);
             return instance;
+        }
+
+        /// <summary>The raised loop zone of the current attempt; null for legacy layouts and before the first Build.</summary>
+        public PlateauLayout Plateau => plateau;
+
+        private void BuildTerrain()
+        {
+            if (plateau == null)
+                return;
+
+            var terrain = Group("Terrain", attempt);
+            Surface(terrain, "Field", PlateauTerrain.BuildField(plateauSettings.FieldHalfExtent), plateauSettings.FieldColor);
+            Surface(terrain, "Plateau", PlateauTerrain.BuildPlateau(shape), plateauSettings.GrassColor,
+                plateauSettings.RockColor, plateauSettings.LipColor, plateauSettings.FootColor, plateauSettings.TunnelDarkColor);
+            BuildDressing(Group("Dressing", terrain));
+        }
+
+        private void BuildDressing(Transform parent)
+        {
+            var items = TerrainDressing.Place(layout, plateau, dressing.ToSpec(plateauSettings.SideSlope,
+                (float)shape.OutputShellRear + plateauSettings.FaceDepth));
+            foreach (var item in items)
+            {
+                var prefab = dressing.For(item.Kind).Pick(item.Variant);
+                if (prefab == null)
+                    continue;
+
+                var piece = Instantiate(prefab, parent).transform;
+                var ground = PlateauTerrain.FieldHeight + (float)shape.Height(item.X, item.Y);
+                piece.localPosition = BoardProjection.World(item.X, item.Y, ground);
+                piece.localRotation = Quaternion.Euler(0f, (float)item.YawDegrees, 0f);
+                piece.localScale = Vector3.one * (float)item.Scale;
+            }
+        }
+
+        private void Surface(Transform parent, string label, Mesh mesh, params Color[] colors)
+        {
+            var surface = Group(label, parent);
+            surface.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var materials = new Material[colors.Length];
+            for (var i = 0; i < materials.Length; i++)
+            {
+                materials[i] = new Material(blockPrefab.sharedMaterial) { name = $"{label} {i}" };
+                materials[i].SetColor(BaseColor, colors[i]);
+                terrainAssets.Add(materials[i]);
+            }
+
+            surface.gameObject.AddComponent<MeshRenderer>().sharedMaterials = materials;
+            terrainAssets.Add(mesh);
+        }
+
+        private void ClearTerrain()
+        {
+            foreach (var asset in terrainAssets)
+            {
+                if (asset != null)
+                    Destroy(asset);
+            }
+
+            terrainAssets.Clear();
+        }
+
+        private Vector3 Project(double x, double y, float height = 0f) =>
+            BoardProjection.World(x, y, height + (plateau != null ? (float)plateau.HeightAt(y) : 0f));
+
+        // Stone shell behind a mouth, in stage pixels: the same depth PlaceTunnel gives the arch.
+        private double ShellRear(double car, float lengthShare) =>
+            car * lengthShare * (InteriorDepthInCars + LongEngineOverhang);
+
+        private double ArchHalfWidth(ReferenceLayout l) =>
+            Math.Max(l.InWidth * tunnelWidthScale, l.Car * LoopTunnelWidthInCars * PairedLoopTunnelWidthScale) * 0.5;
+
+        private PlateauSpec PlateauSpecFor(ReferenceLayout l)
+        {
+            var depot = l.Car * DepotWidthInCars;
+            return plateauSettings.ToSpec(ShellRear(l.Cs, YardTunnelLengthShare), ArchHalfWidth(l),
+                ShellRear(l.Car, 1f), depot, depot);
         }
 
         private static Transform Group(string name, Transform parent)
@@ -581,7 +680,7 @@ namespace CatExpress.Game
             track.name = label;
             var positions = new Vector3[points.Count];
             for (var i = 0; i < positions.Length; i++)
-                positions[i] = BoardProjection.World(points[i].X, points[i].Y);
+                positions[i] = Project(points[i].X, points[i].Y);
 
             track.Build(positions, (float)width * BoardProjection.WorldUnitsPerPixel, closed);
             return track;
@@ -591,7 +690,7 @@ namespace CatExpress.Game
         {
             var building = Instantiate(prefab, parent);
             building.name = label;
-            building.localPosition = BoardProjection.World(x, y);
+            building.localPosition = Project(x, y);
             building.localRotation = Quaternion.Euler(0f, yaw, 0f);
             building.localScale = Vector3.one * ((float)width * BoardProjection.WorldUnitsPerPixel);
             return building;
@@ -607,8 +706,7 @@ namespace CatExpress.Game
             // The stone prefab runs half a local unit behind its mouth. Extend it past the fade
             // so the roof can conceal the front of a long engine as its centre disappears.
             const float prefabDepth = 0.5f;
-            const float longEngineOverhang = 0.7f;
-            var shellDepthScale = (depth + carScale * longEngineOverhang * lengthShare) / prefabDepth;
+            var shellDepthScale = (depth + carScale * LongEngineOverhang * lengthShare) / prefabDepth;
             portal.localScale = new Vector3(scale.x * widthScale, scale.y * tunnelHeightScale,
                 scale.z * shellDepthScale);
             var localInteriorDepth = depth / shellDepthScale;
@@ -645,7 +743,7 @@ namespace CatExpress.Game
         {
             var block = Instantiate(blockPrefab, parent);
             block.name = label;
-            block.transform.localPosition = BoardProjection.World(x, y, height);
+            block.transform.localPosition = Project(x, y, height);
             block.transform.localScale = new Vector3((float)width * BoardProjection.WorldUnitsPerPixel,
                 height > 0 ? height * 2 : 0.04f, (float)depth * BoardProjection.WorldUnitsPerPixel);
             Tint(block, color);

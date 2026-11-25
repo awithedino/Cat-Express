@@ -117,7 +117,15 @@ namespace CatExpress.Tests
             var rows = ReferenceLayout.StationGridRows;
             var width = sim.Level.W;
             var height = sim.Level.H;
-            BoardTreeChecks.AssertChildren(attempt, "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
+            BoardTreeChecks.AssertChildren(attempt, "Terrain", "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Terrain"), "Field", "Plateau", "Dressing");
+            Assert.That(board.Plateau, Is.Not.Null, $"L{level} plateau");
+            Assert.That(board.Plateau.IsValid, Is.True, $"L{level} ramp fits behind the yard arches");
+            var raised = (float)board.Plateau.Height;
+            Assert.That(BoardTreeChecks.At(attempt, "Stations/Platforms/Station0").localPosition.y,
+                Is.EqualTo(raised).Within(1e-4f), $"L{level} stations stand on the plateau");
+            Assert.That(BoardTreeChecks.At(attempt, "Yard/Ring/Corners/Corner0").localPosition.y,
+                Is.EqualTo(0f).Within(1e-4f), $"L{level} the yard stays at ground level");
             BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Yard"), "Backdrop", "Ring");
             BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations"), "Backdrop", "Glow", "Ring", "Platforms");
             BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Depot"), "Home", "Branch");
@@ -243,13 +251,13 @@ namespace CatExpress.Tests
             }
 
             Assert.That(seen, Is.True, "A cat should hop during autoplay");
-            BoardTreeChecks.AssertChildren(BoardTreeChecks.Attempt(), "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.Attempt(), "Terrain", "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
 
             controller.Restart();
             yield return null;
             var fresh = BoardTreeChecks.Attempt();
             Assert.That(BoardTreeChecks.At(fresh, "Passengers").childCount, Is.Zero, "Markers are rebuilt on demand");
-            BoardTreeChecks.AssertChildren(fresh, "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
+            BoardTreeChecks.AssertChildren(fresh, "Terrain", "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
         }
     }
 }
