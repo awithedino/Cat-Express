@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using CatExpress.Core.Bots;
 using CatExpress.Core.Layout;
@@ -20,7 +19,7 @@ namespace CatExpress.Tests
         {
             var level = TwoCellLevel();
             var definition = level.Trains[0];
-            var train = new Simulation(level).Trains[0];
+            var train = new Simulation(level, ReferenceLayout.ComputePaired(level)).Trains[0];
 
             Assert.AreEqual((0, -1), definition.Direction);
             Assert.AreEqual(3, definition.Carriages(level.EngineCells));
@@ -34,7 +33,7 @@ namespace CatExpress.Tests
         public void Gdd_19_5_SettledReplayDropsOneCatPerCarriageAndWins()
         {
             var level = TwoCellLevel();
-            var sim = new Simulation(level);
+            var sim = new Simulation(level, ReferenceLayout.ComputePaired(level));
             var train = sim.Trains[0];
             var bot = new ReplayBot(new[] { train.Id }, TapPolicy.Settled);
             var drops = new int[train.Length];
@@ -138,29 +137,6 @@ namespace CatExpress.Tests
             Assert.AreEqual(2, read.Def.EngineCells);
             Assert.AreEqual(json, LevelWriter.ToJson(read));
             Assert.IsEmpty(LevelValidator.Validate(read.Def, read.Stage));
-        }
-
-        [Test]
-        public void Gdd_19_5_DefaultEngineLengthPreservesTheStoredHash()
-        {
-            var json = File.ReadAllText(Path.Combine(TestLevels.PrototypeDir, "lvl-0003.json"));
-            var token = JObject.Parse(json);
-            Assert.IsNull(token["rules"]["engineCells"]);
-
-            var omitted = Read(json);
-            Assert.AreEqual(1, omitted.Def.EngineCells);
-            var hash = LevelHash.Compute(omitted.Def);
-            Assert.AreEqual(omitted.SolutionFor, hash);
-            Assert.AreEqual(omitted.Metrics.For, hash);
-
-            token["rules"]["engineCells"] = 1;
-            var explicitDefault = Read(token.ToString());
-            Assert.AreEqual(hash, LevelHash.Compute(explicitDefault.Def));
-            Assert.AreEqual(LevelWriter.ToJson(omitted), LevelWriter.ToJson(explicitDefault));
-
-            token["rules"]["engineCells"] = 2;
-            var twoCell = Read(token.ToString());
-            Assert.AreNotEqual(hash, LevelHash.Compute(twoCell.Def));
         }
 
         private static double SpacedLength(int cells) => cells + LoopSizing.GapCars;

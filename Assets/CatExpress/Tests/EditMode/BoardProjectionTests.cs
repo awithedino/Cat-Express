@@ -40,7 +40,7 @@ namespace CatExpress.Tests
         {
             var database = AssetDatabase.LoadAssetAtPath<LevelDatabase>("Assets/CatExpress/Data/LevelDatabase.asset");
             var level = database.Load(number - 1).Def;
-            var layout = ReferenceLayout.Compute(level);
+            var layout = ReferenceLayout.ComputePaired(level);
             for (var y = 0; y < level.H; y++)
             {
                 for (var x = 0; x < level.W; x++)

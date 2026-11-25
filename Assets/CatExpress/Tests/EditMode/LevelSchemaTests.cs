@@ -66,7 +66,7 @@ namespace CatExpress.Tests
 
         private static LevelDocument EverythingSet()
         {
-            var doc = TestLevels.Level3Doc();
+            var doc = TestLevels.SampleLevelDoc();
             doc.Note = "note.key";
             doc.Tags.Add("tutorial");
             doc.Def.Stations = 4;

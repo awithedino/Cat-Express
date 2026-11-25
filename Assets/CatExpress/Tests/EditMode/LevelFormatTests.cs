@@ -11,14 +11,15 @@ namespace CatExpress.Tests
     {
         // Computed with Python on the same normalised data:
         // hashlib.sha256(json.dumps(playable, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
-        private const string Level3Hash = "sha256:dc846574dbc7252ba07b4316f39df76cc29959a17db40bb0a14c352c751d672a";
+        private const string SampleLevelHash = "sha256:f73d9f90d015bf57543d50aa2ff58d4d517dd69ef02d9f34fd6737ca148ad7cd";
 
-        private const string Level3CompactText =
-            "{\"blockers\":[],\"grid\":{\"h\":5,\"w\":4},\"rules\":{\"cap\":5,\"stations\":3},"
-            + "\"timetable\":[{\"color\":1,\"count\":3},{\"color\":2,\"count\":3},{\"color\":1,\"count\":3},{\"color\":0,\"count\":3}],"
-            + "\"trains\":[{\"cells\":[[1,1],[0,1],[0,2],[0,3]],\"color\":2,\"id\":0},{\"cells\":[[1,0],[2,0],[2,1]],\"color\":0,\"id\":1},"
-            + "{\"cells\":[[1,2],[1,3],[2,3],[3,3]],\"color\":1,\"id\":2},{\"cells\":[[2,4],[3,4]],\"color\":0,\"id\":3},"
-            + "{\"cells\":[[3,0],[3,1],[3,2],[2,2]],\"color\":1,\"id\":4}]}";
+        private const string SampleLevelCompactText =
+            "{\"blockers\":[],\"grid\":{\"h\":6,\"w\":5},\"rules\":{\"cap\":5,\"engineCells\":2,\"stations\":3},\"timetable\":[{\"color\":1,\"count\":3},{\"color\":2,\"count\":3},{\"color\":1,\"count\":3},{\"color\":0,\"count\":3}],\"trains\":["
+            + "{\"cells\":[[1,1],[0,1],[0,2],[0,3],[0,4]],\"color\":2,\"id\":0},"
+            + "{\"cells\":[[1,0],[2,0],[2,1],[3,1]],\"color\":0,\"id\":1},"
+            + "{\"cells\":[[1,2],[1,3],[2,3],[3,3],[4,3]],\"color\":1,\"id\":2},"
+            + "{\"cells\":[[2,4],[3,4],[4,4]],\"color\":0,\"id\":3},"
+            + "{\"cells\":[[0,5],[1,5],[2,5],[3,5],[4,5]],\"color\":1,\"id\":4}]}";
 
         private static LevelDocument ReadOk(string json)
         {
@@ -36,22 +37,22 @@ namespace CatExpress.Tests
             return issues;
         }
 
-        private static string Canonical() => LevelWriter.ToJson(TestLevels.Level3Doc());
+        private static string Canonical() => LevelWriter.ToJson(TestLevels.SampleLevelDoc());
 
         // ---- hash ----
 
         [Test]
         public void HashMatchesThePythonReference()
         {
-            Assert.AreEqual(Level3CompactText, LevelHash.CompactSortedText(TestLevels.Level3()));
-            Assert.AreEqual(Level3Hash, LevelHash.Compute(TestLevels.Level3()));
+            Assert.AreEqual(SampleLevelCompactText, LevelHash.CompactSortedText(TestLevels.SampleLevel()));
+            Assert.AreEqual(SampleLevelHash, LevelHash.Compute(TestLevels.SampleLevel()));
         }
 
         [Test]
         public void HashIgnoresNamesSolutionAndMetrics()
         {
-            var a = TestLevels.Level3Doc();
-            var b = TestLevels.Level3Doc();
+            var a = TestLevels.SampleLevelDoc();
+            var b = TestLevels.SampleLevelDoc();
             b.Name = "Something else";
             b.SolutionTaps = new List<int> { 0, 1, 2, 3, 4 };
             b.Metrics.EscapeRounds = 99;
@@ -61,13 +62,13 @@ namespace CatExpress.Tests
         [Test]
         public void HashChangesWhenThePlayableDataChanges()
         {
-            var a = TestLevels.Level3();
-            var b = TestLevels.Level3();
+            var a = TestLevels.SampleLevel();
+            var b = TestLevels.SampleLevel();
             b.Trains[3].Cells[1] = new Cell(3, 4);   // same cell as before
             Assert.AreEqual(LevelHash.Compute(a), LevelHash.Compute(b));
             b.Trains[0].Color = 3;
             Assert.AreNotEqual(LevelHash.Compute(a), LevelHash.Compute(b));
-            var c = TestLevels.Level3();
+            var c = TestLevels.SampleLevel();
             c.Cap = 6;
             Assert.AreNotEqual(LevelHash.Compute(a), LevelHash.Compute(c));
         }
@@ -75,8 +76,8 @@ namespace CatExpress.Tests
         [Test]
         public void HashDoesNotDependOnTrainListOrder()
         {
-            var a = TestLevels.Level3();
-            var b = TestLevels.Level3();
+            var a = TestLevels.SampleLevel();
+            var b = TestLevels.SampleLevel();
             b.Trains.Reverse();
             Assert.AreEqual(LevelHash.Compute(a), LevelHash.Compute(b));
         }
@@ -84,8 +85,8 @@ namespace CatExpress.Tests
         [Test]
         public void HashDependsOnTimetableOrder()
         {
-            var a = TestLevels.Level3();
-            var b = TestLevels.Level3();
+            var a = TestLevels.SampleLevel();
+            var b = TestLevels.SampleLevel();
             b.Timetable.Reverse();
             Assert.AreNotEqual(LevelHash.Compute(a), LevelHash.Compute(b));
         }
@@ -106,10 +107,10 @@ namespace CatExpress.Tests
         [Test]
         public void HashShapeIsChecked()
         {
-            Assert.IsTrue(LevelHash.IsWellFormed(Level3Hash));
+            Assert.IsTrue(LevelHash.IsWellFormed(SampleLevelHash));
             Assert.IsFalse(LevelHash.IsWellFormed("sha256:ABC"));
             Assert.IsFalse(LevelHash.IsWellFormed(null));
-            Assert.IsFalse(LevelHash.IsWellFormed(Level3Hash.ToUpperInvariant()));
+            Assert.IsFalse(LevelHash.IsWellFormed(SampleLevelHash.ToUpperInvariant()));
         }
 
         // ---- formatter ----
@@ -147,7 +148,7 @@ namespace CatExpress.Tests
         [Test]
         public void FormatterSortsTrainsByIdAndKeepsTimetableOrder()
         {
-            var doc = TestLevels.Level3Doc();
+            var doc = TestLevels.SampleLevelDoc();
             doc.Def.Trains.Reverse();
             var text = LevelWriter.ToJson(doc);
             var back = ReadOk(text);
@@ -158,10 +159,10 @@ namespace CatExpress.Tests
         [Test]
         public void ReadingThenWritingKeepsEverything()
         {
-            var doc = TestLevels.Level3Doc();
+            var doc = TestLevels.SampleLevelDoc();
             doc.Tags.Add("tutorial");
             doc.Note = "note.level3";
-            doc.Gen = new GenDoc { SpecId = "spec-3", SpecHash = Level3Hash, Seed = 12345, Generator = "levellab", Version = "0.1" };
+            doc.Gen = new GenDoc { SpecId = "spec-3", SpecHash = SampleLevelHash, Seed = 12345, Generator = "levellab", Version = "0.1" };
             doc.Metrics.MinSolvableCap = 5;
             doc.Extensions["x-comment"] = "kept";
             var text = LevelWriter.ToJson(doc);
@@ -175,7 +176,7 @@ namespace CatExpress.Tests
         [Test]
         public void StagedLevelsRoundTripWithoutLaterBlocks()
         {
-            var doc = TestLevels.Level3Doc();
+            var doc = TestLevels.SampleLevelDoc();
             doc.Stage = LevelStage.Layout;
             doc.SolutionTaps = null;
             doc.SolutionFor = null;
@@ -214,7 +215,7 @@ namespace CatExpress.Tests
         [Test]
         public void ReaderRejectsAFloatWhereAnIntegerBelongs()
         {
-            var json = Canonical().Replace("\"w\": 4", "\"w\": 4.0");
+            var json = Canonical().Replace("\"w\": 5", "\"w\": 5.0");
             Assert.IsTrue(ReadIssues(json).Any(i => i.Code == "V1" && i.Path == "grid.w"));
         }
 
@@ -251,8 +252,8 @@ namespace CatExpress.Tests
         public void ReaderRejectsABadStageOrOriginOrMissingField()
         {
             Assert.IsTrue(ReadIssues(Canonical().Replace("\"ready\"", "\"almost\"")).Any(i => i.Path == "stage"));
-            Assert.IsTrue(ReadIssues(Canonical().Replace("\"prototype\"", "\"magic\"")).Any(i => i.Path == "origin"));
-            Assert.IsTrue(ReadIssues(Canonical().Replace("\"name\": \"Two platforms\",\n  ", "")).Any(i => i.Path == "name"));
+            Assert.IsTrue(ReadIssues(Canonical().Replace("\"hand\"", "\"magic\"")).Any(i => i.Path == "origin"));
+            Assert.IsTrue(ReadIssues(Canonical().Replace("\"name\": \"Test yard\",\n  ", "")).Any(i => i.Path == "name"));
         }
 
         [Test]
@@ -277,13 +278,13 @@ namespace CatExpress.Tests
         public void ACleanLevelHasNoIssues()
         {
             var text = Canonical();
-            Assert.IsEmpty(LevelFileChecks.Check(ReadOk(text), "lvl-0003.json", text));
+            Assert.IsEmpty(LevelFileChecks.Check(ReadOk(text), "lvl-9003.json", text));
         }
 
         [Test]
         public void V10_StaleSolutionAndMetricsAreReported()
         {
-            var doc = TestLevels.Level3Doc();
+            var doc = TestLevels.SampleLevelDoc();
             doc.Def.Cap = 6;   // playable data changed, hashes did not
             var issues = LevelFileChecks.Check(doc);
             Assert.IsTrue(issues.Any(i => i.Code == "V10" && i.Path == "solution.for"), TestLevels.Codes(issues));
@@ -293,7 +294,7 @@ namespace CatExpress.Tests
         [Test]
         public void V10_AMalformedHashIsReported()
         {
-            var doc = TestLevels.Level3Doc();
+            var doc = TestLevels.SampleLevelDoc();
             doc.SolutionFor = "sha256:nope";
             Assert.IsTrue(LevelFileChecks.Check(doc).Any(i => i.Code == "V10" && i.Path == "solution.for"));
         }
@@ -301,8 +302,8 @@ namespace CatExpress.Tests
         [Test]
         public void V11_ANonCanonicalFileIsReported()
         {
-            var text = Canonical().Replace("\"w\": 4", "\"w\":4");
-            var issues = LevelFileChecks.Check(ReadOk(text), "lvl-0003.json", text);
+            var text = Canonical().Replace("\"w\": 5", "\"w\":5");
+            var issues = LevelFileChecks.Check(ReadOk(text), "lvl-9003.json", text);
             Assert.IsTrue(issues.Any(i => i.Code == "V11"), TestLevels.Codes(issues));
         }
 
@@ -310,13 +311,13 @@ namespace CatExpress.Tests
         public void V11_LineEndingStyleIsNotCompared()
         {
             var text = Canonical().Replace("\n", "\r\n");
-            Assert.IsEmpty(LevelFileChecks.Check(ReadOk(text), "lvl-0003.json", text));
+            Assert.IsEmpty(LevelFileChecks.Check(ReadOk(text), "lvl-9003.json", text));
         }
 
         [Test]
         public void V13_IdFormatAndFileNameAreChecked()
         {
-            var doc = TestLevels.Level3Doc();
+            var doc = TestLevels.SampleLevelDoc();
             Assert.IsTrue(LevelFileChecks.Check(doc, "lvl-0004.json").Any(i => i.Code == "V13"));
             doc.Id = "level3";
             doc.Def.Id = "level3";
@@ -326,7 +327,7 @@ namespace CatExpress.Tests
         [Test]
         public void V9Sanity_TheSolutionMustTapEveryTrainOnce()
         {
-            var doc = TestLevels.Level3Doc();
+            var doc = TestLevels.SampleLevelDoc();
             doc.SolutionTaps = new List<int> { 1, 4, 0, 2 };
             Assert.IsTrue(LevelFileChecks.Check(doc).Any(i => i.Code == "V9"), "a missing train");
             doc.SolutionTaps = new List<int> { 1, 4, 0, 2, 2 };
@@ -338,11 +339,11 @@ namespace CatExpress.Tests
         [Test]
         public void StageNeedsItsBlocks()
         {
-            var doc = TestLevels.Level3Doc();
+            var doc = TestLevels.SampleLevelDoc();
             doc.SolutionTaps = null;
             doc.SolutionFor = null;
             Assert.IsTrue(LevelFileChecks.Check(doc).Any(i => i.Code == "V0" && i.Path == "solution"));
-            doc = TestLevels.Level3Doc();
+            doc = TestLevels.SampleLevelDoc();
             doc.Metrics = null;
             Assert.IsTrue(LevelFileChecks.Check(doc).Any(i => i.Code == "V0" && i.Path == "metrics"));
         }
@@ -350,7 +351,7 @@ namespace CatExpress.Tests
         [Test]
         public void SemanticRulesRunThroughTheFileCheck()
         {
-            var doc = TestLevels.Level3Doc();
+            var doc = TestLevels.SampleLevelDoc();
             doc.Def.Cap = 2;
             Assert.IsTrue(LevelFileChecks.Check(doc).Any(i => i.Code == "V8"));
         }

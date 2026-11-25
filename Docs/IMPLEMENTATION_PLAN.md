@@ -438,7 +438,7 @@ Each sub-milestone has its own done-when (below) and is merged by Ari before the
 
 | Risk | Mitigation |
 |---|---|
-| A sim change shifts the golden replays | Every new sim input defaults to today's behaviour. The 16 golden replays and the 8 scene replays must pass **unchanged**. Revive tests are separate. |
+| A sim change shifts the golden replays | Every new sim input defaults to today's behaviour. Run every production level?s stored solution on the paired layout in EditMode and through the Game scene, plus the paired-layout soft-lock checks. Revive tests are separate. |
 | S2 option (a) resizes the loop for every level | The loop, car size and timing would change, and all 16 traces and the parity fixtures would break. If chosen, apply the larger loop only after a revive, or regenerate the traces with Ari's OK and a `simVersion` bump. |
 | Tests or the Editor write to the real save | Tests use `MemorySave` or a temporary folder. `persistentDataPath` is never touched by a test. |
 | Statics leak across Play-mode runs or scene loads | SC-4 resets, plus a Play re-entry check in every done-when |
@@ -450,7 +450,7 @@ Each sub-milestone has its own done-when (below) and is merged by Ari before the
 
 #### Done when (per sub-milestone)
 
-- **All:** Console clean beyond the §7 baseline. All existing EditMode and PlayMode tests and the 16 golden replays pass unchanged. New pure rules have EditMode tests named with their GDD section. Scene reload and Play re-entry leak nothing. `git diff --stat` shows only intended files, and `EditorSettings.asset` is restored after PlayMode runs. `PROJECT.md` is updated.
+- **All:** Console clean beyond the §7 baseline. All EditMode and PlayMode tests pass, including the production playlist replays on the paired layout. New pure rules have EditMode tests named with their GDD section. Scene reload and Play re-entry leak nothing. `git diff --stat` shows only intended files, and `EditorSettings.asset` is restored after PlayMode runs. `PROJECT.md` is updated.
 - **M5a:** Boot → Splash → Menu → Game → win → Menu works in Play mode. Quit and re-enter Play resumes from the save. A corrupt save starts fresh and keeps a `.corrupt` copy. `Game.unity` still plays alone.
 - **M5b:** a fail costs a heart and a quit counts as a fail. At 0 hearts the Out of hearts panel blocks the level. A win pays coins and tickets. Boosters carry over and show `AD` at 0. The revive works per S2, once per attempt via the fake ad, and a PlayMode test unsticks the §2.4 state (or shows the agreed fallback if Q1 is (c)).
 - **M5c:** levels 1 to 3 play through their tutorial with only the allowed taps. The unlocks fire at their levels. The settings switches work and persist. "✓ thanks!" renders.

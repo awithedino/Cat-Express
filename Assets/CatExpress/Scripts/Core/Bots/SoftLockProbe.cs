@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CatExpress.Core.Layout;
 using CatExpress.Core.LevelData;
 using CatExpress.Core.Sim;
 
@@ -73,9 +74,9 @@ namespace CatExpress.Core.Bots
         }
 
         /// <summary>Plays one game. <paramref name="capBonus"/> raises the capacity after the start without resizing the loop, as the +2 booster does.</summary>
-        public static Result Play(LevelDef level, ProbePolicy policy, uint seed, int capBonus = 0)
+        public static Result Play(LevelDef level, ProbePolicy policy, uint seed, int capBonus = 0, ReferenceLayout layout = null)
         {
-            var sim = new Simulation(level);
+            var sim = new Simulation(level, layout);
             sim.RaiseCapacity(capBonus);
             var rng = new Rng(seed);
             var quiet = 0;

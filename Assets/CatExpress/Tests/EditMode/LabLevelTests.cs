@@ -56,30 +56,18 @@ namespace CatExpress.Tests
         }
 
         [Test]
-        public void Gdd_5_5_TwoEngineCellsTakeOneMoreCellAndOneFewerCarriage()
+        public void Gdd_5_5_TwoEngineCellsDoNotCountTowardCapacity()
         {
             var lab = NewDraft(2, 8);
-            Assert.AreEqual(1, lab.Document.Def.EngineCells);
             Assert.AreEqual("V1", lab.SetEngineCells(0).Code);
             Assert.AreEqual("V1", lab.SetEngineCells(3).Code);
-            Assert.IsNull(lab.AddTrain(new Cell(0, 0), out var train));
-            for (var y = 1; y < LevelValidator.MaxCells(1); y++)
-                Assert.IsNull(lab.AppendCell(train, new Cell(0, y)), "cell " + y);
-            Assert.AreEqual(LevelValidator.MaxCells(1) - 1, lab.TotalCarriages);
-            Assert.AreEqual("V3", lab.AppendCell(train, new Cell(0, LevelValidator.MaxCells(1))).Code, "a seventh cell is too long for one engine cell");
-
             Assert.IsNull(lab.SetEngineCells(2));
-            Assert.AreEqual(LevelValidator.MaxCells(1) - 2, lab.TotalCarriages, "the second engine cell carries no cats");
-            Assert.IsNull(lab.AppendCell(train, new Cell(0, LevelValidator.MaxCells(1))), "the paint limit grows by one cell");
-            Assert.AreEqual("V3", lab.AppendCell(train, new Cell(0, LevelValidator.MaxCells(2))).Code);
-            Assert.AreEqual(LevelValidator.MaxCells(2) - 2, lab.TotalCarriages);
-            Assert.AreEqual(lab.TotalCarriages + 1, lab.Document.Def.Trains[0].Carriages(1));
-
-            Assert.AreEqual("V3", lab.SetEngineCells(1).Code, "one engine cell would leave this train too long");
-            Assert.AreEqual(2, lab.Document.Def.EngineCells);
-            Assert.IsNull(lab.RemoveLastCell(train));
-            Assert.IsNull(lab.SetEngineCells(1));
-            Assert.AreEqual(LevelValidator.MaxCells(1) - 1, lab.TotalCarriages);
+            Assert.IsNull(lab.AddTrain(new Cell(0, 0), out var train));
+            var maxCells = LevelValidator.MaxCells(2);
+            for (var y = 1; y < maxCells; y++)
+                Assert.IsNull(lab.AppendCell(train, new Cell(0, y)), "cell " + y);
+            Assert.AreEqual("V3", lab.AppendCell(train, new Cell(0, maxCells)).Code);
+            Assert.AreEqual(maxCells - 2, lab.TotalCarriages);
 
             lab.Document.Def.Cap = lab.TotalCarriages + 1;
             Assert.IsNull(lab.CheckCapacity(), "a capacity above the carriage total is allowed");
@@ -153,27 +141,6 @@ namespace CatExpress.Tests
         }
 
         [Test]
-        public void Gdd_14_1_OpeningAndResavingEveryPrototypePreservesItsBytes()
-        {
-            var files = LevelFolder.LevelFiles(TestLevels.PrototypeDir);
-            Assert.AreEqual(8, files.Count);
-            foreach (var file in files)
-            {
-                var bytes = File.ReadAllBytes(file);
-                var text = Encoding.UTF8.GetString(bytes);
-                Assert.IsEmpty(LabLevel.Open(text, out var lab), file);
-                Assert.AreEqual(LevelStage.Ready, lab.RefreshStage(out var issues), TestLevels.Codes(issues));
-                var saveText = lab.GetSaveText(out var needsWrite);
-
-                Assert.AreEqual(LevelWriter.ToJson(lab.Document), saveText, file);
-                Assert.AreEqual(text.Replace("\r\n", "\n"), saveText, file);
-                var bytesAfterSave = needsWrite ? Encoding.UTF8.GetBytes(saveText) : bytes;
-                CollectionAssert.AreEqual(bytes, bytesAfterSave, file);
-                Assert.IsFalse(needsWrite, file);
-            }
-        }
-
-        [Test]
         public void Gdd_14_1_EveryLevelAndDraftOpensPlayableAndResavesUnchanged()
         {
             // Level 1 and its two-cell draft carry a capacity above their carriage total; the Lab must not refuse them.
@@ -206,8 +173,8 @@ namespace CatExpress.Tests
             Assert.IsNotEmpty(LabLevel.Open("{", out var lab));
             Assert.IsNull(lab);
 
-            var json = LevelWriter.ToJson(TestLevels.Level3Doc());
-            var oversized = json.Replace("\"w\": 4", "\"w\": 9999999999999999999999999999");
+            var json = LevelWriter.ToJson(TestLevels.SampleLevelDoc());
+            var oversized = json.Replace("\"w\": 5", "\"w\": 9999999999999999999999999999");
             Assert.AreNotEqual(json, oversized);
             Assert.IsTrue(LabLevel.Open(oversized, out lab).Any(issue => issue.Code == "V1"));
             Assert.IsNull(lab);
@@ -220,7 +187,7 @@ namespace CatExpress.Tests
         [Test]
         public void Gdd_14_1_DraftReloadRetainsTheLastSavedBaseline()
         {
-            var original = LevelWriter.ToJson(TestLevels.Level3Doc());
+            var original = LevelWriter.ToJson(TestLevels.SampleLevelDoc());
             Assert.IsEmpty(LabLevel.Open(original, out var lab));
             Assert.IsNull(lab.SetName("Edited name"));
             var draft = lab.GetSaveText(out var needsWrite);

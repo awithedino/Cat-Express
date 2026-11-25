@@ -20,10 +20,6 @@ namespace CatExpress.Tests
         private const string ScenePath = "Assets/CatExpress/Scenes/Game.unity";
         private const int MaxTicks = 60 * 240;
         private const int FramesPerBatch = 30;
-        private readonly RegressionLevelFixture regression = new RegressionLevelFixture();
-
-        [TearDown]
-        public void TearDown() => regression.Dispose();
 
         [UnityTest]
         public IEnumerator M4_AutoplayLevelsOneAndEightPlayCuesAndResetFeedback()
@@ -32,7 +28,6 @@ namespace CatExpress.Tests
             yield return null;
 
             var controller = Object.FindObjectOfType<GameController>();
-            regression.Install(controller);
             var director = Object.FindObjectOfType<FeedbackDirector>();
             var audio = director.GetComponentInChildren<AudioCuePlayer>();
             var bubbles = Object.FindObjectOfType<TrainBubbles>();
@@ -41,6 +36,7 @@ namespace CatExpress.Tests
             var requests = new List<FeedbackRequest>();
             Assert.That(Object.FindObjectsOfType<AudioListener>(), Has.Length.EqualTo(1));
 
+            controller.LoadLevel(2);
             var initial = controller.CurrentSimulation;
             var blocked = initial.Trains.First(train => !initial.Probe(train, out _));
             var cell = blocked.Def.Cells.First();
@@ -115,8 +111,6 @@ namespace CatExpress.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var controller = Object.FindObjectOfType<GameController>();
-            regression.Install(controller);
-            yield return null; // Let FeedbackDirector clear the previous attempt before queuing bursts.
             var emitter = Object.FindObjectOfType<SteamEmitter>();
             var particles = SteamParticles(emitter);
             var trains = controller.CurrentSimulation.Trains;
@@ -137,7 +131,6 @@ namespace CatExpress.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var controller = Object.FindObjectOfType<GameController>();
-            regression.Install(controller);
             var board = Object.FindObjectOfType<BoardView>();
             var config = Resources.FindObjectsOfTypeAll<FeedbackConfig>().First();
             controller.LoadLevel(7);
@@ -148,7 +141,7 @@ namespace CatExpress.Tests
             Assert.That(properties.GetColor("_BaseColor").a, Is.Zero, "an empty loop shows no glow");
 
             var train = sim.Trains.First(t => sim.Probe(t, out _));
-            var cell = train.Def.Cells[1];
+            var cell = train.Def.Cells[train.EngineCells];
             var centre = sim.Layout.CellCentre(cell.X, cell.Y);
             Assert.That(controller.TapScreenPoint(Camera.main.WorldToScreenPoint(BoardProjection.World(centre.X, centre.Y))), Is.EqualTo(TapResult.Departed));
             Assert.That(sim.Load, Is.GreaterThan(0));
@@ -177,23 +170,15 @@ namespace CatExpress.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var controller = Object.FindObjectOfType<GameController>();
-            regression.Install(controller);
             var particles = SteamParticles(Object.FindObjectOfType<SteamEmitter>());
-            var data = new UnityEditor.SerializedObject(controller);
-            data.FindProperty("pairedTunnels").boolValue = false;
-            data.ApplyModifiedPropertiesWithoutUndo();
-            controller.Restart();
-            controller.LoadLevel(7);
+            controller.LoadLevel(GreyboxPlayModeTests.LossLevelIndex);
             var sim = controller.CurrentSimulation;
+            Assert.That(sim.Level.Id, Is.EqualTo("lvl-0028"));
             Button Find(string name) => Object.FindObjectsOfType<Button>().Single(button => button.gameObject.name == name);
             Find("ExtraLoop").onClick.Invoke();
             Find("Crane").onClick.Invoke();
-            var taps = new[]
-            {
-                (0, 0), (45, 1), (90, 3), (135, 2), (180, 4), (270, 7), (360, 5), (675, 9), (945, 6)
-            };
             var steamed = false;
-            foreach (var (tick, id) in taps)
+            foreach (var (tick, id, expected) in GreyboxPlayModeTests.LossTaps)
             {
                 while (sim.Ticks < tick && !sim.Ended)
                 {
@@ -202,9 +187,10 @@ namespace CatExpress.Tests
                 }
 
                 var train = sim.Trains.Single(t => t.Id == id);
-                var cell = train.Def.Cells[1];
+                var cell = train.Def.Cells[train.EngineCells];
                 var centre = sim.Layout.CellCentre(cell.X, cell.Y);
-                controller.TapScreenPoint(Camera.main.WorldToScreenPoint(BoardProjection.World(centre.X, centre.Y)));
+                Assert.That(controller.TapScreenPoint(Camera.main.WorldToScreenPoint(BoardProjection.World(centre.X, centre.Y))),
+                    Is.EqualTo(expected), $"Tick {tick}, train {id}");
                 yield return null;
             }
 

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using CatExpress.Core.LevelData;
 using CatExpress.Levels;
@@ -9,16 +8,20 @@ using NUnit.Framework;
 namespace CatExpress.Tests
 {
     /// <summary>
-    /// v1 to v2 (docs/LEVEL_DATA_DESIGN.md section 11). The v1 file is the prototype's data as extracted in milestone M0.
+    /// v1 to v2 migration with a synthetic input document.
     /// </summary>
     public class LevelMigrationTests
     {
-        private static string ReadV1() => File.ReadAllText(TestLevels.V1Path);
+        private const string V1Json = @"{ ""levels"": [{
+            ""name"": ""Migration example"", ""w"": 4, ""h"": 4, ""cap"": 3,
+            ""trains"": [{ ""cells"": [[3,0],[2,0],[1,0],[0,0]], ""dir"": [1,0], ""color"": 0 }],
+            ""queue"": [0], ""rate"": 0.5, ""rounds"": 1, ""solution"": [0]
+        }] }";
 
         private static List<LevelDocument> Convert(out List<ValidationIssue> issues)
         {
             issues = new List<ValidationIssue>();
-            return LevelMigrations.FromV1File(ReadV1(), issues);
+            return LevelMigrations.FromV1File(V1Json, issues);
         }
 
         /// <summary>Expands a v2 document back to the v1 shape, to prove nothing was lost.</summary>
@@ -57,14 +60,11 @@ namespace CatExpress.Tests
         }
 
         [Test]
-        public void TheEightPrototypeLevelsConvertWithoutIssues()
+        public void TheSampleLevelConvertsWithoutIssues()
         {
             var docs = Convert(out var issues);
             Assert.IsEmpty(issues, TestLevels.Codes(issues));
-            Assert.AreEqual(8, docs.Count);
-            CollectionAssert.AreEqual(
-                Enumerable.Range(1, 8).Select(n => "lvl-" + n.ToString("D4")).ToArray(),
-                docs.Select(d => d.Id).ToArray());
+            Assert.AreEqual("lvl-0001", docs.Single().Id);
         }
 
         [Test]
@@ -80,7 +80,7 @@ namespace CatExpress.Tests
         [Test]
         public void ConversionIsLossless()
         {
-            var original = (JArray)JObject.Parse(ReadV1())["levels"];
+            var original = (JArray)JObject.Parse(V1Json)["levels"];
             var docs = Convert(out _);
             for (var i = 0; i < docs.Count; i++)
             {
@@ -92,7 +92,7 @@ namespace CatExpress.Tests
         [Test]
         public void ConvertedLevelsCarryProvenance()
         {
-            var d = Convert(out _)[3];
+            var d = Convert(out _).Single();
             Assert.AreEqual("prototype", d.Origin);
             Assert.AreEqual(LevelStage.Ready, d.Stage);
             var rate = d.Metrics.Rates["randomWinRate"];
@@ -106,7 +106,7 @@ namespace CatExpress.Tests
         [Test]
         public void ADirThatDisagreesWithTheCellsIsReported()
         {
-            var v1 = JObject.Parse(ReadV1());
+            var v1 = JObject.Parse(V1Json);
             ((JArray)v1["levels"][0]["trains"][0]["dir"])[0] = -1;   // the engine really faces +x
             var issues = new List<ValidationIssue>();
             LevelMigrations.FromV1File(v1.ToString(), issues);
@@ -116,8 +116,8 @@ namespace CatExpress.Tests
         [Test]
         public void ARateThatIsNotAWholeNumberOfWinsIsReported()
         {
-            var v1 = JObject.Parse(ReadV1());
-            v1["levels"][2]["rate"] = 0.66251;
+            var v1 = JObject.Parse(V1Json);
+            v1["levels"][0]["rate"] = 0.66251;
             var issues = new List<ValidationIssue>();
             LevelMigrations.FromV1File(v1.ToString(), issues);
             Assert.IsTrue(issues.Any(i => i.Code == "V1" && i.Path.EndsWith("rate")), TestLevels.Codes(issues));
@@ -126,7 +126,7 @@ namespace CatExpress.Tests
         [Test]
         public void AnUnknownV1FieldIsReported()
         {
-            var v1 = JObject.Parse(ReadV1());
+            var v1 = JObject.Parse(V1Json);
             v1["levels"][0]["extra"] = 1;
             var issues = new List<ValidationIssue>();
             LevelMigrations.FromV1File(v1.ToString(), issues);

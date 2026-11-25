@@ -11,19 +11,24 @@ namespace CatExpress.Tests
     {
         public static string LevelsDir => Path.Combine(Application.dataPath, "CatExpress", "Data", "Levels");
 
-        public static string PrototypeDir => Path.Combine(LevelsDir, "Regression");
-
-        public static string V1Path => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Docs", "reference", "levels-v1.json"));
-
-        /// <summary>Prototype level 3, "Two platforms", built by hand (the numbers come from the prototype's LEVELS array).</summary>
-        public static LevelDef Level3()
+        public static IEnumerable<LevelDocument> ProductionLevels()
         {
-            var d = new LevelDef { Id = "lvl-0003", W = 4, H = 5, Cap = 5 };
-            d.Trains.Add(Train(0, 2, 1, 1, 0, 1, 0, 2, 0, 3));
-            d.Trains.Add(Train(1, 0, 1, 0, 2, 0, 2, 1));
-            d.Trains.Add(Train(2, 1, 1, 2, 1, 3, 2, 3, 3, 3));
-            d.Trains.Add(Train(3, 0, 2, 4, 3, 4));
-            d.Trains.Add(Train(4, 1, 3, 0, 3, 1, 3, 2, 2, 2));
+            var issues = new List<ValidationIssue>();
+            var documents = LevelFolder.CheckAll(LevelsDir, issues, out var playlist);
+            NUnit.Framework.Assert.IsEmpty(issues, Codes(issues));
+            foreach (var entry in playlist.Levels)
+                yield return documents[entry.Id];
+        }
+
+        /// <summary>Synthetic level with two-cell engines and four station requests.</summary>
+        public static LevelDef SampleLevel()
+        {
+            var d = new LevelDef { Id = "lvl-9003", W = 5, H = 6, Cap = 5, EngineCells = 2 };
+            d.Trains.Add(Train(0, 2, 1, 1, 0, 1, 0, 2, 0, 3, 0, 4));
+            d.Trains.Add(Train(1, 0, 1, 0, 2, 0, 2, 1, 3, 1));
+            d.Trains.Add(Train(2, 1, 1, 2, 1, 3, 2, 3, 3, 3, 4, 3));
+            d.Trains.Add(Train(3, 0, 2, 4, 3, 4, 4, 4));
+            d.Trains.Add(Train(4, 1, 0, 5, 1, 5, 2, 5, 3, 5, 4, 5));
             foreach (var c in new[] { 1, 2, 1, 0 })
             {
                 d.Timetable.Add(new TimetableEntry { Color = c });
@@ -32,26 +37,26 @@ namespace CatExpress.Tests
             return d;
         }
 
-        /// <summary>Level 3 as a finished ("ready") document with a valid solution and metrics.</summary>
-        public static LevelDocument Level3Doc()
+        /// <summary>Synthetic level as a finished ("ready") document with a valid solution and metrics.</summary>
+        public static LevelDocument SampleLevelDoc()
         {
-            var def = Level3();
+            var def = SampleLevel();
             var hash = LevelHash.Compute(def);
             var doc = new LevelDocument
             {
                 Id = def.Id,
-                Name = "Two platforms",
-                Origin = "prototype",
+                Name = "Test yard",
+                Origin = "hand",
                 Stage = LevelStage.Ready,
                 Def = def,
                 SolutionTaps = new List<int> { 1, 4, 0, 2, 3 },
                 SolutionFor = hash,
-                Metrics = new MetricsDoc { For = hash, SimVersion = "proto-instant-1", EscapeRounds = 3 },
+                Metrics = new MetricsDoc { For = hash, SimVersion = "test-instant", EscapeRounds = 3 },
             };
             doc.Metrics.Rates["randomWinRate"] = new RateDoc
             {
                 Model = "instant",
-                Bot = "prototype-offline",
+                Bot = "test-bot",
                 Wins = 265,
                 Games = 400,
                 Inferred = true,

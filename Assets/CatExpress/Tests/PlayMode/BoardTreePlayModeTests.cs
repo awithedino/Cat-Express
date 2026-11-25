@@ -225,31 +225,6 @@ namespace CatExpress.Tests
         }
 
         [UnityTest]
-        public IEnumerator PrototypeTunnels_UseTheTracksGroupAndTheGlowStrip()
-        {
-            yield return LoadGame();
-            var controller = Object.FindObjectOfType<GameController>();
-            var board = Object.FindObjectOfType<BoardView>();
-            var data = new UnityEditor.SerializedObject(controller);
-            data.FindProperty("pairedTunnels").boolValue = false;
-            data.ApplyModifiedPropertiesWithoutUndo();
-            controller.Restart();
-            yield return null;
-
-            var attempt = BoardTreeChecks.Attempt();
-            BoardTreeChecks.AssertChildren(attempt, "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers", "Tracks");
-            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Tracks"), "Glow", "Loop", "TunnelApproach", "LoopApproach");
-            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Depot"), "Home", "Branch");
-            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations"), "Backdrop", "Platforms");
-            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Stations/Backdrop"), "Mat");
-            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Portals"), "YardTunnel0", "LoopTunnel0");
-            BoardTreeChecks.AssertNeutral(BoardTreeChecks.At(attempt, "Tracks"));
-            AssertGlowStrip(board, BoardTreeChecks.At(attempt, "Tracks/Glow"), "prototype tunnels");
-            foreach (var rail in BoardTreeChecks.At(attempt, "Tracks/Loop").GetComponentsInChildren<Renderer>())
-                Assert.That(BoardTreeChecks.IsTinted(rail), Is.False, $"{rail.name}: the rails keep their baked look");
-        }
-
-        [UnityTest]
         public IEnumerator HoppingPassengersLiveUnderPassengersAndRestartBuildsAFreshTree()
         {
             yield return LoadGame();

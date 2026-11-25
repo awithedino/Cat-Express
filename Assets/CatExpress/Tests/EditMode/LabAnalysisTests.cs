@@ -80,7 +80,7 @@ namespace CatExpress.Tests
         [Test]
         public void Gdd_14_2_HandEditsKeepStaleDerivedDataAndLowerTheStage()
         {
-            var doc = TestLevels.Level3Doc();
+            var doc = TestLevels.SampleLevelDoc();
             doc.Origin = "generated";
             Assert.IsEmpty(LabLevel.Open(LevelWriter.ToJson(doc), out var lab));
             Assert.IsNull(lab.SetName("Renamed"));
