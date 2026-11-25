@@ -36,6 +36,28 @@ namespace CatExpress.Game
             return Mathf.Max(Mathf.Clamp(baseSize * factor, minimum, maximum), widthFit);
         }
 
+        /// <summary>The screen area the board is framed in: its aspect and its bottom and height as shares of the screen.</summary>
+        public readonly struct SafeFrame
+        {
+            public SafeFrame(float aspect, float bottom, float height)
+            {
+                Aspect = aspect;
+                Bottom = bottom;
+                Height = height;
+            }
+
+            public float Aspect { get; }
+            public float Bottom { get; }
+            public float Height { get; }
+        }
+
+        public static SafeFrame FrameFor(Rect safe, Vector2Int size) =>
+            new SafeFrame(safe.width / safe.height, safe.yMin / size.y, safe.height / size.y);
+
+        /// <summary>How far to slide an orthographic camera along its up axis so a point lands at a viewport height.</summary>
+        public static float AnchorShift(float anchorAlongUp, float orthographicSize, float viewportY) =>
+            anchorAlongUp - (viewportY - 0.5f) * 2f * orthographicSize;
+
         public static Rect SafeColumnAnchors(Rect safe, Vector2Int size)
         {
             var column = Mathf.Min(size.x, ColumnAspect * size.y);

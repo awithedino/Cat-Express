@@ -95,7 +95,9 @@ Material:
     - _Surface: 0
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.7137255, g: 0.80784315, b: 0.8745098, a: 1}
+    - _BadgeBounds: {r: 0, g: 0, b: 0, a: 0}
+    - _BadgeColor: {r: 0.26999995, g: 0.54999995, b: 0.78, a: 1}
+    - _BaseColor: {r: 0.8, g: 0.83, b: 0.86, a: 1}
     - _BeltColor: {r: 0.81, g: 0.9, b: 0.93, a: 1}
     - _ChassisColor: {r: 0.18999997, g: 0.16999996, b: 0.19999996, a: 1}
     - _Color: {r: 0.46666658, g: 0.5411765, b: 0.5960784, a: 1}

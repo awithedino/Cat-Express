@@ -12,9 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ea4419c7778f4c4d8f71c70c4cadc91, type: 3}
   m_Name: CameraLayout
   m_EditorClassIdentifier: 
-  baseSize: 4.5
+  baseSize: 4.2
   targetAspect: 0.46153846
   tallFactor: 0.5
   wideFactor: 0.5
-  minimumSize: 4.25
+  minimumSize: 4
   maximumSize: 5.75
+  bottomViewport: 0.085
+  pitch: 58
+  distance: 18
+  pickHeight: 0.3

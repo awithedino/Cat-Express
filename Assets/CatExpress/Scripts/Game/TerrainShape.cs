@@ -47,6 +47,39 @@ namespace CatExpress.Game
             return Plateau.Ramp.MaxY + bank * (Layout.InMouth - Plateau.Ramp.MaxY);
         }
 
+        /// <summary>True on the back wall of a yard arch's niche, where the tunnel shows dark.</summary>
+        public bool InYardTunnelWall(double x, double y) =>
+            YardOffset(x) < ArchHalfWidth && y <= Plateau.Ramp.MaxY + Settings.GridStep && y >= Plateau.Ramp.MinY - Settings.GridStep;
+
+        /// <summary>Hill that holds a yard arch: higher than its stone roof beside and behind it, open in front of the shell.</summary>
+        private double YardHill(double x, double y)
+        {
+            var mouth = Layout.InMouth;
+            var foot = Plateau.Ramp.MaxY;
+            if (y >= mouth)
+                return 0;
+
+            var offset = YardOffset(x) - ArchHalfWidth;
+            var hill = Plateau.Height + Settings.YardHillHeight;
+            var flank = 1 - Smooth(offset / Settings.YardHillFlank);
+            if (y >= foot)
+            {
+                // Beside the shell: a hill as tall as the roof, rising right behind the mouth line; the opening stays a floor.
+                var side = Smooth((offset + Settings.YardHillRise * 0.5) / Settings.YardHillRise);
+                return hill * side * flank * Smooth((mouth - y) / Settings.YardHillRise);
+            }
+
+            if (y <= Plateau.Ramp.MinY)
+                return 0;
+
+            // Behind the shell the hill closes over the opening, then settles onto the plateau top.
+            var closing = Smooth((foot - y) / Settings.YardHillRise);
+            var settle = Smooth((foot - y) / Math.Max(foot - Plateau.Ramp.MinY, 1));
+            return (closing * hill + (Plateau.Height - hill) * settle) * flank;
+        }
+
+        private double YardOffset(double x) => Math.Min(Math.Abs(x - Layout.YardPortalX(0)), Math.Abs(x - Layout.YardPortalX(1)));
+
         /// <summary>Terrain height above the field at a stage point, in world units.</summary>
         public double Height(double x, double y)
         {
@@ -69,7 +102,7 @@ namespace CatExpress.Game
                 profile = top + Settings.RidgeHeight * Smooth((HillFront(x) - y) / Settings.FaceDepth);
             else
                 profile = (top + Settings.RidgeHeight) * (1 - Smooth((ridgeRear - y) / Settings.BackDepth));
-            return profile * side;
+            return Math.Max(profile, YardHill(x, y)) * side;
         }
 
         // Breaks the slope into facets; zero at both ends, so the foot and the top edge keep their place.

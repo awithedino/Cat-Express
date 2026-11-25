@@ -118,7 +118,9 @@ namespace CatExpress.Tests
             var width = sim.Level.W;
             var height = sim.Level.H;
             BoardTreeChecks.AssertChildren(attempt, "Terrain", "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
-            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Terrain"), "Field", "Plateau", "Dressing");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Terrain"), "Field", "Plateau", "Ballast", "Dressing");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Terrain/Ballast"),
+                "LoopFringe", "Loop", "YardFringe", "Yard", "DepotFringe", "Depot");
             Assert.That(board.Plateau, Is.Not.Null, $"L{level} plateau");
             Assert.That(board.Plateau.IsValid, Is.True, $"L{level} ramp fits behind the yard arches");
             var raised = (float)board.Plateau.Height;

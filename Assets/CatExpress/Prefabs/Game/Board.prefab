@@ -74,6 +74,16 @@ MonoBehaviour:
   glowPrefab: {fileID: 2085063616689325310, guid: 662bf5c734a24664c9304545d89c1699, type: 3}
   glowWidthScale: 1.6
   glowHeight: -0.02
+  ballast:
+    concreteColor: {r: 0.5, g: 0.52, b: 0.55, a: 1}
+    widthShare: 0.82
+    height: -0.05
+    edgeJitter: 0.14
+    edgeWavelength: 0.22
+    fringeWidth: 0.05
+    fringeColor: {r: 0.36, g: 0.55, b: 0.28, a: 1}
+    sampleSpacing: 0.06
+    seed: 17
   couplerColor: {r: 0.2, g: 0.19, b: 0.22, a: 1}
   couplerWidthShare: 0.07
   couplerHeightShare: 0.07
@@ -87,7 +97,11 @@ MonoBehaviour:
     ridgeHeight: 1
     faceDepth: 16
     ridgeTop: 20
-    tunnelDarkHeight: 0.3
+    tunnelDarkHeight: 0
+    yardHillHeight: 0.4
+    yardHillRise: 14
+    yardHillFlank: 36
+    yardTunnelDarkHeight: 0
     tunnelDarkColor: {r: 0.09, g: 0.09, b: 0.11, a: 1}
     sideSlope: 56
     edgeWobble: 16

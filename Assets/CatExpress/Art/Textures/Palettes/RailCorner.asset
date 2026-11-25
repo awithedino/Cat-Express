@@ -15,13 +15,13 @@ MonoBehaviour:
   sourceMask: {fileID: 2800000, guid: 538210d6d4987f34396f4ed6b3d381f3, type: 3}
   red:
     serializedVersion: 2
-    rgba: 4289042297
+    rgba: 4292794836
   green:
     serializedVersion: 2
     rgba: 4283265949
   blue:
     serializedVersion: 2
-    rgba: 4286017122
+    rgba: 4289767070
   neutral:
     serializedVersion: 2
     rgba: 4284180593
@@ -32,3 +32,6 @@ MonoBehaviour:
   lineworkCutoff: 3
   valuePower: 1
   outputPath: Assets/CatExpress/Art/Textures/Baked/RailCorner.png
+  paintedParts: []
+  sideGray: 0.7
+  undersideGray: 0.45

@@ -26,8 +26,16 @@ namespace CatExpress.Game
         private float faceDepth = 16f;
         [SerializeField, Min(0f), Tooltip("Length of the flat hill top before it falls away, in stage pixels.")]
         private float ridgeTop = 20f;
-        [SerializeField, Min(0f), Tooltip("Height above the plateau up to which a tunnel's back wall is dark, in world units. About the arch roof.")]
-        private float tunnelDarkHeight = 0.3f;
+        [SerializeField, Min(0f), Tooltip("Height above the plateau up to which an output tunnel's back wall is dark, in world units. 0 turns it off: the game camera sees the wall above the stone roof, not through the opening.")]
+        private float tunnelDarkHeight = 0f;
+        [SerializeField, Min(0f), Tooltip("How far the hill around a yard arch rises above the plateau top, in world units. The plateau plus this must be higher than the arch roof.")]
+        private float yardHillHeight = 0.4f;
+        [SerializeField, Min(1f), Tooltip("Run over which the yard arch hill rises behind the mouth line and beside the shell, in stage pixels.")]
+        private float yardHillRise = 14f;
+        [SerializeField, Min(1f), Tooltip("Run over which the yard arch hill falls away to the plain slope on each side, in stage pixels.")]
+        private float yardHillFlank = 36f;
+        [SerializeField, Min(0f), Tooltip("Height up to which the back wall of a yard arch's niche is dark, in world units above the yard. 0 turns it off.")]
+        private float yardTunnelDarkHeight = 0f;
         [SerializeField, Tooltip("Back wall of a tunnel, seen inside an output arch.")]
         private Color tunnelDarkColor = new Color(0.09f, 0.09f, 0.11f);
         [SerializeField, Min(1f), Tooltip("Horizontal run of the plateau's side slopes, in stage pixels.")]
@@ -68,6 +76,10 @@ namespace CatExpress.Game
         public float Height => height;
         public float RidgeHeight => ridgeHeight;
         public float FaceDepth => faceDepth;
+        public float YardHillHeight => yardHillHeight;
+        public float YardHillRise => yardHillRise;
+        public float YardHillFlank => yardHillFlank;
+        public float YardTunnelDarkHeight => yardTunnelDarkHeight;
         public Color TunnelDarkColor => tunnelDarkColor;
         public float TunnelDarkHeight => tunnelDarkHeight;
         public float SideSlope => sideSlope;

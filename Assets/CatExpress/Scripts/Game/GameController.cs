@@ -134,6 +134,7 @@ namespace CatExpress.Game
             else
                 CurrentSimulation = new Simulation(document.Def, layout);
             board.Build(CurrentSimulation);
+            boardCamera.FrameBottom(board.FrameAnchor);
             hud.ResetForLevel(index + 1, LevelCount, document.Name);
             hud.SetHomeAvailable(appSession);
             displayedLoad = -1;

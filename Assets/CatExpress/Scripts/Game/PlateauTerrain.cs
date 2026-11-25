@@ -59,8 +59,10 @@ namespace CatExpress.Game
                     var v01 = v00 + columns + 1;
                     var v11 = v01 + 1;
                     var tunnel = shape.InTunnelWall(left + (c + 0.5) * stepX, rowY);
-                    Add(vertices, heights, settings, frontBand, wallBand, tunnel, top, ridge, v00, v10, v01, parts);
-                    Add(vertices, heights, settings, frontBand, wallBand, tunnel, top, ridge, v10, v11, v01, parts);
+                    var yardTunnel = shape.InYardTunnelWall(left + (c + 0.5) * stepX, rowY);
+                    var part = Classify(vertices, heights, settings, frontBand, wallBand, tunnel, yardTunnel, top, ridge,
+                        v00, v10, v01, v11);
+                    parts[part].AddRange(new[] { v00, v10, v01, v10, v11, v01 });
                 }
             }
 
@@ -92,13 +94,16 @@ namespace CatExpress.Game
             return mesh;
         }
 
-        private static void Add(Vector3[] vertices, float[] heights, PlateauSettings settings, bool frontBand,
-            bool wallBand, bool tunnel, float top, float ridge, int a, int b, int c, List<int>[] parts)
+        // One sub-mesh per grid cell, so the two triangles of a steep cell never take different colours.
+        private static int Classify(Vector3[] vertices, float[] heights, PlateauSettings settings, bool frontBand,
+            bool wallBand, bool tunnel, bool yardTunnel, float top, float ridge, int a, int b, int c, int d)
         {
             var part = 0;
-            var normal = Vector3.Cross(vertices[b] - vertices[a], vertices[c] - vertices[a]).normalized;
-            var average = (heights[a] + heights[b] + heights[c]) / 3f;
+            var normal = Vector3.Cross(vertices[d] - vertices[a], vertices[c] - vertices[b]).normalized;
+            var average = (heights[a] + heights[b] + heights[c] + heights[d]) * 0.25f;
             if (tunnel && normal.y < settings.RockBelowNormalY && average - top < settings.TunnelDarkHeight)
+                part = 4;
+            else if (yardTunnel && normal.y < settings.RockBelowNormalY && average < settings.YardTunnelDarkHeight)
                 part = 4;
             else if ((frontBand || wallBand || tunnel) && normal.y < settings.RockBelowNormalY)
             {
@@ -107,9 +112,7 @@ namespace CatExpress.Game
                 part = share > settings.LipFromShare ? 2 : share < settings.FootToShare ? 3 : 1;
             }
 
-            parts[part].Add(a);
-            parts[part].Add(b);
-            parts[part].Add(c);
+            return part;
         }
     }
 }

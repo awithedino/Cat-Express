@@ -18,7 +18,25 @@ namespace CatExpress.Game
         [SerializeField, Min(0.01f), Tooltip("Maximum compensated size before enforcing board fit.")]
         private float maximumSize = 5.75f;
 
+        [SerializeField, Range(0f, 0.4f), Tooltip("Screen height share between the bottom edge and the bottom of the yard.")]
+        private float bottomViewport = 0.085f;
+
+        [SerializeField, Range(40f, 80f), Tooltip("Downward tilt of the camera in degrees. Lower shows more of the sides of trains and buildings.")]
+        private float pitch = 58f;
+        [SerializeField, Min(1f), Tooltip("Distance from the camera to the board origin along its view direction, in world units.")]
+        private float distance = 18f;
+
+        [SerializeField, Range(0f, 1f), Tooltip("Height above the yard at which a tap is matched to a cell, in world units. Between the floor and the train roofs, so tapping a roof picks its own cell.")]
+        private float pickHeight = 0.3f;
+
+        public float BottomViewport => bottomViewport;
+        public float PickHeight => pickHeight;
+        public float Pitch => pitch;
+        public float Distance => distance;
+
         public bool IsValid =>
+            pitch >= 40f && pitch <= 80f && distance >= 1f && pickHeight >= 0f && pickHeight <= 1f &&
+            bottomViewport >= 0 && bottomViewport <= 0.4f &&
             minimumSize > 0 && baseSize >= minimumSize && baseSize <= maximumSize && maximumSize < float.PositiveInfinity &&
             targetAspect > 0 && targetAspect <= BoardProjection.ColumnAspect &&
             tallFactor >= 0 && tallFactor <= 1 && wideFactor >= 0 && wideFactor <= 1;

@@ -1,9 +1,11 @@
+using System.Text.RegularExpressions;
 using CatExpress.Core.Layout;
 using CatExpress.Core.LevelData;
 using CatExpress.Game;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace CatExpress.Tests
 {
@@ -32,6 +34,51 @@ namespace CatExpress.Tests
             Assert.That(anchors.xMax, Is.EqualTo(0.74f).Within(0.00001f));
             Assert.That(anchors.yMin, Is.EqualTo(20f / 900f).Within(0.00001f));
             Assert.That(anchors.yMax, Is.EqualTo(850f / 900f).Within(0.00001f));
+        }
+
+        [Test]
+        public void Gdd11_2_FrameFollowsTheSafeAreaAndTheAnchorLandsWhereAsked()
+        {
+            var size = new Vector2Int(1080, 2400);
+            var frame = BoardProjection.FrameFor(Rect.MinMaxRect(0, 96, 1080, 2280), size);
+            Assert.That(frame.Bottom, Is.EqualTo(96f / 2400f).Within(0.00001f));
+            Assert.That(frame.Height, Is.EqualTo(2184f / 2400f).Within(0.00001f));
+            Assert.That(frame.Aspect, Is.EqualTo(1080f / 2184f).Within(0.00001f));
+
+            foreach (var orthographicSize in new[] { 4f, 4.7f, 5.6f })
+            {
+                foreach (var viewportY in new[] { 0.05f, 0.2f })
+                {
+                    const float anchorAlongUp = 3.1f;
+                    var shift = BoardProjection.AnchorShift(anchorAlongUp, orthographicSize, viewportY);
+                    var landed = 0.5f + (anchorAlongUp - shift) / (2f * orthographicSize);
+                    Assert.That(landed, Is.EqualTo(viewportY).Within(0.00001f));
+                }
+            }
+        }
+
+        [TestCase("pitch", 30f, TestName = "CameraLayout_PitchTooLow_IsInvalid")]
+        [TestCase("pitch", 85f, TestName = "CameraLayout_PitchTooHigh_IsInvalid")]
+        [TestCase("distance", 0.5f, TestName = "CameraLayout_DistanceBelowOne_IsInvalid")]
+        [TestCase("pickHeight", 1.5f, TestName = "CameraLayout_PickHeightAboveOne_IsInvalid")]
+        [TestCase("bottomViewport", -0.1f, TestName = "CameraLayout_NegativeBottomViewport_IsInvalid")]
+        [TestCase("bottomViewport", 0.5f, TestName = "CameraLayout_BottomViewportAboveLimit_IsInvalid")]
+        public void CameraLayoutRejectsOutOfRangeValues(string field, float value)
+        {
+            var config = ScriptableObject.CreateInstance<CameraLayoutConfig>();
+            try
+            {
+                var serialized = new SerializedObject(config);
+                Assert.That(config.IsValid, Is.True, "the defaults are valid");
+                serialized.FindProperty(field).floatValue = value;
+                LogAssert.Expect(LogType.Error, new Regex("needs finite camera values"));
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                Assert.That(config.IsValid, Is.False);
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
         }
 
         [TestCase(1)]

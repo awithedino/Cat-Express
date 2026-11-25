@@ -51,6 +51,8 @@ namespace CatExpress.Game
         private float glowWidthScale = 1.6f;
         [SerializeField, Tooltip("Height of the glow strip, between the floor mats and the rails.")]
         private float glowHeight = -0.02f;
+        [SerializeField, Tooltip("Concrete bed under the rails, with an uneven grass line along its edge.")]
+        private BallastSettings ballast = new BallastSettings();
         [SerializeField, Tooltip("Drawbar between an engine and its carriages.")]
         private Color couplerColor = new Color(0.20f, 0.19f, 0.22f);
         [SerializeField, Range(0.02f, 0.3f), Tooltip("Drawbar width as a share of the car spacing.")]
@@ -76,6 +78,8 @@ namespace CatExpress.Game
         private const float PairedLoopTunnelWidthScale = 0.95f;
         private const float PairedYardTunnelLengthShare = 0.8f;
         private const float LongEngineOverhang = 0.7f;
+        private const int BallastCornerSegments = 8;
+        private const float InteriorRailShellShare = 0.97f;
         private const double LoopTunnelWidthInCars = 1.65;
         private const double DepotWidthInCars = 1.8;
         private RibbonView glow;
@@ -593,6 +597,9 @@ namespace CatExpress.Game
         /// <summary>The raised loop zone of the current attempt; null for legacy layouts and before the first Build.</summary>
         public PlateauLayout Plateau => plateau;
 
+        /// <summary>World point at the bottom middle of the stage, the same for every level, so the loop never moves on screen.</summary>
+        public Vector3 FrameAnchor => BoardProjection.World(ReferenceLayout.StageWidth * 0.5, ReferenceLayout.StageHeight);
+
         private void BuildTerrain()
         {
             if (plateau == null)
@@ -602,7 +609,67 @@ namespace CatExpress.Game
             Surface(terrain, "Field", PlateauTerrain.BuildField(plateauSettings.FieldHalfExtent), plateauSettings.FieldColor);
             Surface(terrain, "Plateau", PlateauTerrain.BuildPlateau(shape), plateauSettings.GrassColor,
                 plateauSettings.RockColor, plateauSettings.LipColor, plateauSettings.FootColor, plateauSettings.TunnelDarkColor);
+            BuildBallast(Group("Ballast", terrain));
             BuildDressing(Group("Dressing", terrain));
+        }
+
+        // A concrete bed under the rails, so the rails do not melt into the grass.
+        private void BuildBallast(Transform parent)
+        {
+            var loop = new List<Vector3>();
+            const int loopSamples = 192;
+            for (var i = 0; i < loopSamples; i++)
+            {
+                var point = layout.LoopPointAt(i * layout.P / loopSamples);
+                loop.Add(Project(point.X, point.Y, ballast.Height));
+            }
+
+            var unit = BoardProjection.WorldUnitsPerPixel * ballast.WidthShare;
+            Ballast(parent, "Loop", loop, (float)layout.StationTileSize * unit, true);
+
+            var yard = new List<Vector3>();
+            var radius = layout.Cs * 0.5;
+            var corners = new[]
+            {
+                (X: layout.LaneLeft + radius, Y: layout.LaneTop + radius, Start: 180.0),
+                (X: layout.LaneRight - radius, Y: layout.LaneTop + radius, Start: 270.0),
+                (X: layout.LaneRight - radius, Y: layout.LaneBottom - radius, Start: 0.0),
+                (X: layout.LaneLeft + radius, Y: layout.LaneBottom - radius, Start: 90.0)
+            };
+            foreach (var corner in corners)
+            {
+                for (var step = 0; step <= BallastCornerSegments; step++)
+                {
+                    var angle = (corner.Start + 90.0 * step / BallastCornerSegments) * Math.PI / 180.0;
+                    yard.Add(Project(corner.X + radius * Math.Cos(angle), corner.Y + radius * Math.Sin(angle),
+                        ballast.Height));
+                }
+            }
+
+            Ballast(parent, "Yard", yard, (float)layout.Cs * unit, true);
+            Ballast(parent, "Depot", new List<Vector3>
+            {
+                Project(layout.X1 + 2 * layout.R, layout.Yc, ballast.Height),
+                Project(layout.HouseIn, layout.Yc, ballast.Height)
+            }, (float)layout.StationTileSize * unit, false);
+        }
+
+        // The grass fringe is a slightly wider, slightly lower bed under the concrete, so it shows as an uneven line.
+        private void Ballast(Transform parent, string label, IReadOnlyList<Vector3> points, float width, bool closed)
+        {
+            var half = width * 0.5f;
+            var seed = ballast.Seed + label.Length * 31;
+            var lowered = new List<Vector3>(points.Count);
+            foreach (var point in points)
+                lowered.Add(point + Vector3.down * 0.004f);
+
+            var fringe = BallastMesh.Build(lowered, closed, half + ballast.FringeWidth, ballast.EdgeJitter * 1.6f,
+                ballast.EdgeWavelength * 0.7f, ballast.SampleSpacing, seed + 5, $"Ballast {label} fringe");
+            Surface(parent, label + "Fringe", fringe, ballast.FringeColor);
+
+            var bed = BallastMesh.Build(points, closed, half, ballast.EdgeJitter, ballast.EdgeWavelength,
+                ballast.SampleSpacing, seed, $"Ballast {label}");
+            Surface(parent, label, bed, ballast.ConcreteColor);
         }
 
         private void BuildDressing(Transform parent)
@@ -623,7 +690,7 @@ namespace CatExpress.Game
             }
         }
 
-        private void Surface(Transform parent, string label, Mesh mesh, params Color[] colors)
+        private Renderer Surface(Transform parent, string label, Mesh mesh, params Color[] colors)
         {
             var surface = Group(label, parent);
             surface.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -635,8 +702,10 @@ namespace CatExpress.Game
                 terrainAssets.Add(materials[i]);
             }
 
-            surface.gameObject.AddComponent<MeshRenderer>().sharedMaterials = materials;
+            var renderer = surface.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials = materials;
             terrainAssets.Add(mesh);
+            return renderer;
         }
 
         private void ClearTerrain()
@@ -709,7 +778,8 @@ namespace CatExpress.Game
             var shellDepthScale = (depth + carScale * LongEngineOverhang * lengthShare) / prefabDepth;
             portal.localScale = new Vector3(scale.x * widthScale, scale.y * tunnelHeightScale,
                 scale.z * shellDepthScale);
-            var localInteriorDepth = depth / shellDepthScale;
+            // The rail and its shadow run to the back wall of the shell, not just to where the engine fades.
+            var localInteriorDepth = prefabDepth * InteriorRailShellShare;
 
             var rail = Instantiate(yardStraightPrefab, portal);
             rail.name = "Interior Rail";
