@@ -19,6 +19,8 @@ namespace CatExpress.Game
         private TMP_Text feedback;
         [SerializeField, Tooltip("Restart the current level.")]
         private Button restart;
+        [SerializeField, Tooltip("Return to the main menu during an app session.")]
+        private Button home;
         [SerializeField, Tooltip("Arm or cancel the crane.")]
         private Button crane;
         [SerializeField, Tooltip("Increase the loop capacity.")]
@@ -37,6 +39,8 @@ namespace CatExpress.Game
         private TMP_Text resultBody;
         [SerializeField, Tooltip("Continue or retry action.")]
         private Button resultAction;
+        [SerializeField, Tooltip("Return to the main menu from the outcome panel.")]
+        private Button resultHome;
         [SerializeField, Tooltip("Outcome action button label.")]
         private TMP_Text resultLabel;
         [SerializeField, Tooltip("Loop meter colors for normal, near full and full.")]
@@ -44,13 +48,17 @@ namespace CatExpress.Game
 
         private Rect previousSafeArea;
         private Vector2Int previousSize;
+        private float levelLabelRight;
 
         public event Action RestartRequested;
         public event Action CraneRequested;
         public event Action ExtraLoopRequested;
         public event Action HintRequested;
         public event Action ResultAccepted;
+        public event Action HomeRequested;
         public bool ResultVisible => result.activeSelf;
+
+        private void Awake() => levelLabelRight = levelLabel.rectTransform.offsetMax.x;
 
         private void OnEnable()
         {
@@ -59,6 +67,10 @@ namespace CatExpress.Game
             extraLoop.onClick.AddListener(ExtraLoop);
             hint.onClick.AddListener(Hint);
             resultAction.onClick.AddListener(Accept);
+            if (home != null)
+                home.onClick.AddListener(OpenHome);
+            if (resultHome != null)
+                resultHome.onClick.AddListener(OpenHome);
         }
 
         private void OnDisable()
@@ -68,6 +80,10 @@ namespace CatExpress.Game
             extraLoop.onClick.RemoveListener(ExtraLoop);
             hint.onClick.RemoveListener(Hint);
             resultAction.onClick.RemoveListener(Accept);
+            if (home != null)
+                home.onClick.RemoveListener(OpenHome);
+            if (resultHome != null)
+                resultHome.onClick.RemoveListener(OpenHome);
         }
 
         private void Restart() => RestartRequested?.Invoke();
@@ -75,6 +91,21 @@ namespace CatExpress.Game
         private void ExtraLoop() => ExtraLoopRequested?.Invoke();
         private void Hint() => HintRequested?.Invoke();
         private void Accept() => ResultAccepted?.Invoke();
+        private void OpenHome() => HomeRequested?.Invoke();
+
+        public void SetHomeAvailable(bool available)
+        {
+            if (home != null)
+            {
+                home.gameObject.SetActive(available);
+                var label = levelLabel.rectTransform;
+                var offset = label.offsetMax;
+                var homeWidth = ((RectTransform)restart.transform).offsetMin.x - ((RectTransform)home.transform).offsetMin.x;
+                label.offsetMax = new Vector2(available ? levelLabelRight - homeWidth : levelLabelRight, offset.y);
+            }
+            if (resultHome != null)
+                resultHome.gameObject.SetActive(available);
+        }
 
         private void LateUpdate()
         {
@@ -126,7 +157,10 @@ namespace CatExpress.Game
             resultBody.text = won
                 ? (lastLevel ? "You cleared every yard." : "Ready for the next yard?")
                 : "The loop is jammed and no train can leave the yard.";
-            resultLabel.text = won ? (lastLevel ? "Play again" : "Continue") : "Retry";
+            var returnsHome = resultHome != null && resultHome.gameObject.activeSelf;
+            resultLabel.text = won ? (lastLevel ? (returnsHome ? "Home" : "Play again") : "Continue") : "Retry";
+            if (resultHome != null && returnsHome && won && lastLevel)
+                resultHome.gameObject.SetActive(false);
             result.SetActive(true);
         }
     }

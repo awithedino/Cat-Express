@@ -14,12 +14,19 @@ namespace CatExpress.Game
 
         public int Count => levels.Length;
 
-        public LevelDocument Load(int index)
+        public string LevelIdAt(int index) => LevelAssetAt(index).name;
+
+        private TextAsset LevelAssetAt(int index)
         {
             var file = levels[index];
             if (file == null)
                 throw new InvalidOperationException($"Missing level asset at playlist index {index}.");
+            return file;
+        }
 
+        public LevelDocument Load(int index)
+        {
+            var file = LevelAssetAt(index);
             var issues = new List<ValidationIssue>();
             var document = LevelReader.Read(file.text, issues);
             if (document != null)

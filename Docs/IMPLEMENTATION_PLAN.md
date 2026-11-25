@@ -363,9 +363,9 @@ Steam, sparkles, cat hop arc (drawn from simulation state), bubbles, loop meter 
 
 ### M5. Game flow (GDD §4.4, §7, §8, §11.4, §13, §16, §17.1, §19.6, §20)
 
-**M5 plan: DRAFT for Ari's review (2026-11-24). Not approved, nothing built.**
+**M5 status (2026-11-25).** Ari authorized starting the app shell. The first M5a implementation on `feat/m5a-game-flow` adds Boot, Splash and MainMenu, a train-themed loading cover and a versioned progress save. MainMenu shows the saved level. Game supports in-scene Retry and Continue, and the final win returns Home. The remaining work and open decisions below still guide M5a–M5c.
 
-**Goal.** Turn the one-scene greybox into a game you can play session after session. The game boots, routes to a home screen, starts a level with a start card, ends in real win or fail panels, and keeps progress, hearts, coins, tickets and boosters between levels. Levels 1 to 3 teach themselves. A player can finish all 8 levels in one go, quit, come back and continue.
+**Goal.** Turn the one-scene greybox into a game you can play session after session. The game boots, routes to a home screen, starts a level with a start card, ends in real win or fail panels, and keeps progress, hearts, coins, tickets and boosters between levels. Levels 1 to 3 teach themselves. A player can finish the 20-level production playlist, quit, come back and continue.
 
 #### Gates before M5 starts
 
@@ -416,9 +416,9 @@ Each sub-milestone has its own done-when (below) and is merged by Ari before the
 2. `Game/Services`: `Services`, `Bootstrap`, `JsonFileSave`, `MemorySave`, `SceneLoader` with the Editor fallback (SC-6), and the static resets (SC-4).
 3. `GameController`: `EnsureServices()`, reading the level from `LevelSession`, and writing the result to the save through `FlowRules`. The existing autoplay and Retry paths stay unchanged.
 4. Prefabs: `Bootstrap`, splash view, home screen view (Play, level list, coin and ticket counts), loading overlay only if a load is visible.
-5. Scenes, last and minimal: new `Boot.unity`, `Splash.unity` and `Menu.unity` built from prefab instances. `Game.unity` changes by at most one serialized reference, listed in the report.
-6. ⚙ **Build Settings scene list** (Boot, Splash, Menu, Game). This is a Project Settings change and needs Ari's explicit OK. Until then the SC-6 Editor fallback loads the scenes.
-7. PlayMode tests for Boot → Splash → Menu → Game → win → Menu → Continue, for quit and resume from a save file in a temporary folder, and for `Game.unity` opened alone.
+5. Scenes, last and minimal: `Boot.unity`, `Splash.unity` and `MainMenu.unity` are prefab instances. Game uses the updated HUD prefab.
+6. ⚙ **Build Settings scene list** (Boot, Splash, MainMenu, Game). This is a Project Settings change and needs Ari's explicit OK. Until then the SC-6 Editor fallback loads the scenes.
+7. PlayMode tests for fresh Boot → Splash → Game, returning Boot → Splash → MainMenu, Game → Continue or Retry, Game → MainMenu → saved level and final win → completed MainMenu. Check direct Game isolation and run the save file tests in a temporary directory.
 
 #### Files affected (expected)
 
@@ -451,7 +451,7 @@ Each sub-milestone has its own done-when (below) and is merged by Ari before the
 #### Done when (per sub-milestone)
 
 - **All:** Console clean beyond the §7 baseline. All EditMode and PlayMode tests pass, including the production playlist replays on the paired layout. New pure rules have EditMode tests named with their GDD section. Scene reload and Play re-entry leak nothing. `git diff --stat` shows only intended files, and `EditorSettings.asset` is restored after PlayMode runs. `PROJECT.md` is updated.
-- **M5a:** Boot → Splash → Menu → Game → win → Menu works in Play mode. Quit and re-enter Play resumes from the save. A corrupt save starts fresh and keeps a `.corrupt` copy. `Game.unity` still plays alone.
+- **M5a:** Fresh Boot → Splash → Game and returning Boot → Splash → MainMenu work in Play mode. A regular win advances the saved level and the final win returns to MainMenu. Quit and re-enter Play resumes from the save. A corrupt save starts fresh and keeps a `.corrupt` copy. `Game.unity` still plays alone.
 - **M5b:** a fail costs a heart and a quit counts as a fail. At 0 hearts the Out of hearts panel blocks the level. A win pays coins and tickets. Boosters carry over and show `AD` at 0. The revive works per S2, once per attempt via the fake ad, and a PlayMode test unsticks the §2.4 state (or shows the agreed fallback if Q1 is (c)).
 - **M5c:** levels 1 to 3 play through their tutorial with only the allowed taps. The unlocks fire at their levels. The settings switches work and persist. "✓ thanks!" renders.
 - **Not checkable here:** feel on a device, the real ad and IAP flows (M7), and the 5 outside testers from GDD §21 phase 3.

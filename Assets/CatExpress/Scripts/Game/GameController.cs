@@ -48,6 +48,7 @@ namespace CatExpress.Game
         private int displayedCrane = -1;
         private int displayedExtra = -1;
         private bool displayedArmed;
+        private bool appSession;
 
         public Simulation CurrentSimulation { get; private set; }
         public int LevelIndex => levelIndex;
@@ -67,23 +68,29 @@ namespace CatExpress.Game
 
         private void OnEnable()
         {
-            hud.RestartRequested += Restart;
+            hud.RestartRequested += RestartWithTransition;
             hud.CraneRequested += ArmCrane;
             hud.ExtraLoopRequested += UseExtraLoop;
             hud.HintRequested += RequestHint;
             hud.ResultAccepted += AcceptResult;
+            hud.HomeRequested += GoHome;
         }
 
         private void OnDisable()
         {
-            hud.RestartRequested -= Restart;
+            hud.RestartRequested -= RestartWithTransition;
             hud.CraneRequested -= ArmCrane;
             hud.ExtraLoopRequested -= UseExtraLoop;
             hud.HintRequested -= RequestHint;
             hud.ResultAccepted -= AcceptResult;
+            hud.HomeRequested -= GoHome;
         }
 
-        private void Start() => LoadLevel(Mathf.Clamp(startingLevel - 1, 0, LevelCount - 1));
+        private void Start()
+        {
+            appSession = AppFlow.IsSessionActive;
+            LoadLevel(appSession ? AppFlow.StartingLevelIndex(database) : Mathf.Clamp(startingLevel - 1, 0, LevelCount - 1));
+        }
 
         private void Update()
         {
@@ -99,6 +106,8 @@ namespace CatExpress.Game
 #if UNITY_EDITOR
             var next = LevelLabPlaySession.LoadOverride(gameObject.scene.path);
             labPlay = next == null ? null : new LevelLabPlaySession(next.Def.Trains.Count);
+            if (labPlay != null)
+                appSession = false;
             next ??= database.Load(index);
 #else
             var next = database.Load(index);
@@ -113,6 +122,7 @@ namespace CatExpress.Game
             CurrentSimulation = new Simulation(document.Def, layout);
             board.Build(CurrentSimulation);
             hud.ResetForLevel(index + 1, LevelCount, document.Name);
+            hud.SetHomeAvailable(appSession);
             displayedLoad = -1;
             displayedCrane = -1;
             RefreshHud();
@@ -120,18 +130,41 @@ namespace CatExpress.Game
 
         public void Restart() => LoadLevel(levelIndex);
 
+        private void RestartWithTransition()
+        {
+            if (appSession)
+                AppFlow.ReplaceLevel(Restart);
+            else
+                Restart();
+        }
+
+        private void GoHome()
+        {
+            if (appSession)
+                AppFlow.GoHome();
+        }
+
         private void AcceptResult()
         {
             if (!hud.ResultVisible)
                 return;
 
+            if (appSession && CurrentSimulation.Won && levelIndex + 1 == LevelCount)
+            {
+                GoHome();
+                return;
+            }
+
             var next = CurrentSimulation.Won ? (levelIndex + 1) % LevelCount : levelIndex;
-            LoadLevel(next);
+            if (appSession)
+                AppFlow.ReplaceLevel(() => LoadLevel(next));
+            else
+                LoadLevel(next);
         }
 
         private void ReadPointer()
         {
-            if (autoplay != null || CurrentSimulation.Ended)
+            if (AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
             if (Input.touchCount > 0)
@@ -150,7 +183,7 @@ namespace CatExpress.Game
         public TapResult TapScreenPoint(Vector2 position)
         {
             var sim = CurrentSimulation;
-            if (sim == null || autoplay != null || sim.Ended || !boardCamera.TryBoardPoint(position, out var point)
+            if (sim == null || AppFlow.IsTransitioning || autoplay != null || sim.Ended || !boardCamera.TryBoardPoint(position, out var point)
                 || !BoardProjection.TryCell(point, sim.Layout, sim.Level, out var cell))
                 return TapResult.Ignored;
 
@@ -173,7 +206,7 @@ namespace CatExpress.Game
 
         private void ArmCrane()
         {
-            if (autoplay != null || CurrentSimulation.Ended)
+            if (AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
             CurrentSimulation.ArmCrane();
@@ -183,7 +216,7 @@ namespace CatExpress.Game
 
         private void UseExtraLoop()
         {
-            if (autoplay != null || CurrentSimulation.Ended)
+            if (AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
             CurrentSimulation.UseExtraLoop();
@@ -193,7 +226,7 @@ namespace CatExpress.Game
 
         private void RequestHint()
         {
-            if (autoplay != null || CurrentSimulation.Ended)
+            if (AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
             if (CurrentSimulation.RequestHint() < 0)
@@ -205,7 +238,7 @@ namespace CatExpress.Game
         [ContextMenu("Autoplay Stored Solution")]
         public void StartAutoplay()
         {
-            if (!Application.isPlaying || CurrentSimulation == null)
+            if (!Application.isPlaying || CurrentSimulation == null || AppFlow.IsTransitioning)
                 return;
 
 #if UNITY_EDITOR
@@ -220,7 +253,7 @@ namespace CatExpress.Game
 
         public void AdvanceFrame(double seconds)
         {
-            if (CurrentSimulation == null)
+            if (CurrentSimulation == null || AppFlow.IsTransitioning)
                 return;
 
             if (feedbackRemaining > 0)
@@ -286,6 +319,8 @@ namespace CatExpress.Game
                         break;
                     case SimEventKind.Won:
                         resultRemaining = winPanelDelay;
+                        if (appSession && autoplay == null)
+                            AppFlow.RecordWin(database, levelIndex);
                         break;
                     case SimEventKind.OutOfMoves:
                         resultRemaining = failPanelDelay;
