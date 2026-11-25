@@ -1,0 +1,40 @@
+{
+  "schema": 2,
+  "id": "lvl-0029",
+  "name": "Hook and Whistle",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 5, "h": 5 },
+  "rules": { "cap": 4, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 1, "cells": [[0, 1], [0, 2], [0, 3], [1, 3], [1, 2]] },
+    { "id": 1, "color": 0, "cells": [[0, 0], [1, 0], [1, 1]] },
+    { "id": 2, "color": 0, "cells": [[4, 2], [4, 3], [4, 4]] },
+    { "id": 3, "color": 2, "cells": [[3, 0], [4, 0], [4, 1], [3, 1], [2, 1]] },
+    { "id": 4, "color": 0, "cells": [[3, 4], [3, 3], [3, 2], [2, 2]] },
+    { "id": 5, "color": 0, "cells": [[2, 3], [2, 4], [1, 4], [0, 4]] }
+  ],
+  "timetable": [
+    { "color": 0 },
+    { "color": 2 },
+    { "color": 0 },
+    { "color": 1 }
+  ],
+  "solution": {
+    "taps": [4, 1, 0, 3, 5, 2],
+    "for": "sha256:24280090e2cbc34be83179d1d6e6e655639fb36efe9f6124d7065464fb6dc88f"
+  },
+  "metrics": {
+    "for": "sha256:24280090e2cbc34be83179d1d6e6e655639fb36efe9f6124d7065464fb6dc88f",
+    "simVersion": "reference-layout-1",
+    "escapeRounds": 3,
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 300,
+      "games": 300
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 263, "games": 300 }
+  }
+}

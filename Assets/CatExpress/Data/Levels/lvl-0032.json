@@ -1,0 +1,40 @@
+{
+  "schema": 2,
+  "id": "lvl-0032",
+  "name": "Two More Seats",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 4, "h": 6 },
+  "rules": { "cap": 4, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 2, "cells": [[2, 2], [2, 3], [3, 3]] },
+    { "id": 1, "color": 0, "cells": [[2, 1], [1, 1], [1, 2], [1, 3], [0, 3]] },
+    { "id": 2, "color": 1, "cells": [[0, 5], [0, 4], [1, 4], [2, 4], [3, 4]] },
+    { "id": 3, "color": 0, "cells": [[0, 2], [0, 1], [0, 0], [1, 0], [2, 0]] },
+    { "id": 4, "color": 2, "cells": [[3, 5], [2, 5], [1, 5]] },
+    { "id": 5, "color": 2, "cells": [[3, 0], [3, 1], [3, 2]] }
+  ],
+  "timetable": [
+    { "color": 1 },
+    { "color": 0 },
+    { "color": 0 },
+    { "color": 2 }
+  ],
+  "solution": {
+    "taps": [2, 4, 5, 1, 3, 0],
+    "for": "sha256:bfa5e321cffdbb7c237f637b2b0f614749213570385aea8dd56a6d6f67c3a91a"
+  },
+  "metrics": {
+    "for": "sha256:bfa5e321cffdbb7c237f637b2b0f614749213570385aea8dd56a6d6f67c3a91a",
+    "simVersion": "reference-layout-1",
+    "escapeRounds": 4,
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 0,
+      "games": 300
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 215, "games": 300 }
+  }
+}

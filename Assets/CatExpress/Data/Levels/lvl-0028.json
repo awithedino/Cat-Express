@@ -1,0 +1,40 @@
+{
+  "schema": 2,
+  "id": "lvl-0028",
+  "name": "Bell and Basket",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 4, "h": 6 },
+  "rules": { "cap": 4, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 2, "cells": [[2, 2], [2, 3], [3, 3]] },
+    { "id": 1, "color": 0, "cells": [[0, 3], [1, 3], [1, 2], [1, 1], [2, 1]] },
+    { "id": 2, "color": 1, "cells": [[0, 5], [0, 4], [1, 4], [2, 4], [3, 4]] },
+    { "id": 3, "color": 0, "cells": [[2, 0], [1, 0], [0, 0], [0, 1], [0, 2]] },
+    { "id": 4, "color": 2, "cells": [[3, 5], [2, 5], [1, 5]] },
+    { "id": 5, "color": 2, "cells": [[3, 0], [3, 1], [3, 2]] }
+  ],
+  "timetable": [
+    { "color": 0 },
+    { "color": 1 },
+    { "color": 0 },
+    { "color": 2 }
+  ],
+  "solution": {
+    "taps": [1, 2, 4, 5, 3, 0],
+    "for": "sha256:0b7f501e713a67ef7bc3fa69a15cc225db759b138686c656825b85f2985fdd1e"
+  },
+  "metrics": {
+    "for": "sha256:0b7f501e713a67ef7bc3fa69a15cc225db759b138686c656825b85f2985fdd1e",
+    "simVersion": "reference-layout-1",
+    "escapeRounds": 3,
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 0,
+      "games": 300
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 258, "games": 300 }
+  }
+}

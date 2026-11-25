@@ -35,7 +35,7 @@ MonoBehaviour:
   tootText: Toot!
   blockerText: '!'
   noRoomText: No room!
-  thanksText: thanks!
+  thanksText: Thanks!
   wiggleSeconds: 0.4
   blockerWiggleStrength: 0.7
   wiggleAmplitude: 0.06

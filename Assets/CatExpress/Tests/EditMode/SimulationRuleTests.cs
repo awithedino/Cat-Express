@@ -27,7 +27,7 @@ namespace CatExpress.Tests
 
         static LevelDocument LoadDoc(int number)
         {
-            var path = Path.Combine(TestLevels.LevelsDir, "lvl-" + number.ToString("0000") + ".json");
+            var path = Path.Combine(TestLevels.PrototypeDir, "lvl-" + number.ToString("0000") + ".json");
             var issues = new List<ValidationIssue>();
             var doc = LevelReader.Read(File.ReadAllText(path), issues);
             Assert.IsNotNull(doc, TestLevels.Codes(issues));

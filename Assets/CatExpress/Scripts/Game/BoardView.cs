@@ -23,6 +23,14 @@ namespace CatExpress.Game
         private Transform rightJunctionPrefab;
         [SerializeField, Tooltip("Tunnel with its mouth centered on the origin and facing local positive Z.")]
         private Transform tunnelPrefab;
+        [SerializeField, Tooltip("Transparent floor gradient inside each tunnel.")]
+        private Shader tunnelInteriorShader;
+        [SerializeField, Min(1f), Tooltip("Extra room across a tunnel mouth, relative to its base width.")]
+        private float tunnelWidthScale = 1.30f;
+        [SerializeField, Min(1f), Tooltip("Extra headroom relative to the original tunnel model.")]
+        private float tunnelHeightScale = 1.65f;
+        [SerializeField, Min(0.1f), Tooltip("Depth of the visible inner rail and fade, measured in cars.")]
+        private float tunnelInteriorCars = 0.84f;
         [SerializeField, Tooltip("Depot with its door centered on the origin and facing local positive Z.")]
         private Transform depotPrefab;
         [SerializeField, Tooltip("Reusable engine and carriage prefab.")]
@@ -33,7 +41,7 @@ namespace CatExpress.Game
         private StationView stationPrefab;
         [SerializeField, Tooltip("Mesh marker used for an airborne passenger.")]
         private PassengerView passengerPrefab;
-        [SerializeField, Tooltip("Train and station colors in the level data palette order.")]
+        [SerializeField, ColorUsage(false, true), Tooltip("Train and station colors in the level data palette order.")]
         private Color[] palette;
         [SerializeField, Tooltip("Board surface colors, ordered loop, yard, grid and coupler trim.")]
         private Color[] surfaceColors;
@@ -44,8 +52,8 @@ namespace CatExpress.Game
         [SerializeField, Tooltip("Height of the glow strip, between the floor mats and the rails.")]
         private float glowHeight = -0.02f;
 
-        private readonly Dictionary<int, (Train Train, TrainCarView[] Cars, Renderer[] Links, Transform Root)> rollingStock =
-            new Dictionary<int, (Train, TrainCarView[], Renderer[], Transform)>();
+        private readonly Dictionary<int, (Train Train, TrainCarView[] Cars, Renderer[] Links, Transform Root, float[] Opacities)> rollingStock =
+            new Dictionary<int, (Train, TrainCarView[], Renderer[], Transform, float[])>();
         private static readonly string[] SideNames = { "Top", "Right", "Bottom", "Left" };
         private readonly Dictionary<Flyer, Vector3> hopOrigins = new Dictionary<Flyer, Vector3>();
         private readonly List<PassengerView> hopping = new List<PassengerView>();
@@ -54,6 +62,9 @@ namespace CatExpress.Game
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         // The fitted rail mesh is normalized to the full width of the curated tile's sleepers.
         private const double SleeperWidthShare = 0.649;
+        private const float PairedTunnelDepthShare = 0.65f;
+        private const float PairedLoopTunnelWidthScale = 0.95f;
+        private const float PairedYardTunnelLengthShare = 0.8f;
         private RibbonView glow;
         private StationView[] stations;
         private Transform attempt;
@@ -65,11 +76,26 @@ namespace CatExpress.Game
         private Transform passengersGroup;
         private Transform tracksGroup;
         private ReferenceLayout layout;
+        private RollingStockOpacity trainOpacity;
+        private Mesh tunnelInteriorMesh;
+        private Material tunnelInteriorMaterial;
+        private float InteriorDepthInCars => layout.PairedTunnels
+            ? tunnelInteriorCars * PairedTunnelDepthShare : tunnelInteriorCars;
+        private float YardTunnelLengthShare => layout.PairedTunnels ? PairedYardTunnelLengthShare : 1f;
 
         /// <summary>The glow strip under the loop rails of the current attempt; null before the first Build.</summary>
         public Renderer GlowRenderer => glow != null ? glow.Renderer : null;
 
         private void Awake() => paint = new MaterialPropertyBlock();
+
+        private void OnDestroy()
+        {
+            trainOpacity?.Dispose();
+            if (tunnelInteriorMesh != null)
+                Destroy(tunnelInteriorMesh);
+            if (tunnelInteriorMaterial != null)
+                Destroy(tunnelInteriorMaterial);
+        }
 
         /// <summary>The engine of a train while it is drawn; false while it is hidden or unknown.</summary>
         public bool TryGetEngine(int trainId, out Transform engine)
@@ -124,6 +150,8 @@ namespace CatExpress.Game
 
         public void Build(Simulation simulation)
         {
+            trainOpacity?.Dispose();
+            trainOpacity = new RollingStockOpacity();
             if (attempt != null)
             {
                 attempt.gameObject.SetActive(false);
@@ -148,10 +176,14 @@ namespace CatExpress.Game
             BuildYardRing(simulation.Level);
             BuildTracks();
 
+            var loopRailTile = layout.PairedTunnels ? layout.StationTileSize : layout.Car;
+            var loopWidthScale = layout.PairedTunnels ? PairedLoopTunnelWidthScale : tunnelWidthScale;
             for (var i = 0; i < (layout.PairedTunnels ? 2 : 1); i++)
             {
-                PlaceBuilding(tunnelPrefab, portalsGroup, $"YardTunnel{i}", layout.YardPortalX(i), layout.InMouth, layout.InWidth, 180f);
-                PlaceBuilding(tunnelPrefab, portalsGroup, $"LoopTunnel{i}", layout.LoopPortalX(i), layout.OutMouth, layout.Car * 1.65, 180f);
+                PlaceTunnel($"YardTunnel{i}", layout.YardPortalX(i), layout.InMouth, layout.InWidth,
+                    layout.Cs, layout.Cs, tunnelWidthScale, YardTunnelLengthShare);
+                PlaceTunnel($"LoopTunnel{i}", layout.LoopPortalX(i), layout.OutMouth, layout.Car * 1.65,
+                    layout.Car, loopRailTile, loopWidthScale, 1f);
             }
             PlaceBuilding(depotPrefab, depotGroup, "Home", layout.HouseIn, layout.Yc, layout.Car * 1.8, -90f)
                 .SetAsFirstSibling();
@@ -201,7 +233,7 @@ namespace CatExpress.Game
                     Tint(links[i], Color.Lerp(palette[train.Color], surfaceColors[3], 0.65f));
                 }
 
-                rollingStock.Add(train.Id, (train, views, links, root));
+                rollingStock.Add(train.Id, (train, views, links, root, new float[views.Length]));
             }
 
             Draw(simulation);
@@ -227,7 +259,10 @@ namespace CatExpress.Game
             var hidden = train.State == TrainState.Tunnel || train.State == TrainState.Gone;
             var parked = train.State == TrainState.Idle || (train.State == TrainState.Exit && train.Lifted);
             var spacing = parked || train.State == TrainState.Exit ? layout.Cs : layout.Car;
-            var (_, views, links, _) = rollingStock[train.Id];
+            var interiorCars = InteriorDepthInCars * (train.State == TrainState.Exit ? YardTunnelLengthShare : 1f);
+            // Move the fade toward the mouth so the shorter roof conceals the far end of the engine.
+            var fadeOffset = spacing * (tunnelInteriorCars - interiorCars) * 0.5;
+            var (_, views, links, _, opacities) = rollingStock[train.Id];
             for (var i = 0; i < views.Length; i++)
             {
                 var view = views[i];
@@ -236,19 +271,21 @@ namespace CatExpress.Game
                 var centreSlots = i == 0 ? (train.EngineCells - 1) * 0.5 : 0.0;
                 var offset = (slot + centreSlots) * spacing;
                 var point = default(Point2);
-                var visible = !hidden;
-                if (visible)
+                var opacity = hidden ? 0f : 1f;
+                if (!hidden)
                 {
                     point = SampleCar(train, parked, offset);
                     if (train.State == TrainState.Exit && !parked)
-                        visible = point.Y >= layout.InMouth;
+                        opacity = TunnelOpacity(point.Y, layout.InMouth + fadeOffset, spacing, interiorCars);
                     else if (train.State == TrainState.Emerge ||
                         (train.State == TrainState.Loop && offset > train.LoopDistance))
-                        visible = point.Y >= layout.OutMouth;
-                    else if (train.State == TrainState.Depot)
-                        visible = point.X <= layout.HouseIn;
+                        opacity = TunnelOpacity(point.Y, layout.OutMouth + fadeOffset, spacing, interiorCars);
+                    else if (train.State == TrainState.Depot && point.X > layout.HouseIn)
+                        opacity = 0f;
                 }
 
+                opacities[i] = opacity;
+                var visible = opacity > 0f;
                 view.gameObject.SetActive(visible);
                 if (!visible)
                     continue;
@@ -260,6 +297,7 @@ namespace CatExpress.Game
                 var height = parked && train.Lifted ? (float)train.Lift * 0.70f : 0.06f;
                 view.Draw(BoardProjection.World(point.X, point.Y, height), direction,
                     (float)spacing * BoardProjection.WorldUnitsPerPixel, i == 0, train.HasCat(slot), hinted && i == 0);
+                view.ApplyOpacity(trainOpacity, opacity);
             }
 
             var linkSize = (float)spacing * BoardProjection.WorldUnitsPerPixel;
@@ -278,8 +316,12 @@ namespace CatExpress.Game
                 link.localPosition = (ahead.localPosition + behind.localPosition) * 0.5f + Vector3.up * (linkSize * 0.16f);
                 link.localRotation = Quaternion.LookRotation(direction);
                 link.localScale = new Vector3(linkSize * 0.25f, linkSize * 0.10f, length);
+                trainOpacity.Set(links[i], Mathf.Min(opacities[i], opacities[i + 1]));
             }
         }
+
+        private static float TunnelOpacity(double y, double fadeEnd, double spacing, float interiorCars) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-(float)spacing * interiorCars, 0f, (float)(y - fadeEnd)));
 
         /// <summary>The first slot a view covers: view 0 is the engine, later views are one carriage slot each.</summary>
         private static int SlotOf(Train train, int view) => view == 0 ? 0 : view + train.EngineCells - 1;
@@ -553,6 +595,50 @@ namespace CatExpress.Game
             building.localRotation = Quaternion.Euler(0f, yaw, 0f);
             building.localScale = Vector3.one * ((float)width * BoardProjection.WorldUnitsPerPixel);
             return building;
+        }
+
+        private void PlaceTunnel(string label, double x, double mouth, double width, double car, double railTile,
+            float widthScale, float lengthShare)
+        {
+            var portal = PlaceBuilding(tunnelPrefab, portalsGroup, label, x, mouth, width, 180f);
+            var scale = portal.localScale;
+            var carScale = (float)(car / width);
+            var depth = carScale * InteriorDepthInCars * lengthShare;
+            // The stone prefab runs half a local unit behind its mouth. Extend it past the fade
+            // so the roof can conceal the front of a long engine as its centre disappears.
+            const float prefabDepth = 0.5f;
+            const float longEngineOverhang = 0.7f;
+            var shellDepthScale = (depth + carScale * longEngineOverhang * lengthShare) / prefabDepth;
+            portal.localScale = new Vector3(scale.x * widthScale, scale.y * tunnelHeightScale,
+                scale.z * shellDepthScale);
+            var localInteriorDepth = depth / shellDepthScale;
+
+            var rail = Instantiate(yardStraightPrefab, portal);
+            rail.name = "Interior Rail";
+            rail.SetLocalPositionAndRotation(new Vector3(0f, 0f, -localInteriorDepth * 0.5f), Quaternion.identity);
+            var railScale = (float)(railTile / width);
+            rail.localScale = new Vector3(railScale / widthScale, railScale / tunnelHeightScale, localInteriorDepth);
+
+            if (tunnelInteriorMesh == null)
+            {
+                if (tunnelInteriorShader == null)
+                    throw new InvalidOperationException("BoardView.tunnelInteriorShader is not set.");
+
+                tunnelInteriorMaterial = new Material(tunnelInteriorShader);
+                tunnelInteriorMesh = new Mesh { name = "Tunnel floor gradient" };
+                tunnelInteriorMesh.vertices = new[] { new Vector3(-0.42f, 0.085f, 0f), new Vector3(0.42f, 0.085f, 0f),
+                    new Vector3(-0.42f, 0.085f, -1f), new Vector3(0.42f, 0.085f, -1f) };
+                tunnelInteriorMesh.uv = new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one };
+                tunnelInteriorMesh.triangles = new[] { 0, 1, 2, 1, 3, 2 };
+                tunnelInteriorMesh.RecalculateBounds();
+            }
+
+            var shadow = Group("Interior Shadow", portal);
+            shadow.localScale = new Vector3(1f, 1f / tunnelHeightScale, localInteriorDepth);
+            shadow.gameObject.AddComponent<MeshFilter>().sharedMesh = tunnelInteriorMesh;
+            var renderer = shadow.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = tunnelInteriorMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         private void Block(Transform parent, string label, double x, double y, double width, double depth, float height, Color color)

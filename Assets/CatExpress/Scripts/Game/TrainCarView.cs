@@ -31,6 +31,8 @@ namespace CatExpress.Game
         // Material slot 0 of every painted renderer holds the baked paint ladder; other slots are neutral.
         private const int PaintSlot = 0;
         private MaterialPropertyBlock paint;
+        private MeshRenderer[] meshRenderers;
+        private float lastOpacity = 1f;
 
         private void Awake()
         {
@@ -44,6 +46,17 @@ namespace CatExpress.Game
             RequireAll(emblems, nameof(emblems));
             RequireAll(emblemMaterials, nameof(emblemMaterials));
             paint = new MaterialPropertyBlock();
+            meshRenderers = GetComponentsInChildren<MeshRenderer>(true);
+        }
+
+        internal void ApplyOpacity(RollingStockOpacity opacity, float alpha)
+        {
+            if (alpha == lastOpacity)
+                return;
+
+            lastOpacity = alpha;
+            foreach (var renderer in meshRenderers)
+                opacity.Set(renderer, alpha);
         }
 
         /// <summary>Where the steam of this engine starts.</summary>

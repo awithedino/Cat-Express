@@ -73,7 +73,9 @@ namespace CatExpress.Tests
             Assert.That(ring.Cast<Transform>().Sum(group => group.childCount), Is.EqualTo(5 + 2 * (columns + rows)));
             Assert.That(At(ring, "Top/JunctionLeft"), Is.Not.Null);
             Assert.That(At(ring, "Top/JunctionRight"), Is.Not.Null);
-            AssertChildren(At(ring, "Right"), "Tile0", "Tile1", "DepotJunction", "Tile2", "Tile3");
+            var right = Numbered("Tile", 0, rows).ToList();
+            right.Insert(rows / 2, "DepotJunction");
+            AssertChildren(At(ring, "Right"), right.ToArray());
         }
     }
 
@@ -156,11 +158,12 @@ namespace CatExpress.Tests
                 var root = BoardTreeChecks.At(trains, $"Train{train.Id}");
                 BoardTreeChecks.AssertChildren(root, "Cars", "Couplers");
                 var cars = BoardTreeChecks.At(root, "Cars");
+                var carriageCount = train.Length - train.EngineCells;
                 Assert.That(BoardTreeChecks.Names(cars), Is.EqualTo(
-                    new[] { "Engine" }.Concat(BoardTreeChecks.Numbered("Carriage", 1, train.Length - 1))), root.name);
+                    new[] { "Engine" }.Concat(BoardTreeChecks.Numbered("Carriage", train.EngineCells, carriageCount))), root.name);
                 Assert.That(cars.Cast<Transform>().All(car => car.GetComponent<TrainCarView>() != null), Is.True, root.name);
                 BoardTreeChecks.AssertChildren(BoardTreeChecks.At(root, "Couplers"),
-                    BoardTreeChecks.Numbered("Coupler", 0, train.Length - 1));
+                    BoardTreeChecks.Numbered("Coupler", 0, carriageCount));
                 Assert.That(board.TryGetTrainRoot(train.Id, out var found), Is.True);
                 Assert.That(found, Is.SameAs(root), "TryGetTrainRoot is Trains/Train{id}");
                 Assert.That(board.TryGetEngine(train.Id, out var engine) ? engine.parent : cars, Is.SameAs(cars));

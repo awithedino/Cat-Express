@@ -1,0 +1,38 @@
+{
+  "schema": 2,
+  "id": "lvl-0027",
+  "name": "Whisker Siding",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 4, "h": 5 },
+  "rules": { "cap": 4, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 0, "cells": [[0, 3], [1, 3], [2, 3], [2, 4], [1, 4]] },
+    { "id": 1, "color": 1, "cells": [[0, 2], [0, 1], [1, 1]] },
+    { "id": 2, "color": 1, "cells": [[0, 0], [1, 0], [2, 0]] },
+    { "id": 3, "color": 0, "cells": [[3, 0], [3, 1], [3, 2], [3, 3], [3, 4]] },
+    { "id": 4, "color": 1, "cells": [[1, 2], [2, 2], [2, 1]] }
+  ],
+  "timetable": [
+    { "color": 0 },
+    { "color": 1 },
+    { "color": 0 }
+  ],
+  "solution": {
+    "taps": [0, 3, 1, 2, 4],
+    "for": "sha256:652f8184d39177b94bc127e5d789f412b9ef68bf05665313a7d51aaa7e64c005"
+  },
+  "metrics": {
+    "for": "sha256:652f8184d39177b94bc127e5d789f412b9ef68bf05665313a7d51aaa7e64c005",
+    "simVersion": "reference-layout-1",
+    "escapeRounds": 3,
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 300,
+      "games": 300
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 300, "games": 300 }
+  }
+}

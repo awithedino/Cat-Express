@@ -135,7 +135,7 @@ namespace CatExpress.Core.Layout
         public bool PairedTunnels { get; private set; }
         /// <summary>One square on the station board. A platform fits two squares in its row.</summary>
         public double StationTileSize { get; private set; }
-        public const int StationGridRows = 4;
+        public const int StationGridRows = 2;
         public const int StationGridColumns = 2 * LevelDef.DefaultStations;
         private double LeftYardPortal { get; set; }
         private double RightLoopPortal { get; set; }

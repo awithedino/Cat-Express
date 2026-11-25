@@ -155,7 +155,7 @@ namespace CatExpress.Tests
         [Test]
         public void Gdd_14_1_OpeningAndResavingEveryPrototypePreservesItsBytes()
         {
-            var files = LevelFolder.LevelFiles(TestLevels.LevelsDir);
+            var files = LevelFolder.LevelFiles(TestLevels.PrototypeDir);
             Assert.AreEqual(8, files.Count);
             foreach (var file in files)
             {

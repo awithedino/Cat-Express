@@ -16,6 +16,8 @@ namespace CatExpress.Game
         private float waitingScale = 0.19f;
         [SerializeField, Min(0.01f), Tooltip("Scale of a delivered passenger marker.")]
         private float deliveredScale = 0.25f;
+        [SerializeField, Range(0f, 1f), Tooltip("Reduces the brighter station deck tint to match the train paint under game lighting.")]
+        private float coatBrightness = 0.70f;
 
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private readonly System.Collections.Generic.List<PassengerView> markers = new System.Collections.Generic.List<PassengerView>();
@@ -47,7 +49,9 @@ namespace CatExpress.Game
             if (properties == null)
                 properties = new MaterialPropertyBlock();
 
-            properties.SetColor(BaseColor, color);
+            var deckColor = required > 0 ? color * coatBrightness : color;
+            deckColor.a = color.a;
+            properties.SetColor(BaseColor, deckColor);
             platform.SetPropertyBlock(properties);
             while (markers.Count < required)
                 markers.Add(Instantiate(passengerPrefab, spots));

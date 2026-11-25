@@ -9,6 +9,7 @@ using CatExpress.Game;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using TMPro;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -21,6 +22,10 @@ namespace CatExpress.Tests
     {
         private const string ScenePath = "Assets/CatExpress/Scenes/Game.unity";
         private const int MaxTicks = 60 * 240;
+        private readonly RegressionLevelFixture regression = new RegressionLevelFixture();
+
+        [TearDown]
+        public void TearDown() => regression.Dispose();
 
         private readonly List<(int Tick, string Stream, string Value)> trace =
             new List<(int Tick, string Stream, string Value)>();
@@ -31,6 +36,7 @@ namespace CatExpress.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var controller = Object.FindObjectOfType<GameController>();
+            regression.Install(controller);
             var hud = Object.FindObjectOfType<GameHud>();
             UsePrototypeTunnels(controller);
             Assert.That(controller.LevelCount, Is.EqualTo(8));
@@ -115,12 +121,14 @@ namespace CatExpress.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var controller = Object.FindObjectOfType<GameController>();
+            Assert.That(controller.LevelCount, Is.EqualTo(20));
             var usedPortals = new HashSet<int>();
             for (var level = 0; level < controller.LevelCount; level++)
             {
                 controller.LoadLevel(level);
                 controller.StartAutoplay();
                 var sim = controller.CurrentSimulation;
+                Assert.That(sim.Level.EngineCells, Is.EqualTo(2), $"Level {level + 1}");
                 var layout = sim.Layout;
                 Assert.That(layout.PairedTunnels, Is.True);
                 Assert.That(layout.YardPortalX(0), Is.LessThan(layout.YardPortalX(1)));
@@ -260,6 +268,7 @@ namespace CatExpress.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var controller = Object.FindObjectOfType<GameController>();
+            regression.Install(controller);
             var hud = Object.FindObjectOfType<GameHud>();
             UsePrototypeTunnels(controller);
             controller.LoadLevel(7);
@@ -308,6 +317,7 @@ namespace CatExpress.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var controller = Object.FindObjectOfType<GameController>();
+            regression.Install(controller);
             var sim = controller.CurrentSimulation;
             var train = sim.Trains.First(t => !sim.Probe(t, out _));
 
@@ -381,6 +391,53 @@ namespace CatExpress.Tests
                 for (var i = 0; i < want.Length; i++)
                     Assert.That(got[i].Tick, Is.EqualTo(want[i].Tick).Within(2), $"L{level} {stream}[{i}]");
             }
+        }
+    }
+    internal sealed class RegressionLevelFixture
+    {
+        private LevelDatabase database;
+        private LevelDatabase original;
+        private GameController controller;
+
+        public void Install(GameController target)
+        {
+            controller = target;
+            database = ScriptableObject.CreateInstance<LevelDatabase>();
+            var serialized = new SerializedObject(database);
+            var levels = serialized.FindProperty("levels");
+            levels.arraySize = 8;
+            for (var i = 0; i < levels.arraySize; i++)
+            {
+                var id = $"lvl-{i + 1:0000}";
+                var asset = AssetDatabase.LoadAssetAtPath<TextAsset>($"Assets/CatExpress/Data/Levels/Regression/{id}.json");
+                Assert.That(asset, Is.Not.Null, $"Missing regression level {id}");
+                Assert.That(asset.name, Is.EqualTo(id));
+                levels.GetArrayElementAtIndex(i).objectReferenceValue = asset;
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var controllerData = new SerializedObject(controller);
+            var property = controllerData.FindProperty("database");
+            original = (LevelDatabase)property.objectReferenceValue;
+            property.objectReferenceValue = database;
+            controllerData.ApplyModifiedPropertiesWithoutUndo();
+            controller.LoadLevel(0);
+            Assert.That(controller.CurrentSimulation.Level.EngineCells, Is.EqualTo(1));
+        }
+
+        public void Dispose()
+        {
+            if (controller != null && original != null)
+            {
+                var serialized = new SerializedObject(controller);
+                serialized.FindProperty("database").objectReferenceValue = original;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+            if (database != null)
+                Object.DestroyImmediate(database);
+            database = null;
+            original = null;
+            controller = null;
         }
     }
 }

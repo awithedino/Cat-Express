@@ -1,0 +1,40 @@
+{
+  "schema": 2,
+  "id": "lvl-0033",
+  "name": "Milk Break",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 4, "h": 6 },
+  "rules": { "cap": 6, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 1, "cells": [[3, 4], [3, 3], [3, 2], [3, 1]] },
+    { "id": 1, "color": 0, "cells": [[3, 5], [2, 5], [2, 4]] },
+    { "id": 2, "color": 0, "cells": [[1, 5], [1, 4], [1, 3], [1, 2], [0, 2]] },
+    { "id": 3, "color": 0, "cells": [[1, 1], [1, 0], [0, 0], [0, 1]] },
+    { "id": 4, "color": 2, "cells": [[3, 0], [2, 0], [2, 1], [2, 2], [2, 3]] },
+    { "id": 5, "color": 1, "cells": [[0, 5], [0, 4], [0, 3]] }
+  ],
+  "timetable": [
+    { "color": 0 },
+    { "color": 1 },
+    { "color": 0 },
+    { "color": 2 }
+  ],
+  "solution": {
+    "taps": [2, 4, 3, 1, 0, 5],
+    "for": "sha256:37298561e78fb4390a596823d3cf1d223e3d82e9fc42ea0adf721d2a0a0769b6"
+  },
+  "metrics": {
+    "for": "sha256:37298561e78fb4390a596823d3cf1d223e3d82e9fc42ea0adf721d2a0a0769b6",
+    "simVersion": "reference-layout-1",
+    "escapeRounds": 2,
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 300,
+      "games": 300
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 300, "games": 300 }
+  }
+}

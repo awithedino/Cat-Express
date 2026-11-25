@@ -1,0 +1,42 @@
+{
+  "schema": 2,
+  "id": "lvl-0034",
+  "name": "Soft Paw Halt",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 5, "h": 6 },
+  "rules": { "cap": 7, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 0, "cells": [[0, 5], [1, 5], [2, 5]] },
+    { "id": 1, "color": 1, "cells": [[3, 2], [2, 2], [2, 3], [2, 4], [3, 4]] },
+    { "id": 2, "color": 0, "cells": [[0, 1], [0, 2], [0, 3]] },
+    { "id": 3, "color": 1, "cells": [[0, 4], [1, 4], [1, 3], [1, 2], [1, 1]] },
+    { "id": 4, "color": 0, "cells": [[4, 0], [4, 1], [4, 2], [4, 3], [3, 3]] },
+    { "id": 5, "color": 2, "cells": [[2, 1], [3, 1], [3, 0], [2, 0], [1, 0]] },
+    { "id": 6, "color": 0, "cells": [[3, 5], [4, 5], [4, 4]] }
+  ],
+  "timetable": [
+    { "color": 0 },
+    { "color": 1 },
+    { "color": 1 },
+    { "color": 2 },
+    { "color": 0 }
+  ],
+  "solution": {
+    "taps": [3, 4, 1, 0, 2, 5, 6],
+    "for": "sha256:cde7cc67550f75af4f27bbb4168cb106fab71ed206ba981943877dd9fe3a172a"
+  },
+  "metrics": {
+    "for": "sha256:cde7cc67550f75af4f27bbb4168cb106fab71ed206ba981943877dd9fe3a172a",
+    "simVersion": "reference-layout-1",
+    "escapeRounds": 2,
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 300,
+      "games": 300
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 281, "games": 300 }
+  }
+}

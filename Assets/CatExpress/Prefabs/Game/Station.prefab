@@ -83,6 +83,7 @@ MonoBehaviour:
   passengerPrefab: {fileID: 3489511825922262877, guid: 0e5f020aaaf6e1a44be85569ad60f753, type: 3}
   waitingScale: 0.19
   deliveredScale: 0.25
+  coatBrightness: 0.7
 --- !u!1 &7509831651802901734
 GameObject:
   m_ObjectHideFlags: 0

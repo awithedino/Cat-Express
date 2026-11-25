@@ -1,0 +1,40 @@
+{
+  "schema": 2,
+  "id": "lvl-0031",
+  "name": "Catnap Crossing",
+  "origin": "hand",
+  "stage": "ready",
+  "grid": { "w": 5, "h": 5 },
+  "rules": { "cap": 3, "engineCells": 2 },
+  "trains": [
+    { "id": 0, "color": 0, "cells": [[0, 1], [0, 2], [0, 3], [0, 4]] },
+    { "id": 1, "color": 0, "cells": [[0, 0], [1, 0], [1, 1]] },
+    { "id": 2, "color": 0, "cells": [[4, 2], [3, 2], [2, 2]] },
+    { "id": 3, "color": 1, "cells": [[4, 3], [3, 3], [2, 3], [1, 3], [1, 2]] },
+    { "id": 4, "color": 0, "cells": [[4, 4], [3, 4], [2, 4], [1, 4]] },
+    { "id": 5, "color": 2, "cells": [[3, 0], [2, 0], [2, 1], [3, 1], [4, 1]] }
+  ],
+  "timetable": [
+    { "color": 0 },
+    { "color": 1 },
+    { "color": 0 },
+    { "color": 2 }
+  ],
+  "solution": {
+    "taps": [3, 5, 4, 1, 0, 2],
+    "for": "sha256:f0ff86618b73f79dc744b5df0e7958ea3ab26229aa0625dfd5f6a75acde3ad7d"
+  },
+  "metrics": {
+    "for": "sha256:f0ff86618b73f79dc744b5df0e7958ea3ab26229aa0625dfd5f6a75acde3ad7d",
+    "simVersion": "reference-layout-1",
+    "escapeRounds": 2,
+    "adversarialWinRate": {
+      "model": "realtime",
+      "bot": "adversarial",
+      "seed": 1,
+      "wins": 0,
+      "games": 300
+    },
+    "randomWinRate": { "model": "realtime", "bot": "random", "seed": 1, "wins": 230, "games": 300 }
+  }
+}

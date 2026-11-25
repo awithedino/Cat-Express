@@ -143,7 +143,7 @@ namespace CatExpress.Tests
         [Test]
         public void Gdd_19_5_DefaultEngineLengthPreservesTheStoredHash()
         {
-            var json = File.ReadAllText(Path.Combine(TestLevels.LevelsDir, "lvl-0003.json"));
+            var json = File.ReadAllText(Path.Combine(TestLevels.PrototypeDir, "lvl-0003.json"));
             var token = JObject.Parse(json);
             Assert.IsNull(token["rules"]["engineCells"]);
 

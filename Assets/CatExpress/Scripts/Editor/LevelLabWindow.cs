@@ -17,6 +17,7 @@ namespace CatExpress.EditorTools
     {
         private const int NewTrain = -1;
         private const string SimVersion = "reference-layout-1";
+        private const string FirstReviewLevelId = "lvl-0017";
         private static readonly string[] Colours = { "Ginger", "Sky", "Black", "White", "Cocoa" };
         private static readonly string[] TrainColours = { "Unassigned", "Ginger", "Sky", "Black", "White", "Cocoa" };
         private static readonly string[] EngineCellLabels = { "1", "2" };
@@ -53,9 +54,20 @@ namespace CatExpress.EditorTools
         private string liveOwnedPath;
         private string liveSavedJson;
         private IReadOnlyList<ValidationIssue> issues = Array.Empty<ValidationIssue>();
+        private string[] draftPaths = Array.Empty<string>();
+        private string[] draftLabels = { "Choose a level…" };
 
         [MenuItem("CatExpress/Levels/Level Lab")]
         public static void ShowWindow() => GetWindow<LevelLabWindow>("Level Lab");
+
+        [MenuItem("CatExpress/Levels/Play Two-Tile Review")]
+        public static void PlayTwoTileReview()
+        {
+            var window = GetWindow<LevelLabWindow>("Level Lab");
+            if (!EditorApplication.isPlayingOrWillChangePlaymode &&
+                window.TryOpenLevel(Path.Combine(LevelLabFiles.DirectoryPath, FirstReviewLevelId + ".json")))
+                window.Play();
+        }
 
         private void OnEnable()
         {
@@ -63,8 +75,11 @@ namespace CatExpress.EditorTools
             Undo.undoRedoPerformed += RestoreUndo;
             EditorApplication.playModeStateChanged += PlayModeChanged;
             RestoreDraft();
+            RefreshDraftPicker();
             EditorApplication.delayCall += ReadRecording;
         }
+
+        private void OnFocus() => RefreshDraftPicker();
 
         private void OnDisable()
         {
@@ -96,6 +111,7 @@ namespace CatExpress.EditorTools
                 scroll = view.scrollPosition;
                 using (new EditorGUI.DisabledScope(busy))
                 {
+                    DrawDraftPicker();
                     if (creating)
                         DrawNewForm();
 
@@ -346,28 +362,42 @@ namespace CatExpress.EditorTools
         private void OpenLevel()
         {
             var path = EditorUtility.OpenFilePanel("Open Cat Express level", LevelLabFiles.OpenPath, "json");
-            if (string.IsNullOrEmpty(path))
+            if (!string.IsNullOrEmpty(path))
+                TryOpenLevel(path);
+        }
+
+        private void DrawDraftPicker()
+        {
+            if (draftPaths.Length == 0)
                 return;
 
+            var selected = Array.IndexOf(draftPaths, ownedPath) + 1;
+            var next = EditorGUILayout.Popup("Level to play", selected, draftLabels);
+            if (next > 0 && next != selected)
+                TryOpenLevel(draftPaths[next - 1]);
+        }
+
+        private void RefreshDraftPicker()
+        {
+            var paths = new List<string>();
+            var labels = new List<string> { "Choose a level…" };
             try
             {
-                if (!LevelLabFiles.IsLevelPath(path))
+                foreach (var folder in new[] { LevelLabFiles.DirectoryPath, LevelLabFiles.DraftsPath })
                 {
-                    SetMessage("Choose a lvl-NNNN.json file in CatExpress/Data/Levels or its Drafts folder.", MessageType.Error);
-                    return;
-                }
+                    if (!Directory.Exists(folder))
+                        continue;
 
-                var text = File.ReadAllText(path);
-                var found = LabLevel.Open(text, out var next);
-                if (next == null || next.Document.Id + ".json" != Path.GetFileName(path))
-                {
-                    issues = found;
-                    SetMessage(next == null ? string.Join("\n", found) : "The file name must match the level ID.", MessageType.Error);
-                    return;
-                }
+                    foreach (var path in LevelFolder.LevelFiles(folder))
+                    {
+                        LabLevel.Open(File.ReadAllText(path), out var draft);
+                        if (draft == null)
+                            continue;
 
-                if (ConfirmReplaceDraft())
-                    SetDraft(next, Path.GetFullPath(path), text);
+                        paths.Add(Path.GetFullPath(path));
+                        labels.Add($"{draft.Document.Id} · {draft.Document.Name}");
+                    }
+                }
             }
             catch (IOException error)
             {
@@ -377,6 +407,46 @@ namespace CatExpress.EditorTools
             {
                 SetMessage(error.Message, MessageType.Error);
             }
+
+            draftPaths = paths.ToArray();
+            draftLabels = labels.ToArray();
+        }
+
+        private bool TryOpenLevel(string path)
+        {
+            try
+            {
+                if (!LevelLabFiles.IsLevelPath(path))
+                {
+                    SetMessage("Choose a lvl-NNNN.json file in CatExpress/Data/Levels or its Drafts folder.", MessageType.Error);
+                    return false;
+                }
+
+                var text = File.ReadAllText(path);
+                var found = LabLevel.Open(text, out var next);
+                if (next == null || next.Document.Id + ".json" != Path.GetFileName(path))
+                {
+                    issues = found;
+                    SetMessage(next == null ? string.Join("\n", found) : "The file name must match the level ID.", MessageType.Error);
+                    return false;
+                }
+
+                if (!ConfirmReplaceDraft())
+                    return false;
+
+                SetDraft(next, Path.GetFullPath(path), text);
+                return true;
+            }
+            catch (IOException error)
+            {
+                SetMessage(error.Message, MessageType.Error);
+            }
+            catch (UnauthorizedAccessException error)
+            {
+                SetMessage(error.Message, MessageType.Error);
+            }
+
+            return false;
         }
 
         private void SetDraft(LabLevel next, string path, string original)
@@ -427,6 +497,7 @@ namespace CatExpress.EditorTools
                 SetSavedFile(path, text);
                 lab.MarkSaved(text);
                 LevelLabFiles.Import(path);
+                RefreshDraftPicker();
                 SetMessage("Saved " + Path.GetFileName(path) + ".");
             }
             catch (IOException error)

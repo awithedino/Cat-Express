@@ -233,10 +233,10 @@ Failing costs a heart (section 16). Quitting mid-level counts as a fail.
 
 | Field | Meaning |
 | --- | --- |
-| `cells` | Ordered list of grid cells; `cells[0]` is the engine, the rest are carriages, each touching the previous one (bends allowed) |
-| `dir` | The engine's facing direction (one of four); it points away from the first carriage |
+| `cells` | Ordered list of grid cells; `cells[0]` and `cells[1]` are the two-cell engine in production. Subsequent cells are carriages. Each touches its predecessor and carriage paths may bend. |
+| `dir` | The engine faces from `cells[1]` toward `cells[0]`. |
 | `color` | Coat/train colour (3.3) |
-| Length | 2–4 cells *(proto)*: 1–3 carriages. Long trains of 5–6 are a later special (9.2) |
+| Length | 3–5 cells in the first production set: a two-cell engine and 1–3 carriages. The prototype regression levels use a one-cell engine. |
 | Passengers | One sleeping cat per carriage, all the train's colour (mixed trains are a later special, 9.2) |
 
 **Train states:**
@@ -563,7 +563,7 @@ The bubble art is `ui_bubble.png`, sliced so its rounded ends and tail keep thei
 
 ### 14.1 Level data
 
-*Updated 2026-11-20 (implementation plan milestone M0.1). The prototype's original shape ("v1": `name`, `w`, `h`, `cap`, `queue`, `trains[cells, dir, color]`, `solution` by train index, `rate`, `rounds`) is kept in `Docs/reference/levels-v1.json`. The full design, field reference and validation rules are in `Docs/LEVEL_DATA_DESIGN.md`. A real file to read is `Assets/CatExpress/Data/Levels/lvl-0003.json` (prototype level 3).*
+*The prototype's original shape ("v1": `name`, `w`, `h`, `cap`, `queue`, `trains[cells, dir, color]`, `solution` by train index, `rate`, `rounds`) is kept in `Docs/reference/levels-v1.json`. The full design, field reference and validation rules are in `Docs/LEVEL_DATA_DESIGN.md`. For a production example, see `Assets/CatExpress/Data/Levels/lvl-0017.json`. Prototype level 3 is in `Assets/CatExpress/Data/Levels/Regression/lvl-0003.json`.*
 
 One level is one JSON file (schema 2). A separate playlist file gives the order of the levels.
 
@@ -631,9 +631,9 @@ Random play is far worse than real players, so these levels feel easier than the
 
 | Levels | Plan |
 | --- | --- |
-| 1–10 | Core only. Grow from 3×4 to 5×6; 2 → 4 colours. Level 10 is a boss. |
-| 11–15 | Cargo crates |
-| 16–20 | Freight trains; level 20 boss |
+| 1–9 | Easy, with free-train, blocker and loop-meter lessons. Crane is introduced at 6 and +2 Loop at 9. |
+| 10–15 | Medium boss at 10, a breather at 11, then a gradual rise to hard at 15. |
+| 16–20 | Breather at 16, then harder yards leading to the toughest boss at 20. The first set stays with core rules, grows from 3×4 to 6×7 and uses 2–4 colours. Exact slots for cargo crates and freight trains are open. |
 | 21–25 | Luggage stacks |
 | 26–30 | Locked trains; level 30 boss |
 | 31–35 | Crossing gates |
@@ -894,7 +894,8 @@ Rough phases for a solo developer; estimates to revisit.
 | 18 Nov | **Engines don't take loop space**; capacities retuned |
 | 18 Nov | Input portal between yard and loop, output portal on top of the loop zone; yard ring routes |
 | 18 Nov | No tracks drawn under parked trains (readability) |
-| 18 Nov | Cars at true art proportions, 1.1 cells long, with gaps between trains and coloured couplers |
+| 18 Nov | Prototype cars at true art proportions, 1.1 cells long, with gaps between trains and coloured couplers |
+| 24–25 Nov | Production engines occupy two cells. The original one-cell engine levels remain as regression fixtures. |
 | 18 Nov | Station timetable preview ("Next") removed; big LOOP meter and loop glow added |
 | 18 Nov | Original synthesised SFX |
 | 19 Nov | Hybrid monetization (ads + IAP); town meta (Whisker Junction); hearts (5, refill over time) |

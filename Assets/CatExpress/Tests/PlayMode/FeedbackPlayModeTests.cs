@@ -20,6 +20,10 @@ namespace CatExpress.Tests
         private const string ScenePath = "Assets/CatExpress/Scenes/Game.unity";
         private const int MaxTicks = 60 * 240;
         private const int FramesPerBatch = 30;
+        private readonly RegressionLevelFixture regression = new RegressionLevelFixture();
+
+        [TearDown]
+        public void TearDown() => regression.Dispose();
 
         [UnityTest]
         public IEnumerator M4_AutoplayLevelsOneAndEightPlayCuesAndResetFeedback()
@@ -28,6 +32,7 @@ namespace CatExpress.Tests
             yield return null;
 
             var controller = Object.FindObjectOfType<GameController>();
+            regression.Install(controller);
             var director = Object.FindObjectOfType<FeedbackDirector>();
             var audio = director.GetComponentInChildren<AudioCuePlayer>();
             var bubbles = Object.FindObjectOfType<TrainBubbles>();
@@ -110,6 +115,8 @@ namespace CatExpress.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var controller = Object.FindObjectOfType<GameController>();
+            regression.Install(controller);
+            yield return null; // Let FeedbackDirector clear the previous attempt before queuing bursts.
             var emitter = Object.FindObjectOfType<SteamEmitter>();
             var particles = SteamParticles(emitter);
             var trains = controller.CurrentSimulation.Trains;
@@ -130,6 +137,7 @@ namespace CatExpress.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var controller = Object.FindObjectOfType<GameController>();
+            regression.Install(controller);
             var board = Object.FindObjectOfType<BoardView>();
             var config = Resources.FindObjectsOfTypeAll<FeedbackConfig>().First();
             controller.LoadLevel(7);
@@ -169,6 +177,7 @@ namespace CatExpress.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var controller = Object.FindObjectOfType<GameController>();
+            regression.Install(controller);
             var particles = SteamParticles(Object.FindObjectOfType<SteamEmitter>());
             var data = new UnityEditor.SerializedObject(controller);
             data.FindProperty("pairedTunnels").boolValue = false;

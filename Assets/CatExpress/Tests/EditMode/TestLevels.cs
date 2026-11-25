@@ -11,6 +11,8 @@ namespace CatExpress.Tests
     {
         public static string LevelsDir => Path.Combine(Application.dataPath, "CatExpress", "Data", "Levels");
 
+        public static string PrototypeDir => Path.Combine(LevelsDir, "Regression");
+
         public static string V1Path => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Docs", "reference", "levels-v1.json"));
 
         /// <summary>Prototype level 3, "Two platforms", built by hand (the numbers come from the prototype's LEVELS array).</summary>

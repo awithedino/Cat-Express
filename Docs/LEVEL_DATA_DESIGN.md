@@ -232,7 +232,9 @@ hashlib.sha256(json.dumps(playable, sort_keys=True, separators=(",", ":"), ensur
 
 ```
 Assets/CatExpress/Data/            ships with the game
-  Levels/lvl-0001.json …           one file per level
+  Levels/lvl-0017.json …           one file per production level
+  Levels/Drafts/                  Level Lab drafts outside the playlist
+  Levels/Regression/              Original one-cell fixtures, loaded by ID in tests
   Playlist.json                    THE TRUTH for order, sections, boss and hard levels, "introduces"
   LevelDatabase.asset              generated from the playlist (TextAsset references, in order)
 Tools/LevelSpecs/lvl-0006.spec.json …   generator inputs: not runtime data, outside Assets/

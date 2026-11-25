@@ -1,13 +1,25 @@
 {
   "schema": 1,
   "levels": [
-    { "id": "lvl-0001", "section": "core" },
-    { "id": "lvl-0002", "section": "core" },
-    { "id": "lvl-0003", "section": "core" },
-    { "id": "lvl-0004", "section": "core" },
-    { "id": "lvl-0005", "section": "core" },
-    { "id": "lvl-0006", "section": "core" },
-    { "id": "lvl-0007", "section": "core" },
-    { "id": "lvl-0008", "section": "core" }
+    { "id": "lvl-0017", "section": "core" },
+    { "id": "lvl-0018", "section": "core" },
+    { "id": "lvl-0019", "section": "core" },
+    { "id": "lvl-0027", "section": "core" },
+    { "id": "lvl-0028", "section": "core" },
+    { "id": "lvl-0029", "section": "core" },
+    { "id": "lvl-0030", "section": "core" },
+    { "id": "lvl-0031", "section": "core" },
+    { "id": "lvl-0032", "section": "core" },
+    { "id": "lvl-0021", "section": "core", "boss": true },
+    { "id": "lvl-0033", "section": "core" },
+    { "id": "lvl-0020", "section": "core" },
+    { "id": "lvl-0036", "section": "core" },
+    { "id": "lvl-0022", "section": "core" },
+    { "id": "lvl-0023", "section": "core", "hard": true },
+    { "id": "lvl-0034", "section": "core" },
+    { "id": "lvl-0024", "section": "core" },
+    { "id": "lvl-0025", "section": "core" },
+    { "id": "lvl-0035", "section": "core" },
+    { "id": "lvl-0026", "section": "core", "boss": true }
   ]
 }

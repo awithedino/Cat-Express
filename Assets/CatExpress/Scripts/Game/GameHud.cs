@@ -124,7 +124,7 @@ namespace CatExpress.Game
         {
             resultTitle.text = won ? "All passengers home!" : "Out of moves!";
             resultBody.text = won
-                ? (lastLevel ? "You cleared all eight levels." : "Ready for the next yard?")
+                ? (lastLevel ? "You cleared every yard." : "Ready for the next yard?")
                 : "The loop is jammed and no train can leave the yard.";
             resultLabel.text = won ? (lastLevel ? "Play again" : "Continue") : "Retry";
             result.SetActive(true);

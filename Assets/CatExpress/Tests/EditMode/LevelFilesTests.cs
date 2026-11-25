@@ -20,16 +20,19 @@ namespace CatExpress.Tests
             var docs = LevelFolder.CheckAll(TestLevels.LevelsDir, issues, out var playlist);
             Assert.IsEmpty(issues, TestLevels.Codes(issues));
             Assert.IsNotNull(playlist);
-            Assert.AreEqual(8, docs.Count);
+            Assert.AreEqual(20, docs.Count);
+            Assert.IsTrue(docs.Values.All(doc => doc.Def.EngineCells == 2 && doc.Stage == LevelStage.Ready));
         }
 
         [Test]
-        public void ThePlaylistListsTheEightLevelsInOrder()
+        public void ThePlaylistListsTheTwentyLevelsInOrder()
         {
             LevelFolder.CheckAll(TestLevels.LevelsDir, new List<ValidationIssue>(), out var playlist);
-            CollectionAssert.AreEqual(
-                Enumerable.Range(1, 8).Select(n => "lvl-" + n.ToString("D4")).ToArray(),
-                playlist.Levels.Select(e => e.Id).ToArray());
+            var expected = new[] { 17, 18, 19, 27, 28, 29, 30, 31, 32, 21, 33, 20, 36, 22, 23, 34, 24, 25, 35, 26 };
+            CollectionAssert.AreEqual(expected.Select(n => "lvl-" + n.ToString("0000")),
+                playlist.Levels.Select(e => e.Id));
+            CollectionAssert.AreEqual(new[] { 10, 20 }, playlist.Levels.Select((entry, index) => (entry, index))
+                .Where(pair => pair.entry.Boss).Select(pair => pair.index + 1));
         }
 
         [Test]
@@ -49,21 +52,19 @@ namespace CatExpress.Tests
             var issues = new List<ValidationIssue>();
             var converted = LevelMigrations.FromV1File(File.ReadAllText(TestLevels.V1Path), issues);
             Assert.IsEmpty(issues, TestLevels.Codes(issues));
-            var committed = LevelFolder.CheckAll(TestLevels.LevelsDir, new List<ValidationIssue>(), out _);
-            var checkedCount = 0;
+            Assert.AreEqual(8, LevelFolder.LevelFiles(TestLevels.PrototypeDir).Count);
             foreach (var expected in converted)
             {
-                if (!committed.TryGetValue(expected.Id, out var actual) || actual.Origin != "prototype")
-                {
-                    continue;
-                }
-
-                checkedCount++;
+                var file = Path.Combine(TestLevels.PrototypeDir, expected.Id + ".json");
+                var text = File.ReadAllText(file);
+                var actual = LevelReader.Read(text, issues);
+                Assert.IsEmpty(issues, TestLevels.Codes(issues));
+                Assert.IsNotNull(actual);
+                Assert.IsEmpty(LevelFileChecks.Check(actual, file, text));
+                Assert.AreEqual("prototype", actual.Origin);
                 Assert.AreEqual(LevelHash.Compute(expected.Def), LevelHash.Compute(actual.Def), expected.Id + ": playable data changed");
                 CollectionAssert.AreEqual(expected.SolutionTaps, actual.SolutionTaps, expected.Id + ": solution changed");
             }
-
-            Assert.Greater(checkedCount, 0, "no prototype-origin level left to check; if that is intended, remove this test");
         }
 
         [Test]
