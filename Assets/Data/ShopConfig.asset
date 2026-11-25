@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 523d5e7437a12024cb0cea18bc8a51df, type: 3}
+  m_Name: ShopConfig
+  m_EditorClassIdentifier: SandDrop.Runtime::SandDrop.ShopConfig
+  bundles:
+  - title: STARTER PACK
+    coins: 500
+    selectAny: 1
+    swap: 1
+    flare: 1
+    price: 4.99 USD
+  - title: SMALL BUNDLE
+    coins: 1500
+    selectAny: 1
+    swap: 1
+    flare: 1
+    price: 9.99 USD
+  - title: MEDIUM BUNDLE
+    coins: 3000
+    selectAny: 1
+    swap: 1
+    flare: 1
+    price: 19.99 USD
+  - title: LARGE BUNDLE
+    coins: 6000
+    selectAny: 1
+    swap: 1
+    flare: 1
+    price: 39.99 USD
+  boosterPacks:
+  - id: 0
+    count: 10
+    coinPrice: 50
+  - id: 2
+    count: 5
+    coinPrice: 200
+  - id: 1
+    count: 5
+    coinPrice: 1000
+  megaPack:
+    eachCount: 8
+    coinPrice: 5000

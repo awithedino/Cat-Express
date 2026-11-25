@@ -363,7 +363,7 @@ Steam, sparkles, cat hop arc (drawn from simulation state), bubbles, loop meter 
 
 ### M5. Game flow (GDD §4.4, §7, §8, §11.4, §13, §16, §17.1, §19.6, §20)
 
-**M5 status (2026-11-25).** The app shell on `feat/m5a-game-flow` adds Boot, Splash, MainMenu, a train-themed loading cover and a versioned progress save. Ari chose Sand Drop's MainMenu layout and confirmed the Shop and Lives behavior. MainMenu has Home, Shop and locked Gallery tabs, demo purchase confirmations, coin-priced booster offers, refill options, and saved settings. Game supports in-scene Retry and Continue, consumes saved booster stock, charges a heart after a final loss or confirmed in-progress exit, and returns Home after the final win. Revive, guided onboarding, and the remaining outcome work below are still open.
+**M5 status (2026-11-25).** The app shell on `feat/m5a-game-flow` adds Boot, Splash, MainMenu, a train-themed loading cover and a versioned progress save. Ari imported Sand Drop's MainMenu at `Assets/Scenes/MainMenu.unity`. It is the app-flow destination for returning launches and Game's Home actions. Its Play button opens the saved Cat Express level through the existing transition. MainMenu has Home, Shop and locked Gallery tabs, demo purchase confirmations, coin-priced booster offers, refill options, and saved settings. Game supports in-scene Retry and Continue, consumes saved booster stock, charges a heart after a final loss or confirmed in-progress exit, and returns Home after the final win. Revive, guided onboarding, and the remaining outcome work below are still open.
 
 **Goal.** Turn the one-scene greybox into a game you can play session after session. The game boots, routes to a home screen, starts a level with a start card, ends in real win or fail panels, and keeps progress, hearts, coins, tickets and boosters between levels. Levels 1 to 3 teach themselves. A player can finish the 20-level production playlist, quit, come back and continue.
 
@@ -416,8 +416,8 @@ Each sub-milestone has its own done-when (below) and is merged by Ari before the
 2. `Game/Services`: `Services`, `Bootstrap`, `JsonFileSave`, `MemorySave`, `SceneLoader` with the Editor fallback (SC-6), and the static resets (SC-4).
 3. `GameController`: `EnsureServices()`, reading the level from `LevelSession`, and writing the result to the save through `FlowRules`. The existing autoplay and Retry paths stay unchanged.
 4. Prefabs: `Bootstrap`, splash view, home screen view (Play, level list, coin and ticket counts), loading overlay only if a load is visible.
-5. Scenes, last and minimal: `Boot.unity`, `Splash.unity` and `MainMenu.unity` are prefab instances. Game uses the updated HUD prefab.
-6. ⚙ **Build Settings scene list** (Boot, Splash, MainMenu, Game). This is a Project Settings change and needs Ari's explicit OK. Until then the SC-6 Editor fallback loads the scenes.
+5. Scenes, last and minimal: `Boot.unity` and `Splash.unity` use prefab instances. The imported `Assets/Scenes/MainMenu.unity` uses Cat Express's EventSystem prefab and app services. Game uses the updated HUD prefab.
+6. ⚙ **Build Settings scene list** (Boot, Splash, `Assets/Scenes/MainMenu.unity`, Game). This is a Project Settings change and needs Ari's explicit OK. Until then the SC-6 Editor fallback loads the scenes.
 7. PlayMode tests for fresh Boot → Splash → Game, returning Boot → Splash → MainMenu, Game → Continue or Retry, Game → MainMenu → saved level and final win → completed MainMenu. Check direct Game isolation and run the save file tests in a temporary directory.
 
 #### Files affected (expected)

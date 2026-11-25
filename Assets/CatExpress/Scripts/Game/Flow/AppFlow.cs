@@ -13,9 +13,9 @@ namespace CatExpress.Game
 {
     public static class AppFlow
     {
-        private const string SplashScene = "Splash";
-        private const string MenuScene = "MainMenu";
-        private const string GameScene = "Game";
+        private const string SplashScene = "Assets/CatExpress/Scenes/Splash.unity";
+        private const string MenuScene = "Assets/Scenes/MainMenu.unity";
+        private const string GameScene = "Assets/CatExpress/Scenes/Game.unity";
         private static ISaveService saves;
 #if UNITY_EDITOR
         private static ISaveService editorSaveOverride;
@@ -25,6 +25,8 @@ namespace CatExpress.Game
         private static EconomyTuning economyTuning = EconomyTuning.Defaults();
         public static bool IsSessionActive { get; private set; }
         public static bool IsTransitioning { get; private set; }
+        internal static bool RefillRequested { get; set; }
+        internal static int RefillPrice => Economy.FirstRefillFree ? 0 : economyTuning.RefillPrice;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatic()
@@ -38,6 +40,7 @@ namespace CatExpress.Game
             economyTuning = EconomyTuning.Defaults();
             IsSessionActive = false;
             IsTransitioning = false;
+            RefillRequested = false;
         }
 
         internal static void BeginSession(TransitionScreen prefab)
@@ -158,32 +161,33 @@ namespace CatExpress.Game
             return ids;
         }
 
-        private static bool LoadScene(string name, bool markLaunched)
+        private static bool LoadScene(string path, bool markLaunched)
         {
             if (!IsSessionActive || IsTransitioning || screen == null) return false;
             IsTransitioning = true;
-            screen.StartCoroutine(LoadRoutine(name, markLaunched));
+            screen.StartCoroutine(LoadRoutine(path, markLaunched));
             return true;
         }
 
-        private static IEnumerator LoadRoutine(string name, bool markLaunched)
+        private static IEnumerator LoadRoutine(string path, bool markLaunched)
         {
             yield return screen.Hide();
             AsyncOperation operation = null;
             try
             {
-                if (Application.CanStreamedLevelBeLoaded(name)) operation = SceneManager.LoadSceneAsync(name, LoadSceneMode.Single);
+                var buildIndex = SceneUtility.GetBuildIndexByScenePath(path);
+                if (buildIndex >= 0) operation = SceneManager.LoadSceneAsync(buildIndex, LoadSceneMode.Single);
 #if UNITY_EDITOR
-                else operation = EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/CatExpress/Scenes/" + name + ".unity", new LoadSceneParameters(LoadSceneMode.Single));
+                else operation = EditorSceneManager.LoadSceneAsyncInPlayMode(path, new LoadSceneParameters(LoadSceneMode.Single));
 #endif
-                if (operation == null) Debug.LogError("Could not load scene " + name + ". Check the scene path or Build Settings.");
+                if (operation == null) Debug.LogError("Could not load scene " + path + ". Check the scene path or Build Settings.");
             }
-            catch (Exception ex) { Debug.LogError("Could not load scene " + name + ": " + ex.Message); }
+            catch (Exception ex) { Debug.LogError("Could not load scene " + path + ": " + ex.Message); }
             if (operation != null)
             {
                 yield return operation;
                 yield return null;
-                if (SceneManager.GetActiveScene().name == name && markLaunched && !progress.hasLaunched)
+                if (SceneManager.GetActiveScene().path == path && markLaunched && !progress.hasLaunched)
                 {
                     var updated = progress.Copy();
                     updated.hasLaunched = true;

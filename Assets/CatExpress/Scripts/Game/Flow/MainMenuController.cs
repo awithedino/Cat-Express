@@ -138,13 +138,6 @@ namespace CatExpress.Game
         private float refreshAt;
         private float feedbackUntil;
         private int refillPrice;
-        private static bool refillRequested;
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetRefillRequest() => refillRequested = false;
-
-        internal static void RequestRefillOnReturn() => refillRequested = true;
-
         private void Awake()
         {
             Require(levelDatabase, nameof(levelDatabase));
@@ -219,9 +212,9 @@ namespace CatExpress.Game
             feedback.text = string.Empty;
             SelectTab(Tab.Home);
             Refresh();
-            if (refillRequested)
+            if (AppFlow.RefillRequested)
             {
-                refillRequested = false;
+                AppFlow.RefillRequested = false;
                 ShowLives(true);
             }
             AppFlow.RevealIfReady();

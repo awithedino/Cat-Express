@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b6b4416ee1455a44b9abdca13bad1d4, type: 3}
+  m_Name: ShooterSkin
+  m_EditorClassIdentifier: SandDrop.Runtime::SandDrop.ShooterSkin
+  entries:
+  - type: 1
+    body: {fileID: 2100000, guid: 1b1c49fa6fdcf8549967975a2f914ef2, type: 2}
+    outline: {fileID: 2100000, guid: 6f84e701330e3514080fc480b5422e03, type: 2}
+    unlit: {fileID: 2100000, guid: ad0f528e9ce39b74082a661708bc4a1c, type: 2}
+    sand: {fileID: 2100000, guid: f4802003d846ae549a2beead46d75dad, type: 2}
+    legs: {fileID: 2100000, guid: b7c9ca0599aae7744a220dc82ef6ed55, type: 2}
+  - type: 2
+    body: {fileID: 2100000, guid: 5378761edd78aad40b26aa8c0e603cc4, type: 2}
+    outline: {fileID: 2100000, guid: df31148ac04cf6f43bca08c0388362f5, type: 2}
+    unlit: {fileID: 2100000, guid: f5df5a159b0e2a747819245394eefbf0, type: 2}
+    sand: {fileID: 2100000, guid: 1c665ff0dac77964b9e08623d7a474aa, type: 2}
+    legs: {fileID: 2100000, guid: 7a1d1bc2b7b8ab144b133509dec0f5c8, type: 2}
+  - type: 3
+    body: {fileID: 2100000, guid: ef47c1bb07c732f4692906fc5c7c9cb7, type: 2}
+    outline: {fileID: 2100000, guid: 92630d5143e344a4d8f7c635a943feac, type: 2}
+    unlit: {fileID: 2100000, guid: 23ef310d95b762649a410ff005e8558f, type: 2}
+    sand: {fileID: 2100000, guid: 465f4594425a13e46b9ded913caf0f99, type: 2}
+    legs: {fileID: 2100000, guid: 8ebf67ae2c97451478ef30f615219557, type: 2}
+  - type: 4
+    body: {fileID: 2100000, guid: 1e4ca5a1fe1cfbe4a91d21e729a0247b, type: 2}
+    outline: {fileID: 2100000, guid: 5fe3e015c2b530843b2b15ebe7b50fdf, type: 2}
+    unlit: {fileID: 2100000, guid: 8a1b9bbdf00620b43bb0798d003be64d, type: 2}
+    sand: {fileID: 2100000, guid: 4a27daeccc82aed4d8675c3d6ac19985, type: 2}
+    legs: {fileID: 2100000, guid: cf11c7ff7e4986c408cbbb81c33e8039, type: 2}
+  - type: 5
+    body: {fileID: 2100000, guid: a2c026a003ac729428447738447dea7e, type: 2}
+    outline: {fileID: 2100000, guid: 61fbcecc7fe85f945a34a3bb0c6989d6, type: 2}
+    unlit: {fileID: 2100000, guid: 9fdb3d53b6efbad4e9d33012b509608d, type: 2}
+    sand: {fileID: 2100000, guid: b3679b4e6d469134b9d03f00a170bd7f, type: 2}
+    legs: {fileID: 2100000, guid: a2fdf95d6284c7d4182e310b1b79343c, type: 2}
+  - type: 6
+    body: {fileID: 2100000, guid: d5512258d0021fd4798a6db366ed5ac1, type: 2}
+    outline: {fileID: 2100000, guid: 4b44345b35a367c47b2ba80f22689059, type: 2}
+    unlit: {fileID: 2100000, guid: be0e701f7273e6841ab84d774e92f1c9, type: 2}
+    sand: {fileID: 2100000, guid: 4af81bd428c7faa4da5518027c1c3b48, type: 2}
+    legs: {fileID: 2100000, guid: f36cfffa3b8173147bfc7887297f069e, type: 2}
+  - type: 7
+    body: {fileID: 2100000, guid: 9d66916c214a7514f9e384d3b4ccee62, type: 2}
+    outline: {fileID: 2100000, guid: 7befc68cb1d64354ab484d95dfaa5ca8, type: 2}
+    unlit: {fileID: 2100000, guid: a7d3e5d3d94bbac40a8b8f88146f0819, type: 2}
+    sand: {fileID: 2100000, guid: 16c953d78dbe7f84985a415e67ec40d0, type: 2}
+    legs: {fileID: 2100000, guid: 7696f221c0d956a4b88b5a5fe982f134, type: 2}
+  - type: 8
+    body: {fileID: 2100000, guid: 2cffddfe786ffe946935c5097adfca59, type: 2}
+    outline: {fileID: 2100000, guid: 0be153889e51218478617270d28603ef, type: 2}
+    unlit: {fileID: 2100000, guid: 76f777f0e15311741b2e00b454b41a80, type: 2}
+    sand: {fileID: 2100000, guid: d78388d2c1abcca43851233cf0c54196, type: 2}
+    legs: {fileID: 2100000, guid: d54f8e8f598a4d34e8be7eff8af97f35, type: 2}
+  - type: 9
+    body: {fileID: 2100000, guid: 203bc5698a30b5b42b599620c2323b1b, type: 2}
+    outline: {fileID: 2100000, guid: 81ac830f8fe550e4f97ccee43b5ea743, type: 2}
+    unlit: {fileID: 2100000, guid: d82b92427364b4441bd77e74280aa35e, type: 2}
+    sand: {fileID: 2100000, guid: 3f4a2138402a50248a351ad4766e64e6, type: 2}
+    legs: {fileID: 2100000, guid: 57dbc632a6c70de4c8ed0bc1230ec477, type: 2}
+  - type: 10
+    body: {fileID: 2100000, guid: 9727bf40145d55845b79d0c11d310c29, type: 2}
+    outline: {fileID: 2100000, guid: a239b202fe565c7469d3c8962dd5a422, type: 2}
+    unlit: {fileID: 2100000, guid: 73863a458a863d74795f18d4cf4b657a, type: 2}
+    sand: {fileID: 2100000, guid: 90739c456768bb44b8639471f84c6395, type: 2}
+    legs: {fileID: 2100000, guid: 15f8892f97240ff44830867689196a78, type: 2}
+  - type: 11
+    body: {fileID: 2100000, guid: 8ea020d5c0b6bcd40ad97ad0773cbd0c, type: 2}
+    outline: {fileID: 2100000, guid: 5589d18060c538646a6c19549da1a6f5, type: 2}
+    unlit: {fileID: 2100000, guid: 1e8b1ee5883963744a06acbb9276ca5f, type: 2}
+    sand: {fileID: 2100000, guid: e9905ed8cee28d64a8d37a4376f3230d, type: 2}
+    legs: {fileID: 2100000, guid: c28154c9e93d3b74cb7b77fdd1eef15f, type: 2}
+  hiddenColor: 11
+  glass: {fileID: 2100000, guid: c8dcbdb69f520a8489994dcf1a899334, type: 2}
+  icePanel: {fileID: 2100000, guid: 6154737e652b2344ca59e993508df129, type: 2}
+  chainLink: {fileID: 2100000, guid: b1950b875ee588b4ba0ba194dd044448, type: 2}
+  padOpen: {fileID: 2100000, guid: 80f21ac04ad9b9042836d6f00ca9c2e3, type: 2}
+  padLocked: {fileID: 2100000, guid: 2ede0a0d8403ad34bafa0ef9da5a62a3, type: 2}
+  bulletMesh: {fileID: 4300000, guid: 06881327f38202442aeba26eb6c134d4, type: 2}

@@ -185,7 +185,7 @@ namespace CatExpress.Game
             if (AppFlow.Economy.Hearts > 0)
                 AppFlow.ReplaceLevel(() => LoadLevel(index));
             else if (AppFlow.GoHome())
-                MainMenuController.RequestRefillOnReturn();
+                AppFlow.RefillRequested = true;
         }
 
         private void AcceptResult()
