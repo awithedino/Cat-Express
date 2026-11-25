@@ -7,9 +7,13 @@ namespace CatExpress.Game
     {
         [SerializeField, Tooltip("Persistent full-screen scene transition prefab.")]
         private TransitionScreen transitionPrefab;
+        [SerializeField, Tooltip("Shared starting wallet and lives tuning for direct Splash play.")]
+        private EconomyConfig economyConfig;
 
         private IEnumerator Start()
         {
+            if (!AppFlow.IsSessionActive)
+                AppFlow.ConfigureEconomy(economyConfig);
             AppFlow.BeginSession(transitionPrefab);
             while (AppFlow.IsTransitioning) yield return null;
             Retry();

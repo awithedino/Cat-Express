@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using CatExpress.Core.Bots;
@@ -12,6 +13,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -61,7 +63,7 @@ namespace CatExpress.Tests
             Assert.That(save.Load().currentLevelId, Is.EqualTo("lvl-0018"));
             ButtonNamed("Home").onClick.Invoke();
             yield return WaitForScene("MainMenu");
-            Assert.That(ButtonNamed("PlayButton").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Level 2"));
+            Assert.That(MenuPart<TMP_Text>("levelSign").text, Is.EqualTo("LEVEL 2"));
             ButtonNamed("PlayButton").onClick.Invoke();
             yield return WaitForScene("Game");
             Assert.That(Object.FindObjectOfType<GameController>().CurrentSimulation.Level.Id, Is.EqualTo("lvl-0018"));
@@ -75,7 +77,7 @@ namespace CatExpress.Tests
             UseSave(save);
             yield return OpenScene("Boot");
             yield return WaitForScene("MainMenu");
-            Assert.That(ButtonNamed("PlayButton").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Level 20"));
+            Assert.That(MenuPart<TMP_Text>("levelSign").text, Is.EqualTo("LEVEL 20"));
             ButtonNamed("PlayButton").onClick.Invoke();
             yield return WaitForScene("Game");
             var game = Object.FindObjectOfType<GameController>();
@@ -85,7 +87,8 @@ namespace CatExpress.Tests
             Assert.That(ButtonNamed("Action").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Home"));
             ButtonNamed("Action").onClick.Invoke();
             yield return WaitForScene("MainMenu");
-            Assert.That(ButtonNamed("PlayButton").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Replay Level 20"));
+            Assert.That(ButtonNamed("PlayButton").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Replay"));
+            Assert.That(MenuPart<TMP_Text>("levelSign").text, Is.EqualTo("LEVEL 20 CLEARED"));
         }
 
         [UnityTest]
@@ -129,6 +132,7 @@ namespace CatExpress.Tests
                 game.AdvanceFrame(3 * Simulation.Dt);
             Assert.That(sim.Ended, Is.True);
             Assert.That(sim.Won, Is.False);
+            Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(AppFlow.Economy.MaxHearts - 1));
             game.AdvanceFrame(1);
             Assert.That(ButtonNamed("Action").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Retry"));
             ButtonNamed("Action").onClick.Invoke();
@@ -136,6 +140,108 @@ namespace CatExpress.Tests
             Assert.That(game.CurrentSimulation, Is.Not.SameAs(sim));
             Assert.That(game.CurrentSimulation.Level.Id, Is.EqualTo("lvl-0028"));
             Assert.That(save.Load().currentLevelId, Is.EqualTo("lvl-0028"));
+            Assert.That(game.CurrentSimulation.CraneBoosters, Is.Zero);
+            Assert.That(game.CurrentSimulation.ExtraLoopBoosters, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator ShopConfirmationsAndSettingsPersistAndPurchasedBoostersReachGame()
+        {
+            var save = new MemorySave();
+            UseSave(save);
+            yield return OpenScene("MainMenu");
+            yield return null;
+            yield return WaitForScene("MainMenu");
+            var initial = AppFlow.Economy;
+
+            MenuButton("coinsButton").onClick.Invoke();
+            Assert.That(MenuPart<GameObject>("shopTab").activeInHierarchy, Is.True);
+            MenuButton("coinPackButtons", 0).onClick.Invoke();
+            Assert.That(AppFlow.Economy.Coins, Is.EqualTo(initial.Coins));
+            MenuButton("homeTabButton").onClick.Invoke();
+            Assert.That(MenuPart<GameObject>("shopTab").activeInHierarchy, Is.True);
+            yield return null;
+            AssertModalBlocksHeader();
+            MenuButton("popupSecondary").onClick.Invoke();
+            Assert.That(AppFlow.Economy.Coins, Is.EqualTo(initial.Coins));
+            MenuButton("coinPackButtons", 0).onClick.Invoke();
+            MenuButton("popupPrimary").onClick.Invoke();
+            Assert.That(AppFlow.Economy.Coins, Is.EqualTo(initial.Coins + 500));
+
+            MenuButton("bundleButtons", 0).onClick.Invoke();
+            MenuButton("popupPrimary").onClick.Invoke();
+            MenuButton("boosterButtons", 0).onClick.Invoke();
+            Assert.That(AppFlow.Economy.Coins, Is.EqualTo(initial.Coins + 1000 - 120));
+            Assert.That(AppFlow.Economy.Crane, Is.EqualTo(initial.Crane + 2));
+            Assert.That(AppFlow.Economy.ExtraLoop, Is.EqualTo(initial.ExtraLoop + 1));
+
+            MenuButton("settingsButton").onClick.Invoke();
+            MenuPart<Toggle>("sound").isOn = false;
+            MenuPart<Toggle>("haptics").isOn = false;
+            MenuPart<Toggle>("reducedMotion").isOn = true;
+            MenuButton("popupPrimary").onClick.Invoke();
+            UseSave(save);
+            yield return OpenScene("MainMenu");
+            yield return null;
+            yield return WaitForScene("MainMenu");
+            MenuButton("settingsButton").onClick.Invoke();
+            Assert.That(MenuPart<Toggle>("sound").isOn, Is.False);
+            Assert.That(MenuPart<Toggle>("haptics").isOn, Is.False);
+            Assert.That(MenuPart<Toggle>("reducedMotion").isOn, Is.True);
+            MenuButton("closePopup").onClick.Invoke();
+            MenuButton("galleryTabButton").onClick.Invoke();
+            Assert.That(MenuPart<GameObject>("galleryTab").activeInHierarchy, Is.True);
+            MenuButton("homeTabButton").onClick.Invoke();
+            ButtonNamed("PlayButton").onClick.Invoke();
+            yield return WaitForScene("Game");
+            var game = Object.FindObjectOfType<GameController>();
+            Assert.That(game.CurrentSimulation.CraneBoosters, Is.EqualTo(initial.Crane + 2));
+            Assert.That(game.CurrentSimulation.ExtraLoopBoosters, Is.EqualTo(initial.ExtraLoop + 1));
+        }
+
+        [UnityTest]
+        public IEnumerator EmptyLivesBlockPlayAndRefillsReturnToTheSavedLevel()
+        {
+            UseSave(new MemorySave());
+            yield return OpenScene("MainMenu");
+            yield return null;
+            yield return WaitForScene("MainMenu");
+            var initial = AppFlow.Economy;
+            for (var i = 0; i < initial.Hearts; i++) Assert.That(AppFlow.LoseHeart(), Is.True);
+            ButtonNamed("PlayButton").onClick.Invoke();
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainMenu"));
+            Assert.That(MenuPart<TMP_Text>("popupTitle").text, Is.EqualTo("Out of hearts"));
+            Assert.That(MenuPart<TMP_Text>("popupPrimaryLabel").text, Is.EqualTo("Free refill"));
+            MenuButton("popupPrimary").onClick.Invoke();
+            yield return WaitForScene("Game");
+            Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(initial.MaxHearts));
+            Assert.That(AppFlow.Economy.Coins, Is.EqualTo(initial.Coins));
+            Assert.That(AppFlow.Economy.FirstRefillFree, Is.False);
+
+            var game = Object.FindObjectOfType<GameController>();
+            var sim = game.CurrentSimulation;
+            var carriage = sim.Trains[0].Def.Cells[sim.Level.EngineCells];
+            var center = sim.Layout.CellCentre(carriage.X, carriage.Y);
+            var point = Camera.main.WorldToScreenPoint(BoardProjection.World(center.X, center.Y));
+            Assert.That(game.TapScreenPoint(point), Is.EqualTo(TapResult.Departed));
+            ButtonNamed("Home").onClick.Invoke();
+            Assert.That(ButtonNamed("ResultHome").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Stay"));
+            ButtonNamed("ResultHome").onClick.Invoke();
+            Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(initial.MaxHearts));
+            ButtonNamed("Home").onClick.Invoke();
+            ButtonNamed("Action").onClick.Invoke();
+            yield return WaitForScene("MainMenu");
+            Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(initial.MaxHearts - 1));
+            MenuButton("livesButton").onClick.Invoke();
+            StringAssert.Contains("300 coins", MenuPart<TMP_Text>("popupPrimaryLabel").text);
+            MenuButton("popupPrimary").onClick.Invoke();
+            Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(initial.MaxHearts));
+            Assert.That(AppFlow.Economy.Coins, Is.EqualTo(initial.Coins - 300));
+            Assert.That(AppFlow.LoseHeart(), Is.True);
+            MenuButton("livesButton").onClick.Invoke();
+            MenuButton("popupSecondary").onClick.Invoke();
+            Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(initial.MaxHearts));
+            Assert.That(AppFlow.Economy.Coins, Is.EqualTo(initial.Coins - 300));
         }
 
         private static IEnumerator WinAndShowResult(GameController game)
@@ -175,6 +281,27 @@ namespace CatExpress.Tests
 
         private static Button ButtonNamed(string name) =>
             Object.FindObjectsOfType<Button>().Single(button => button.name == name);
+
+        private static Button MenuButton(string field, int index = -1) => MenuPart<Button>(field, index);
+
+        private static void AssertModalBlocksHeader()
+        {
+            Canvas.ForceUpdateCanvases();
+            var popup = MenuPart<GameObject>("popup");
+            var position = RectTransformUtility.WorldToScreenPoint(null, MenuButton("coinsButton").transform.position);
+            var request = new PointerEventData(EventSystem.current) { position = position };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(request, hits);
+            Assert.That(hits, Is.Not.Empty);
+            Assert.That(hits[0].gameObject.transform.IsChildOf(popup.transform), Is.True);
+        }
+
+        private static T MenuPart<T>(string field, int index = -1) where T : UnityEngine.Object
+        {
+            var view = new SerializedObject(Object.FindObjectOfType<MainMenuController>());
+            var property = view.FindProperty(field);
+            return (T)(index >= 0 ? property.GetArrayElementAtIndex(index) : property).objectReferenceValue;
+        }
 
         private static void UseSave(ISaveService save)
         {

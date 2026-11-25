@@ -86,7 +86,8 @@ namespace CatExpress.Game.Feedback
             var time = Time.unscaledTime;
             loopFlash.Advance(delta, config.FlashDecayPerSecond);
             meterFlash.Advance(delta, config.FlashDecayPerSecond);
-            steam.Tick(simulation, delta);
+            if (!ReducedMotion)
+                steam.Tick(simulation, delta);
             loopGlow.Tick(simulation, time, loopFlash.Value);
             meterFx.Tick(simulation, time, meterFlash.Value);
         }
@@ -105,10 +106,11 @@ namespace CatExpress.Game.Feedback
             if (!FeedbackMapper.TryMap(e, out var request))
                 return;
 
-            if (request.HasSound)
+            if (request.HasSound && (!AppFlow.IsSessionActive || AppFlow.SoundEnabled))
                 audioPlayer.Play(request.SoundKey);
 
-            hapticPlayer.Play(request.Haptic);
+            if (!AppFlow.IsSessionActive || AppFlow.HapticsEnabled)
+                hapticPlayer.Play(request.Haptic);
             ShowVisuals(request);
             Handled?.Invoke(request);
         }
@@ -119,13 +121,14 @@ namespace CatExpress.Game.Feedback
             if (visuals == FeedbackVisuals.None)
                 return;
 
-            if ((visuals & FeedbackVisuals.SteamBurst) != 0)
+            var motion = !ReducedMotion;
+            if (motion && (visuals & FeedbackVisuals.SteamBurst) != 0)
                 steam.Burst(request.TrainId);
 
-            if ((visuals & FeedbackVisuals.WiggleTrain) != 0)
+            if (motion && (visuals & FeedbackVisuals.WiggleTrain) != 0)
                 wiggler.Wiggle(request.TrainId, 1f);
 
-            if ((visuals & FeedbackVisuals.WiggleBlocker) != 0)
+            if (motion && (visuals & FeedbackVisuals.WiggleBlocker) != 0)
                 wiggler.Wiggle(request.BlockerId, config.BlockerWiggleStrength);
 
             if ((visuals & FeedbackVisuals.BubbleToot) != 0)
@@ -138,21 +141,23 @@ namespace CatExpress.Game.Feedback
                 bubbles.ShowOnTrain(request.TrainId, config.NoRoomText, config.NoRoomBubbleSeconds);
 
             var strength = request.Source.Kind == SimEventKind.OutOfMoves ? config.OutOfMovesFlashStrength : config.NoRoomFlashStrength;
-            if ((visuals & FeedbackVisuals.FlashLoopRed) != 0)
+            if (motion && (visuals & FeedbackVisuals.FlashLoopRed) != 0)
                 loopFlash.Trigger(strength);
 
-            if ((visuals & FeedbackVisuals.FlashMeterRed) != 0)
+            if (motion && (visuals & FeedbackVisuals.FlashMeterRed) != 0)
                 meterFlash.Trigger(strength);
 
-            if ((visuals & FeedbackVisuals.SparklesLanding) != 0 && board.TryGetStation(request.StationIndex, out var landing))
+            if (motion && (visuals & FeedbackVisuals.SparklesLanding) != 0 && board.TryGetStation(request.StationIndex, out var landing))
                 sparkles.Emit(landing.Spot(request.Source.Value, current.Stations[request.StationIndex].Required), config.LandingSparkles);
 
-            if ((visuals & FeedbackVisuals.SparklesStation) != 0 && board.TryGetStation(request.StationIndex, out var done))
+            if (motion && (visuals & FeedbackVisuals.SparklesStation) != 0 && board.TryGetStation(request.StationIndex, out var done))
                 sparkles.Emit(done.transform.position, config.StationSparkles);
 
             if ((visuals & FeedbackVisuals.StationThanks) != 0)
                 bubbles.ShowAtStation(request.StationIndex, config.ThanksText, config.ThanksSignSeconds);
         }
+
+        private static bool ReducedMotion => AppFlow.IsSessionActive && AppFlow.ReducedMotion;
 
         private void SyncSimulation()
         {

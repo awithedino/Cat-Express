@@ -363,7 +363,7 @@ Steam, sparkles, cat hop arc (drawn from simulation state), bubbles, loop meter 
 
 ### M5. Game flow (GDD §4.4, §7, §8, §11.4, §13, §16, §17.1, §19.6, §20)
 
-**M5 status (2026-11-25).** Ari authorized starting the app shell. The first M5a implementation on `feat/m5a-game-flow` adds Boot, Splash and MainMenu, a train-themed loading cover and a versioned progress save. MainMenu shows the saved level. Game supports in-scene Retry and Continue, and the final win returns Home. The remaining work and open decisions below still guide M5a–M5c.
+**M5 status (2026-11-25).** The app shell on `feat/m5a-game-flow` adds Boot, Splash, MainMenu, a train-themed loading cover and a versioned progress save. Ari chose Sand Drop's MainMenu layout and confirmed the Shop and Lives behavior. MainMenu has Home, Shop and locked Gallery tabs, demo purchase confirmations, coin-priced booster offers, refill options, and saved settings. Game supports in-scene Retry and Continue, consumes saved booster stock, charges a heart after a final loss or confirmed in-progress exit, and returns Home after the final win. Revive, guided onboarding, and the remaining outcome work below are still open.
 
 **Goal.** Turn the one-scene greybox into a game you can play session after session. The game boots, routes to a home screen, starts a level with a start card, ends in real win or fail panels, and keeps progress, hearts, coins, tickets and boosters between levels. Levels 1 to 3 teach themselves. A player can finish the 20-level production playlist, quit, come back and continue.
 

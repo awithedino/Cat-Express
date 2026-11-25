@@ -45,3 +45,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   transitionPrefab: {fileID: 5766526033265776508, guid: 965ca7afcfea4064dbd1d35085694924, type: 3}
+  economyConfig: {fileID: 11400000, guid: 1a99f196a41a7dc4092f23d48a9ecf29, type: 2}

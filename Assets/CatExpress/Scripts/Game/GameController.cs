@@ -49,6 +49,8 @@ namespace CatExpress.Game
         private int displayedExtra = -1;
         private bool displayedArmed;
         private bool appSession;
+        private bool attemptInteracted;
+        private Action pendingExit;
 
         public Simulation CurrentSimulation { get; private set; }
         public int LevelIndex => levelIndex;
@@ -97,6 +99,8 @@ namespace CatExpress.Game
             if (CurrentSimulation == null)
                 return;
 
+            if (pendingExit != null && Input.GetKeyDown(KeyCode.Escape))
+                CancelExit();
             ReadPointer();
             AdvanceFrame(Time.unscaledDeltaTime);
         }
@@ -118,8 +122,17 @@ namespace CatExpress.Game
             feedbackRemaining = 0;
             resultRemaining = 0;
             autoplay = null;
+            attemptInteracted = false;
+            pendingExit = null;
             var layout = pairedTunnels ? ReferenceLayout.ComputePaired(document.Def) : null;
-            CurrentSimulation = new Simulation(document.Def, layout);
+            if (appSession)
+            {
+                var economy = AppFlow.Economy;
+                CurrentSimulation = new Simulation(document.Def, layout,
+                    craneBoosters: economy.Crane, extraLoopBoosters: economy.ExtraLoop);
+            }
+            else
+                CurrentSimulation = new Simulation(document.Def, layout);
             board.Build(CurrentSimulation);
             hud.ResetForLevel(index + 1, LevelCount, document.Name);
             hud.SetHomeAvailable(appSession);
@@ -133,21 +146,62 @@ namespace CatExpress.Game
         private void RestartWithTransition()
         {
             if (appSession)
-                AppFlow.ReplaceLevel(Restart);
+                RequestExit(() => OpenAttempt(levelIndex), restarting: true);
             else
                 Restart();
         }
 
         private void GoHome()
         {
-            if (appSession)
-                AppFlow.GoHome();
+            if (!appSession || AppFlow.IsTransitioning)
+                return;
+            if (pendingExit != null)
+                CancelExit();
+            else
+                RequestExit(() => AppFlow.GoHome(), restarting: false);
+        }
+
+        private void RequestExit(Action action, bool restarting)
+        {
+            if (AppFlow.IsTransitioning || pendingExit != null)
+                return;
+            if (attemptInteracted && !CurrentSimulation.Ended)
+            {
+                pendingExit = action;
+                hud.ShowExitConfirmation(restarting);
+            }
+            else
+                action();
+        }
+
+        private void CancelExit()
+        {
+            pendingExit = null;
+            hud.HideResult();
+        }
+
+        private void OpenAttempt(int index)
+        {
+            if (AppFlow.Economy.Hearts > 0)
+                AppFlow.ReplaceLevel(() => LoadLevel(index));
+            else if (AppFlow.GoHome())
+                MainMenuController.RequestRefillOnReturn();
         }
 
         private void AcceptResult()
         {
-            if (!hud.ResultVisible)
+            if (!hud.ResultVisible || AppFlow.IsTransitioning)
                 return;
+
+            if (pendingExit != null)
+            {
+                var exit = pendingExit;
+                if (!AppFlow.LoseHeart())
+                    return;
+                CancelExit();
+                exit();
+                return;
+            }
 
             if (appSession && CurrentSimulation.Won && levelIndex + 1 == LevelCount)
             {
@@ -157,14 +211,14 @@ namespace CatExpress.Game
 
             var next = CurrentSimulation.Won ? (levelIndex + 1) % LevelCount : levelIndex;
             if (appSession)
-                AppFlow.ReplaceLevel(() => LoadLevel(next));
+                OpenAttempt(next);
             else
                 LoadLevel(next);
         }
 
         private void ReadPointer()
         {
-            if (AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
+            if (pendingExit != null || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
             if (Input.touchCount > 0)
@@ -183,7 +237,7 @@ namespace CatExpress.Game
         public TapResult TapScreenPoint(Vector2 position)
         {
             var sim = CurrentSimulation;
-            if (sim == null || AppFlow.IsTransitioning || autoplay != null || sim.Ended || !boardCamera.TryBoardPoint(position, out var point)
+            if (sim == null || pendingExit != null || AppFlow.IsTransitioning || autoplay != null || sim.Ended || !boardCamera.TryBoardPoint(position, out var point)
                 || !BoardProjection.TryCell(point, sim.Layout, sim.Level, out var cell))
                 return TapResult.Ignored;
 
@@ -191,6 +245,7 @@ namespace CatExpress.Game
             {
                 if (train.State == TrainState.Idle && train.Def.Cells.Contains(cell))
                 {
+                    attemptInteracted = true;
                     var result = sim.Tap(train.Id);
 #if UNITY_EDITOR
                     labPlay?.YardTap(train.Id, result);
@@ -206,7 +261,7 @@ namespace CatExpress.Game
 
         private void ArmCrane()
         {
-            if (AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
+            if (pendingExit != null || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
             CurrentSimulation.ArmCrane();
@@ -216,7 +271,7 @@ namespace CatExpress.Game
 
         private void UseExtraLoop()
         {
-            if (AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
+            if (pendingExit != null || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
             CurrentSimulation.UseExtraLoop();
@@ -226,7 +281,7 @@ namespace CatExpress.Game
 
         private void RequestHint()
         {
-            if (AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
+            if (pendingExit != null || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
             if (CurrentSimulation.RequestHint() < 0)
@@ -253,7 +308,7 @@ namespace CatExpress.Game
 
         public void AdvanceFrame(double seconds)
         {
-            if (CurrentSimulation == null || AppFlow.IsTransitioning)
+            if (CurrentSimulation == null || pendingExit != null || AppFlow.IsTransitioning)
                 return;
 
             if (feedbackRemaining > 0)
@@ -268,7 +323,7 @@ namespace CatExpress.Game
             {
                 resultRemaining -= seconds;
                 if (resultRemaining <= 0 && !hud.ResultVisible)
-                    hud.ShowResult(sim.Won, levelIndex + 1 == LevelCount);
+                    hud.ShowResult(sim.Won, levelIndex + 1 == LevelCount, appSession && AppFlow.Economy.Hearts == 0);
 
                 return;
             }
@@ -316,14 +371,24 @@ namespace CatExpress.Game
                         break;
                     case SimEventKind.LoopExtended:
                         ShowFeedback("Loop extended by two carriages.");
+                        attemptInteracted = true;
+                        if (appSession && autoplay == null)
+                            AppFlow.SpendBooster(crane: false);
+                        break;
+                    case SimEventKind.CraneLifted:
+                        attemptInteracted = true;
+                        if (appSession && autoplay == null)
+                            AppFlow.SpendBooster(crane: true);
                         break;
                     case SimEventKind.Won:
                         resultRemaining = winPanelDelay;
                         if (appSession && autoplay == null)
-                            AppFlow.RecordWin(database, levelIndex);
+                            AppFlow.RecordWin(database, levelIndex, CurrentSimulation.Toots);
                         break;
                     case SimEventKind.OutOfMoves:
                         resultRemaining = failPanelDelay;
+                        if (appSession && autoplay == null)
+                            AppFlow.LoseHeart();
                         break;
                 }
 #if UNITY_EDITOR

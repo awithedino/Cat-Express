@@ -36,7 +36,8 @@ namespace CatExpress.Core.Sim
         bool _craneArmed;
         int _hintTrain = -1;
 
-        public Simulation(LevelDef level, ReferenceLayout layout = null, SimTuning tuning = null)
+        public Simulation(LevelDef level, ReferenceLayout layout = null, SimTuning tuning = null,
+            int craneBoosters = 1, int extraLoopBoosters = 1)
         {
             if (level == null)
             {
@@ -48,8 +49,10 @@ namespace CatExpress.Core.Sim
             _tuning = tuning ?? new SimTuning();
 
             Cap = level.Cap;
-            CraneBoosters = 1;
-            ExtraLoopBoosters = 1;
+            if (craneBoosters < 0) throw new ArgumentOutOfRangeException(nameof(craneBoosters));
+            if (extraLoopBoosters < 0) throw new ArgumentOutOfRangeException(nameof(extraLoopBoosters));
+            CraneBoosters = craneBoosters;
+            ExtraLoopBoosters = extraLoopBoosters;
 
             for (var i = 0; i < level.Timetable.Count; i++)
             {

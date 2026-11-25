@@ -48,6 +48,22 @@ namespace CatExpress.Tests
         }
 
         [Test]
+        public void VersionOnePreservesProgressAndAddsEconomyDefaults()
+        {
+            File.WriteAllText(path, "{\"version\":1,\"hasLaunched\":true,\"currentLevelId\":\"lvl-0026\",\"playlistCompleted\":true}");
+            var store = new JsonFileSave(path);
+            var loaded = store.Load();
+            Assert.That(loaded.version, Is.EqualTo(2));
+            Assert.That(loaded.currentLevelId, Is.EqualTo("lvl-0026"));
+            Assert.That(loaded.playlistCompleted && loaded.hasLaunched, Is.True);
+            Assert.That((loaded.coins, loaded.hearts, loaded.crane, loaded.extraLoop), Is.EqualTo((1000, 5, 1, 1)));
+            Assert.That(loaded.firstRefillFree && loaded.soundEnabled && loaded.musicEnabled && loaded.hapticsEnabled, Is.True);
+            Assert.That(loaded.reducedMotion, Is.False);
+            store.Save(loaded);
+            Assert.That(store.Load().currentLevelId, Is.EqualTo("lvl-0026"));
+        }
+
+        [Test]
         public void CorruptFileIsPreservedAndFreshSaveReturned()
         {
             File.WriteAllText(path, "not json");
@@ -59,9 +75,9 @@ namespace CatExpress.Tests
         [Test]
         public void NewerSaveIsNotOverwrittenOrTreatedAsCorrupt()
         {
-            File.WriteAllText(path, "{\"version\":999}");
+            File.WriteAllText(path, "{\"version\":3}");
             Assert.Throws<NotSupportedException>(() => new JsonFileSave(path).Load());
-            Assert.That(File.ReadAllText(path), Is.EqualTo("{\"version\":999}"));
+            Assert.That(File.ReadAllText(path), Is.EqualTo("{\"version\":3}"));
             Assert.That(File.Exists(path + ".corrupt"), Is.False);
         }
     }

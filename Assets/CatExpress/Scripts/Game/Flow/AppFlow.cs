@@ -22,6 +22,7 @@ namespace CatExpress.Game
 #endif
         private static SaveData progress;
         private static TransitionScreen screen;
+        private static EconomyTuning economyTuning = EconomyTuning.Defaults();
         public static bool IsSessionActive { get; private set; }
         public static bool IsTransitioning { get; private set; }
 
@@ -34,6 +35,7 @@ namespace CatExpress.Game
 #endif
             progress = null;
             screen = null;
+            economyTuning = EconomyTuning.Defaults();
             IsSessionActive = false;
             IsTransitioning = false;
         }
@@ -42,12 +44,13 @@ namespace CatExpress.Game
         {
             if (IsSessionActive) return;
             var transition = TransitionScreen.Ensure(prefab);
-            ISaveService service = new JsonFileSave(Path.Combine(Application.persistentDataPath, "cat-express-save.json"));
+            ISaveService service = new JsonFileSave(Path.Combine(Application.persistentDataPath, "cat-express-save.json"), economyTuning);
 #if UNITY_EDITOR
             if (editorSaveOverride != null)
                 service = editorSaveOverride;
 #endif
             var loaded = service.Load();
+            EconomyRules.Refresh(loaded, economyTuning, UtcNow());
             screen = transition;
             saves = service;
             progress = loaded;
@@ -60,17 +63,65 @@ namespace CatExpress.Game
             return FlowRules.StartingLevelIndex(progress, LevelIds(database));
         }
 
-        public static void RecordWin(LevelDatabase database, int levelIndex)
+        public static void RecordWin(LevelDatabase database, int levelIndex, int toots = 0)
         {
             if (!IsSessionActive) return;
 #if UNITY_EDITOR
             if (LevelLabPlaySession.IsActive) return;
 #endif
+            var ids = LevelIds(database);
+            Commit(updated =>
+            {
+                var beforeId = updated.currentLevelId;
+                var beforeCompleted = updated.playlistCompleted;
+                FlowRules.RecordWin(updated, ids, levelIndex);
+                if (updated.currentLevelId == beforeId && updated.playlistCompleted == beforeCompleted) return false;
+                var reward = (long)economyTuning.WinCoins + (toots == 0 ? economyTuning.PerfectCoins : 0);
+                updated.coins = (int)Math.Min(int.MaxValue, (long)updated.coins + reward);
+                return true;
+            });
+        }
+
+        public static void ConfigureEconomy(EconomyConfig config)
+        {
+            if (IsSessionActive) return;
+            economyTuning = config == null ? EconomyTuning.Defaults() : config.ToTuning();
+        }
+
+        public static EconomySnapshot Economy => new EconomySnapshot(progress ?? economyTuning.NewSave(), economyTuning, UtcNow());
+        public static bool SoundEnabled => progress == null || progress.soundEnabled;
+        public static bool MusicEnabled => progress == null || progress.musicEnabled;
+        public static bool HapticsEnabled => progress == null || progress.hapticsEnabled;
+        public static bool ReducedMotion => progress != null && progress.reducedMotion;
+
+        public static bool TryRefillHearts() => Commit(data => EconomyRules.Refill(data, economyTuning, UtcNow()));
+        public static bool GrantHeart() => Commit(data => EconomyRules.GrantHeart(data, economyTuning, UtcNow()));
+        public static bool TryBuyBoosters(int price, int crane, int extraLoop) => Commit(data => EconomyRules.Buy(data, price, crane, extraLoop));
+        public static bool GrantDemoPurchase(int coins, int crane, int extraLoop) => Commit(data => EconomyRules.Grant(data, coins, crane, extraLoop));
+        public static bool SpendBooster(bool crane) => Commit(data => EconomyRules.SpendBooster(data, crane));
+        public static bool LoseHeart() => Commit(data => EconomyRules.LoseHeart(data, economyTuning, UtcNow()));
+
+        public static void SetSettings(bool sound, bool music, bool haptics, bool reducedMotion)
+        {
+            Commit(data =>
+            {
+                if (data.soundEnabled == sound && data.musicEnabled == music && data.hapticsEnabled == haptics && data.reducedMotion == reducedMotion) return false;
+                data.soundEnabled = sound; data.musicEnabled = music;
+                data.hapticsEnabled = haptics; data.reducedMotion = reducedMotion;
+                return true;
+            });
+        }
+
+        private static long UtcNow() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        private static bool Commit(Func<SaveData, bool> mutate)
+        {
+            if (!IsSessionActive) return false;
             var updated = progress.Copy();
-            FlowRules.RecordWin(updated, LevelIds(database), levelIndex);
-            if (updated.currentLevelId == progress.currentLevelId && updated.playlistCompleted == progress.playlistCompleted) return;
-            try { saves.Save(updated); progress = updated; }
-            catch (Exception ex) { Debug.LogError("Could not save level progress: " + ex.Message); }
+            EconomyRules.Refresh(updated, economyTuning, UtcNow());
+            if (!mutate(updated)) return false;
+            try { saves.Save(updated); progress = updated; return true; }
+            catch (Exception ex) { Debug.LogError("Could not save progress: " + ex.Message); return false; }
         }
 
         public static bool HasCompletedPlaylist(LevelDatabase database) =>

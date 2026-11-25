@@ -49,6 +49,7 @@ namespace CatExpress.Game
         private Rect previousSafeArea;
         private Vector2Int previousSize;
         private float levelLabelRight;
+        private TMP_Text resultHomeLabel;
 
         public event Action RestartRequested;
         public event Action CraneRequested;
@@ -58,7 +59,12 @@ namespace CatExpress.Game
         public event Action HomeRequested;
         public bool ResultVisible => result.activeSelf;
 
-        private void Awake() => levelLabelRight = levelLabel.rectTransform.offsetMax.x;
+        private void Awake()
+        {
+            levelLabelRight = levelLabel.rectTransform.offsetMax.x;
+            if (resultHome != null)
+                resultHomeLabel = resultHome.GetComponentInChildren<TMP_Text>(true);
+        }
 
         private void OnEnable()
         {
@@ -151,14 +157,29 @@ namespace CatExpress.Game
 
         public void SetFeedback(string message) => feedback.text = message;
 
-        public void ShowResult(bool won, bool lastLevel)
+        public void ShowExitConfirmation(bool restarting)
+        {
+            resultTitle.text = restarting ? "Restart level?" : "Leave the yard?";
+            resultBody.text = "You’ll lose one heart.";
+            resultLabel.text = restarting ? "Restart" : "Leave";
+            if (resultHomeLabel != null)
+                resultHomeLabel.text = "Stay";
+            result.SetActive(true);
+        }
+
+        public void HideResult() => result.SetActive(false);
+
+        public void ShowResult(bool won, bool lastLevel, bool needsLives = false)
         {
             resultTitle.text = won ? "All passengers home!" : "Out of moves!";
             resultBody.text = won
                 ? (lastLevel ? "You cleared every yard." : "Ready for the next yard?")
                 : "The loop is jammed and no train can leave the yard.";
             var returnsHome = resultHome != null && resultHome.gameObject.activeSelf;
-            resultLabel.text = won ? (lastLevel ? (returnsHome ? "Home" : "Play again") : "Continue") : "Retry";
+            resultLabel.text = won ? (lastLevel ? (returnsHome ? "Home" : "Play again") : "Continue") :
+                needsLives ? "Refill lives" : "Retry";
+            if (resultHomeLabel != null)
+                resultHomeLabel.text = "Home";
             if (resultHome != null && returnsHome && won && lastLevel)
                 resultHome.gameObject.SetActive(false);
             result.SetActive(true);
