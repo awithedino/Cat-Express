@@ -14,7 +14,7 @@ namespace CatExpress.Game
     public static class AppFlow
     {
         private const string SplashScene = "Assets/CatExpress/Scenes/Splash.unity";
-        private const string MenuScene = "Assets/Scenes/MainMenu.unity";
+        private const string MenuScene = "Assets/CatExpress/Scenes/MainMenu.unity";
         private const string GameScene = "Assets/CatExpress/Scenes/Game.unity";
         private static ISaveService saves;
 #if UNITY_EDITOR

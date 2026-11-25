@@ -283,8 +283,7 @@ namespace CatExpress.Tests
             Assert.That(Object.FindObjectOfType<GameHud>().ResultVisible, Is.True);
         }
 
-        private static string ScenePath(string name) => name == "MainMenu"
-            ? "Assets/Scenes/MainMenu.unity" : SceneFolder + name + ".unity";
+        private static string ScenePath(string name) => SceneFolder + name + ".unity";
 
         private static AsyncOperation OpenScene(string name) => EditorSceneManager.LoadSceneAsyncInPlayMode(
             ScenePath(name), new LoadSceneParameters(LoadSceneMode.Single));
