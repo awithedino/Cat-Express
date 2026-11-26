@@ -242,10 +242,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e4c8917d129ee484ea6d5767140972ba, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  safeAreas:
-  - {fileID: 2439355045188759712}
-  - {fileID: 5220715656729657219}
-  - {fileID: 5948970547087038755}
   levelLabel: {fileID: 645689608139819992}
   feedback: {fileID: 8422233750684013010}
   restart: {fileID: 0}
@@ -621,6 +617,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2439355045188759712}
+  - component: {fileID: 3345342948010366056}
   m_Layer: 0
   m_Name: SafeArea
   m_TagString: Untagged
@@ -646,10 +643,22 @@ RectTransform:
   m_Father: {fileID: 7883960497006007040}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &3345342948010366056
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5554722620985062719}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53e1150fee6a8a14180b65c4d67ac2ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &5855192681190211526
 GameObject:
   m_ObjectHideFlags: 0
@@ -659,6 +668,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5220715656729657219}
+  - component: {fileID: 2105705897424744737}
   m_Layer: 0
   m_Name: SafeArea
   m_TagString: Untagged
@@ -686,6 +696,18 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &2105705897424744737
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5855192681190211526}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53e1150fee6a8a14180b65c4d67ac2ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &6136354713679115759
 GameObject:
   m_ObjectHideFlags: 0
@@ -1140,6 +1162,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5948970547087038755}
+  - component: {fileID: 3964360452205955343}
   m_Layer: 0
   m_Name: SafeArea
   m_TagString: Untagged
@@ -1162,10 +1185,22 @@ RectTransform:
   m_Father: {fileID: 4980008056368882120}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &3964360452205955343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7180106597326356507}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53e1150fee6a8a14180b65c4d67ac2ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &8015051910469782545
 GameObject:
   m_ObjectHideFlags: 0

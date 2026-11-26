@@ -7,8 +7,6 @@ namespace CatExpress.Game
 {
     public sealed class GameHud : MonoBehaviour
     {
-        [SerializeField, Tooltip("Safe-area content roots inside the HUD and popup canvases.")]
-        private RectTransform[] safeAreas;
         [SerializeField, Tooltip("Level number on the HUD pill.")]
         private TMP_Text levelLabel;
         [SerializeField, Tooltip("Short feedback for taps and boosters.")]
@@ -44,8 +42,6 @@ namespace CatExpress.Game
         [SerializeField, Tooltip("Outcome action button label.")]
         private TMP_Text resultLabel;
 
-        private Rect previousSafeArea;
-        private Vector2Int previousSize;
         private float levelLabelRight;
         private TMP_Text resultHomeLabel;
 
@@ -135,25 +131,6 @@ namespace CatExpress.Game
             var popup = popups.Open<SandDrop.SettingsPopup>(p => p.Setup(onRestart, onHome, null));
             popup.Closed += onClosed;
             return true;
-        }
-
-        private void LateUpdate()
-        {
-            var size = new Vector2Int(Screen.width, Screen.height);
-            var safe = Screen.safeArea;
-            if (size != previousSize || safe != previousSafeArea)
-            {
-                previousSize = size;
-                previousSafeArea = safe;
-                var anchors = BoardProjection.SafeColumnAnchors(safe, size);
-                foreach (var root in safeAreas)
-                {
-                    root.anchorMin = anchors.min;
-                    root.anchorMax = anchors.max;
-                    root.offsetMin = Vector2.zero;
-                    root.offsetMax = Vector2.zero;
-                }
-            }
         }
 
         public void ResetForLevel(int number, int total, string levelName)

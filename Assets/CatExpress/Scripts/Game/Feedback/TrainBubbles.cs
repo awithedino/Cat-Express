@@ -30,16 +30,12 @@ namespace CatExpress.Game.Feedback
         private readonly List<Active> active = new List<Active>();
         private readonly Stack<TrainBubbleView> pool = new Stack<TrainBubbleView>();
         private FeedbackConfig config;
-        private Rect previousSafeArea;
-        private Vector2Int previousSize;
 
         private void Awake()
         {
             if (boardCamera == null || canvasRoot == null || bubblePrefab == null || board == null)
                 throw new InvalidOperationException("TrainBubbles requires the board camera, the canvas root, a bubble prefab and the board view.");
         }
-
-        private void OnEnable() => ApplySafeArea();
 
         private void OnDisable() => Clear();
 
@@ -58,26 +54,8 @@ namespace CatExpress.Game.Feedback
 
         private void LateUpdate()
         {
-            ApplySafeArea();
             foreach (var bubble in active)
                 Place(bubble);
-        }
-
-        // The same anchors as the HUD, so bubbles share its column space.
-        private void ApplySafeArea()
-        {
-            var size = new Vector2Int(Screen.width, Screen.height);
-            var safe = Screen.safeArea;
-            if (size == previousSize && safe == previousSafeArea)
-                return;
-
-            previousSize = size;
-            previousSafeArea = safe;
-            var anchors = BoardProjection.SafeColumnAnchors(safe, size);
-            canvasRoot.anchorMin = anchors.min;
-            canvasRoot.anchorMax = anchors.max;
-            canvasRoot.offsetMin = Vector2.zero;
-            canvasRoot.offsetMax = Vector2.zero;
         }
 
         private void Show(bool onStation, int id, string text, float seconds)
