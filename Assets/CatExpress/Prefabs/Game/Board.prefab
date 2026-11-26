@@ -174,3 +174,8 @@ MonoBehaviour:
       fieldCount: 10
       cliffCount: 0
       radius: 6
+  stageMap:
+    loopCentreX: 195.2
+    loopCentreY: 102
+    loopWidth: 275
+    yardBottom: 698

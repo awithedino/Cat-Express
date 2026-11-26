@@ -237,7 +237,7 @@ namespace CatExpress.Tests
             var sim = game.CurrentSimulation;
             var carriage = sim.Trains[0].Def.Cells[sim.Level.EngineCells];
             var center = sim.Layout.CellCentre(carriage.X, carriage.Y);
-            var point = Camera.main.WorldToScreenPoint(BoardProjection.World(center.X, center.Y));
+            var point = Camera.main.WorldToScreenPoint(Object.FindObjectOfType<BoardView>().YardPoint(center.X, center.Y));
             Assert.That(game.TapScreenPoint(point), Is.EqualTo(TapResult.Departed));
             ButtonNamed("Home").onClick.Invoke();
             Assert.That(ButtonNamed("ResultHome").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Stay"));

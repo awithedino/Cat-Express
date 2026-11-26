@@ -69,7 +69,7 @@ namespace CatExpress.Tests
                 Assert.That(stationRing.Find("Top/JunctionRight"), Is.Not.Null);
                 Assert.That(stationRing.Find("Right/DepotJunction"), Is.Not.Null);
                 foreach (var station in Object.FindObjectsOfType<StationView>())
-                    Assert.That(station.transform.localScale.x, Is.EqualTo(2 * layout.StationTileSize * BoardProjection.WorldUnitsPerPixel).Within(0.0001));
+                    Assert.That(station.transform.localScale.x, Is.EqualTo(2 * layout.StationTileSize * BoardProjection.WorldUnitsPerPixel * Object.FindObjectOfType<BoardView>().LoopScale).Within(0.0001));
 
                 void CheckDelivery(SimEvent cue)
                 {
@@ -115,6 +115,7 @@ namespace CatExpress.Tests
         {
             Assert.That(GameObject.Find("YardRails"), Is.Null, "The playable grid must be bare.");
             var ring = BoardTreeChecks.At(BoardTreeChecks.Attempt(), "Yard/Ring");
+            var board = Object.FindObjectOfType<BoardView>();
             var layout = simulation.Layout;
             var width = simulation.Level.W;
             var height = simulation.Level.H;
@@ -128,16 +129,16 @@ namespace CatExpress.Tests
 
             var corners = new[]
             {
-                BoardProjection.World(layout.LaneLeft, layout.LaneTop),
-                BoardProjection.World(layout.LaneRight, layout.LaneTop),
-                BoardProjection.World(layout.LaneRight, layout.LaneBottom),
-                BoardProjection.World(layout.LaneLeft, layout.LaneBottom)
+                board.YardPoint(layout.LaneLeft, layout.LaneTop),
+                board.YardPoint(layout.LaneRight, layout.LaneTop),
+                board.YardPoint(layout.LaneRight, layout.LaneBottom),
+                board.YardPoint(layout.LaneLeft, layout.LaneBottom)
             };
             for (var side = 0; side < corners.Length; side++)
             {
                 var corner = BoardTreeChecks.At(ring, $"Corners/Corner{side}");
                 var nextCorner = BoardTreeChecks.At(ring, $"Corners/Corner{(side + 1) % corners.Length}");
-                Assert.That((corner.localPosition - corners[side]).sqrMagnitude, Is.LessThan(0.000001f));
+                Assert.That((corner.position - corners[side]).sqrMagnitude, Is.LessThan(0.000001f));
                 var cursor = corner.TransformPoint(Vector3.right * 0.5f);
                 var tileCount = side % 2 == 0 ? width : height;
                 for (var i = 0; i < tileCount; i++)
@@ -248,7 +249,7 @@ namespace CatExpress.Tests
         {
             var cell = train.Def.Cells[train.EngineCells];
             var centre = controller.CurrentSimulation.Layout.CellCentre(cell.X, cell.Y);
-            var screen = Camera.main.WorldToScreenPoint(BoardProjection.World(centre.X, centre.Y));
+            var screen = Camera.main.WorldToScreenPoint(Object.FindObjectOfType<BoardView>().YardPoint(centre.X, centre.Y));
             return controller.TapScreenPoint(screen);
         }
 

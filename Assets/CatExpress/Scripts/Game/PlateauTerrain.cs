@@ -13,7 +13,8 @@ namespace CatExpress.Game
         /// <summary>Sub-mesh order of the plateau mesh: grass, rock, bright lip, dark foot, tunnel wall.</summary>
         public const int SubMeshCount = 5;
 
-        public static Mesh BuildPlateau(TerrainShape shape)
+        /// <summary>Colours follow the stage shape; the vertices land where the stage map puts them.</summary>
+        public static Mesh BuildPlateau(TerrainShape shape, StageMap map)
         {
             var plateau = shape.Plateau;
             var settings = shape.Settings;
@@ -28,6 +29,7 @@ namespace CatExpress.Game
             var stepY = (front - back) / rows;
 
             var vertices = new Vector3[(columns + 1) * (rows + 1)];
+            var stageVertices = new Vector3[vertices.Length];
             var heights = new float[vertices.Length];
             for (var r = 0; r <= rows; r++)
             {
@@ -35,8 +37,12 @@ namespace CatExpress.Game
                 for (var c = 0; c <= columns; c++)
                 {
                     var i = r * (columns + 1) + c;
-                    heights[i] = (float)shape.Height(left + c * stepX, y);
-                    vertices[i] = BoardProjection.World(left + c * stepX, y, FieldHeight + heights[i]);
+                    var x = left + c * stepX;
+                    heights[i] = (float)shape.Height(x, y);
+                    stageVertices[i] = BoardProjection.World(x, y, FieldHeight + heights[i]);
+                    map.Map(x, y, out var mappedX, out var mappedY);
+                    vertices[i] = BoardProjection.World(mappedX, mappedY,
+                        FieldHeight + (float)map.HeightAt(heights[i], plateau.Height, y));
                 }
             }
 
@@ -60,8 +66,9 @@ namespace CatExpress.Game
                     var v11 = v01 + 1;
                     var tunnel = shape.InTunnelWall(left + (c + 0.5) * stepX, rowY);
                     var yardTunnel = shape.InYardTunnelWall(left + (c + 0.5) * stepX, rowY);
-                    var part = Classify(vertices, heights, settings, frontBand, wallBand, tunnel, yardTunnel, top, ridge,
-                        v00, v10, v01, v11);
+                    var yardHill = shape.InYardHill(left + (c + 0.5) * stepX, rowY);
+                    var part = Classify(stageVertices, heights, settings, frontBand, wallBand, tunnel, yardTunnel, yardHill,
+                        top, ridge, v00, v10, v01, v11);
                     parts[part].AddRange(new[] { v00, v10, v01, v10, v11, v01 });
                 }
             }
@@ -96,7 +103,7 @@ namespace CatExpress.Game
 
         // One sub-mesh per grid cell, so the two triangles of a steep cell never take different colours.
         private static int Classify(Vector3[] vertices, float[] heights, PlateauSettings settings, bool frontBand,
-            bool wallBand, bool tunnel, bool yardTunnel, float top, float ridge, int a, int b, int c, int d)
+            bool wallBand, bool tunnel, bool yardTunnel, bool yardHill, float top, float ridge, int a, int b, int c, int d)
         {
             var part = 0;
             var normal = Vector3.Cross(vertices[d] - vertices[a], vertices[c] - vertices[b]).normalized;
@@ -105,6 +112,8 @@ namespace CatExpress.Game
                 part = 4;
             else if (yardTunnel && normal.y < settings.RockBelowNormalY && average < settings.YardTunnelDarkHeight)
                 part = 4;
+            else if (yardHill && normal.y < settings.RockBelowNormalY)
+                part = 1;
             else if ((frontBand || wallBand || tunnel) && normal.y < settings.RockBelowNormalY)
             {
                 // The front slope climbs from the field to the plateau; the wall from the plateau to the hill top.

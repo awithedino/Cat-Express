@@ -51,6 +51,9 @@ namespace CatExpress.Game
         public bool InYardTunnelWall(double x, double y) =>
             YardOffset(x) < ArchHalfWidth && y <= Plateau.Ramp.MaxY + Settings.GridStep && y >= Plateau.Ramp.MinY - Settings.GridStep;
 
+        /// <summary>True where the hill around a yard arch rises above the plain slope.</summary>
+        public bool InYardHill(double x, double y) => YardHill(x, y) > 0.001;
+
         /// <summary>Hill that holds a yard arch: higher than its stone roof beside and behind it, open in front of the shell.</summary>
         private double YardHill(double x, double y)
         {

@@ -239,7 +239,7 @@ namespace CatExpress.Game
         {
             var sim = CurrentSimulation;
             if (sim == null || pendingExit != null || AppFlow.IsTransitioning || autoplay != null || sim.Ended || !boardCamera.TryBoardPoint(position, out var point)
-                || !BoardProjection.TryCell(point, sim.Layout, sim.Level, out var cell))
+                || !board.TryCell(point, out var cell))
                 return TapResult.Ignored;
 
             foreach (var train in sim.Trains)

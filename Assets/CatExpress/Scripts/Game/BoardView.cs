@@ -63,6 +63,8 @@ namespace CatExpress.Game
         private PlateauSettings plateauSettings = new PlateauSettings();
         [SerializeField, Tooltip("Trees, bushes, rocks, grass and flowers around the board.")]
         private DressingSettings dressing = new DressingSettings();
+        [SerializeField, Tooltip("Where the loop and the yard sit on screen, the same for every level.")]
+        private StageMapSettings stageMap = new StageMapSettings();
 
         private readonly Dictionary<int, (Train Train, TrainCarView[] Cars, Renderer[] Links, Transform Root, float[] Opacities)> rollingStock =
             new Dictionary<int, (Train, TrainCarView[], Renderer[], Transform, float[])>();
@@ -94,6 +96,12 @@ namespace CatExpress.Game
         private Transform tracksGroup;
         private ReferenceLayout layout;
         private PlateauLayout plateau;
+        private StageMap map;
+        private ZoneWorld loopZone = ZoneWorld.Identity;
+        private ZoneWorld yardZone = ZoneWorld.Identity;
+        // The zone the code being built or drawn belongs to: Project and Px place and size things in it.
+        private ZoneWorld drawZone = ZoneWorld.Identity;
+        private LevelDef level;
         private TerrainShape shape;
         private RollingStockOpacity trainOpacity;
         private readonly List<UnityEngine.Object> terrainAssets = new List<UnityEngine.Object>();
@@ -157,6 +165,8 @@ namespace CatExpress.Game
             return false;
         }
 
+        public int StationCount => stations != null ? stations.Length : 0;
+
         public bool TryGetStation(int index, out StationView station)
         {
             if (stations != null && index >= 0 && index < stations.Length)
@@ -187,9 +197,11 @@ namespace CatExpress.Game
             attempt = new GameObject("Attempt").transform;
             attempt.SetParent(transform, false);
             layout = simulation.Layout;
+            level = simulation.Level;
             plateau = layout.PairedTunnels ? new PlateauLayout(layout, PlateauSpecFor(layout)) : null;
             shape = plateau != null ? new TerrainShape(layout, plateau, plateauSettings, ArchHalfWidth(layout),
                 ShellRear(layout.Car, 1f)) : null;
+            CreateStageMap();
             BuildTerrain();
             yardGroup = Group("Yard", attempt);
             stationsGroup = Group("Stations", attempt);
@@ -198,8 +210,10 @@ namespace CatExpress.Game
             trainsGroup = Group("Trains", attempt);
             passengersGroup = Group("Passengers", attempt);
             tracksGroup = layout.PairedTunnels ? null : Group("Tracks", attempt);
+            drawZone = yardZone;
             BuildYard(simulation.Level);
             BuildYardRing(simulation.Level);
+            drawZone = loopZone;
             BuildTracks();
 
             var loopRailTile = layout.PairedTunnels ? layout.StationTileSize : layout.Car;
@@ -207,10 +221,11 @@ namespace CatExpress.Game
             for (var i = 0; i < (layout.PairedTunnels ? 2 : 1); i++)
             {
                 PlaceTunnel($"YardTunnel{i}", layout.YardPortalX(i), layout.InMouth, layout.InWidth,
-                    layout.Cs, layout.Cs, tunnelWidthScale, YardTunnelLengthShare);
+                    layout.Cs, layout.Cs, tunnelWidthScale, YardTunnelLengthShare, yardZone);
                 PlaceTunnel($"LoopTunnel{i}", layout.LoopPortalX(i), layout.OutMouth, layout.Car * LoopTunnelWidthInCars,
-                    layout.Car, loopRailTile, loopWidthScale, 1f);
+                    layout.Car, loopRailTile, loopWidthScale, 1f, loopZone);
             }
+            drawZone = loopZone;
             PlaceBuilding(depotPrefab, depotGroup, "Home", layout.HouseIn, layout.Yc, layout.Car * DepotWidthInCars, -90f)
                 .SetAsFirstSibling();
 
@@ -227,7 +242,7 @@ namespace CatExpress.Game
                 var view = Instantiate(stationPrefab, platforms);
                 view.name = $"Station{i}";
                 view.transform.localPosition = Project(layout.StationX[i], layout.Yc);
-                view.transform.localScale = Vector3.one * (float)(stationSize * BoardProjection.WorldUnitsPerPixel);
+                view.transform.localScale = Vector3.one * Px(stationSize);
                 if (layout.PairedTunnels)
                     view.SetDepth(2f);
                 stations[i] = view;
@@ -289,6 +304,7 @@ namespace CatExpress.Game
             // Move the fade toward the mouth so the shorter roof conceals the far end of the engine.
             var fadeOffset = spacing * (tunnelInteriorCars - interiorCars) * 0.5;
             var (_, views, links, _, opacities) = rollingStock[train.Id];
+            drawZone = train.State == TrainState.Idle || train.State == TrainState.Exit ? yardZone : loopZone;
             for (var i = 0; i < views.Length; i++)
             {
                 var view = views[i];
@@ -322,11 +338,11 @@ namespace CatExpress.Game
                 var direction = Project(front.X, front.Y) - Project(back.X, back.Y);
                 var height = parked && train.Lifted ? (float)train.Lift * 0.70f : 0.06f;
                 view.Draw(Project(point.X, point.Y, height), direction,
-                    (float)spacing * BoardProjection.WorldUnitsPerPixel, i == 0, train.HasCat(slot), hinted && i == 0);
+                    Px(spacing), i == 0, train.HasCat(slot), hinted && i == 0);
                 view.ApplyOpacity(trainOpacity, opacity);
             }
 
-            var linkSize = (float)spacing * BoardProjection.WorldUnitsPerPixel;
+            var linkSize = Px(spacing);
             for (var i = 0; i < links.Length; i++)
             {
                 var link = links[i].transform;
@@ -364,6 +380,7 @@ namespace CatExpress.Game
 
                 var train = rollingStock[flyer.FromTrain].Train;
                 var point = layout.LoopPointAt(train.HeadS - flyer.FromCar * layout.Car);
+                drawZone = loopZone;
                 hopOrigins.Add(flyer, Project(point.X, point.Y, 0.20f));
             }
         }
@@ -374,7 +391,7 @@ namespace CatExpress.Game
             while (hopping.Count < count)
             {
                 var marker = Instantiate(passengerPrefab, passengersGroup);
-                marker.transform.localScale = Vector3.one * 0.15f;
+                marker.transform.localScale = Vector3.one * (0.15f * loopZone.Scale);
                 hopping.Add(marker);
             }
 
@@ -400,7 +417,7 @@ namespace CatExpress.Game
                 var target = stations[flyer.Station.Index].Spot(flyer.Slot, flyer.Station.Required);
                 var localTarget = attempt.InverseTransformPoint(target);
                 marker.transform.localPosition = Vector3.Lerp(hopOrigins[flyer], localTarget, u)
-                    + Vector3.up * (0.32f * 4 * u * (1 - u));
+                    + Vector3.up * (0.32f * loopZone.Scale * 4 * u * (1 - u));
                 marker.Tint(paint, palette[flyer.Station.Color]);
             }
         }
@@ -410,11 +427,15 @@ namespace CatExpress.Game
             var width = layout.Cs * level.W;
             var depth = layout.Cs * level.H;
             var stationBackdrop = Group("Backdrop", stationsGroup);
+            // The station mat belongs to the loop zone; the yard mats below it to the yard zone.
+            var yardZoneNow = drawZone;
+            drawZone = loopZone;
             if (layout.PairedTunnels)
                 BuildStationGrid(stationBackdrop);
             else
                 Block(stationBackdrop, "Mat", ReferenceLayout.StageWidth / 2, layout.TopHeight / 2,
                     ReferenceLayout.StageWidth, layout.TopHeight, -0.04f, surfaceColors[0]);
+            drawZone = yardZoneNow;
 
             var backdrop = Group("Backdrop", yardGroup);
             Block(backdrop, "Mat", layout.OriginX + width / 2, layout.OriginY + depth / 2,
@@ -455,7 +476,7 @@ namespace CatExpress.Game
             for (var side = 0; side < sides.Length; side++)
                 sides[side] = Group(SideNames[side], root);
 
-            var cellSize = (float)layout.Cs * BoardProjection.WorldUnitsPerPixel;
+            var cellSize = Px(layout.Cs);
             var corners = new[]
             {
                 Project(layout.LaneLeft, layout.LaneTop),
@@ -536,7 +557,7 @@ namespace CatExpress.Game
 
             glow = Instantiate(glowPrefab, parent);
             glow.name = "Glow";
-            glow.Build(points, (float)layout.TrackWidth * glowWidthScale * BoardProjection.WorldUnitsPerPixel, true);
+            glow.Build(points, Px(layout.TrackWidth) * glowWidthScale, true);
         }
 
         private void BuildStationLoop()
@@ -589,7 +610,7 @@ namespace CatExpress.Game
             var instance = Instantiate(prefab, parent);
             instance.name = name;
             instance.SetLocalPositionAndRotation(Project(x, y), Quaternion.Euler(0f, yaw, 0f));
-            var scale = (float)tile * BoardProjection.WorldUnitsPerPixel;
+            var scale = Px(tile);
             instance.localScale = new Vector3(scale, scale, scale * lengthScale);
             return instance;
         }
@@ -607,7 +628,7 @@ namespace CatExpress.Game
 
             var terrain = Group("Terrain", attempt);
             Surface(terrain, "Field", PlateauTerrain.BuildField(plateauSettings.FieldHalfExtent), plateauSettings.FieldColor);
-            Surface(terrain, "Plateau", PlateauTerrain.BuildPlateau(shape), plateauSettings.GrassColor,
+            Surface(terrain, "Plateau", PlateauTerrain.BuildPlateau(shape, map), plateauSettings.GrassColor,
                 plateauSettings.RockColor, plateauSettings.LipColor, plateauSettings.FootColor, plateauSettings.TunnelDarkColor);
             BuildBallast(Group("Ballast", terrain));
             BuildDressing(Group("Dressing", terrain));
@@ -621,11 +642,11 @@ namespace CatExpress.Game
             for (var i = 0; i < loopSamples; i++)
             {
                 var point = layout.LoopPointAt(i * layout.P / loopSamples);
-                loop.Add(Project(point.X, point.Y, ballast.Height));
+                loop.Add(loopZone.Apply(Stage(point.X, point.Y, ballast.Height)));
             }
 
             var unit = BoardProjection.WorldUnitsPerPixel * ballast.WidthShare;
-            Ballast(parent, "Loop", loop, (float)layout.StationTileSize * unit, true);
+            Ballast(parent, "Loop", loop, (float)layout.StationTileSize * unit * loopZone.Scale, true);
 
             var yard = new List<Vector3>();
             var radius = layout.Cs * 0.5;
@@ -641,17 +662,17 @@ namespace CatExpress.Game
                 for (var step = 0; step <= BallastCornerSegments; step++)
                 {
                     var angle = (corner.Start + 90.0 * step / BallastCornerSegments) * Math.PI / 180.0;
-                    yard.Add(Project(corner.X + radius * Math.Cos(angle), corner.Y + radius * Math.Sin(angle),
-                        ballast.Height));
+                    yard.Add(yardZone.Apply(Stage(corner.X + radius * Math.Cos(angle),
+                        corner.Y + radius * Math.Sin(angle), ballast.Height)));
                 }
             }
 
-            Ballast(parent, "Yard", yard, (float)layout.Cs * unit, true);
+            Ballast(parent, "Yard", yard, (float)layout.Cs * unit * yardZone.Scale, true);
             Ballast(parent, "Depot", new List<Vector3>
             {
-                Project(layout.X1 + 2 * layout.R, layout.Yc, ballast.Height),
-                Project(layout.HouseIn, layout.Yc, ballast.Height)
-            }, (float)layout.StationTileSize * unit, false);
+                loopZone.Apply(Stage(layout.X1 + 2 * layout.R, layout.Yc, ballast.Height)),
+                loopZone.Apply(Stage(layout.HouseIn, layout.Yc, ballast.Height))
+            }, (float)layout.StationTileSize * unit * loopZone.Scale, false);
         }
 
         // The grass fringe is a slightly wider, slightly lower bed under the concrete, so it shows as an uneven line.
@@ -683,10 +704,11 @@ namespace CatExpress.Game
                     continue;
 
                 var piece = Instantiate(prefab, parent).transform;
-                var ground = PlateauTerrain.FieldHeight + (float)shape.Height(item.X, item.Y);
-                piece.localPosition = BoardProjection.World(item.X, item.Y, ground);
+                map.Map(item.X, item.Y, out var mappedX, out var mappedY);
+                var ground = PlateauTerrain.FieldHeight + (float)map.HeightAt(shape.Height(item.X, item.Y), plateau.Height, item.Y);
+                piece.localPosition = BoardProjection.World(mappedX, mappedY, ground);
                 piece.localRotation = Quaternion.Euler(0f, (float)item.YawDegrees, 0f);
-                piece.localScale = Vector3.one * (float)item.Scale;
+                piece.localScale = Vector3.one * (float)(item.Scale * map.ScaleAt(item.Y));
             }
         }
 
@@ -719,8 +741,75 @@ namespace CatExpress.Game
             terrainAssets.Clear();
         }
 
-        private Vector3 Project(double x, double y, float height = 0f) =>
+        private Vector3 Stage(double x, double y, float height = 0f) =>
             BoardProjection.World(x, y, height + (plateau != null ? (float)plateau.HeightAt(y) : 0f));
+
+        private Vector3 Project(double x, double y, float height = 0f) => drawZone.Apply(Stage(x, y, height));
+
+        private float Px(double pixels) => (float)pixels * BoardProjection.WorldUnitsPerPixel * drawZone.Scale;
+
+        /// <summary>The size factor the loop zone is drawn at, relative to the stage.</summary>
+        public float LoopScale => loopZone.Scale;
+
+        /// <summary>A stage point of the yard as a world point, after the yard has moved to its fixed place.</summary>
+        public Vector3 YardPoint(double x, double y, float height = 0f) =>
+            transform.TransformPoint(yardZone.Apply(BoardProjection.World(x, y, height)));
+
+        /// <summary>The yard cell under a world point, if any.</summary>
+        public bool TryCell(Vector3 world, out Cell cell)
+        {
+            cell = default;
+            if (layout == null || level == null)
+                return false;
+
+            var local = transform.InverseTransformPoint(world);
+            return BoardProjection.TryCell((local - yardZone.Offset) / yardZone.Scale, layout, level, out cell);
+        }
+
+        private void CreateStageMap()
+        {
+            map = null;
+            loopZone = ZoneWorld.Identity;
+            yardZone = ZoneWorld.Identity;
+            if (plateau == null)
+                return;
+
+            // Only the ramp stretches; the yard hill and the stone shells below its foot stay rigid.
+            map = new StageMap(layout, plateau.Ramp.MinY, plateau.Ramp.MaxY, stageMap.LoopCentreX,
+                stageMap.LoopCentreY, stageMap.LoopWidth, stageMap.YardBottom);
+            if (map.BlendDepth <= 0)
+                throw new InvalidOperationException(
+                    $"Level {layout.LevelId}: the ramp between the loop and the yard has no room on screen ({map.BlendDepth:F1} px).");
+
+            loopZone = MakeZone(map.Loop, (float)plateau.Height);
+            yardZone = MakeZone(map.Yard, 0f);
+        }
+
+        private static ZoneWorld MakeZone(ZoneTransform zone, float baseHeight)
+        {
+            var pivot = BoardProjection.World(zone.PivotX, zone.PivotY);
+            var target = BoardProjection.World(zone.TargetX, zone.TargetY);
+            var scale = (float)zone.Scale;
+            return new ZoneWorld(scale, new Vector3(target.x - scale * pivot.x, baseHeight * (1f - scale),
+                target.z - scale * pivot.z));
+        }
+
+        /// <summary>A scale and a move on the board plane: what a zone of the stage does to the points built in it.</summary>
+        private readonly struct ZoneWorld
+        {
+            public static readonly ZoneWorld Identity = new ZoneWorld(1f, Vector3.zero);
+
+            public ZoneWorld(float scale, Vector3 offset)
+            {
+                Scale = scale;
+                Offset = offset;
+            }
+
+            public float Scale { get; }
+            public Vector3 Offset { get; }
+
+            public Vector3 Apply(Vector3 point) => Offset + point * Scale;
+        }
 
         // Stone shell behind a mouth, in stage pixels: the same depth PlaceTunnel gives the arch.
         private double ShellRear(double car, float lengthShare) =>
@@ -751,7 +840,7 @@ namespace CatExpress.Game
             for (var i = 0; i < positions.Length; i++)
                 positions[i] = Project(points[i].X, points[i].Y);
 
-            track.Build(positions, (float)width * BoardProjection.WorldUnitsPerPixel, closed);
+            track.Build(positions, Px(width), closed);
             return track;
         }
 
@@ -761,13 +850,14 @@ namespace CatExpress.Game
             building.name = label;
             building.localPosition = Project(x, y);
             building.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            building.localScale = Vector3.one * ((float)width * BoardProjection.WorldUnitsPerPixel);
+            building.localScale = Vector3.one * Px(width);
             return building;
         }
 
         private void PlaceTunnel(string label, double x, double mouth, double width, double car, double railTile,
-            float widthScale, float lengthShare)
+            float widthScale, float lengthShare, ZoneWorld zone)
         {
+            drawZone = zone;
             var portal = PlaceBuilding(tunnelPrefab, portalsGroup, label, x, mouth, width, 180f);
             var scale = portal.localScale;
             var carScale = (float)(car / width);
@@ -814,8 +904,8 @@ namespace CatExpress.Game
             var block = Instantiate(blockPrefab, parent);
             block.name = label;
             block.transform.localPosition = Project(x, y, height);
-            block.transform.localScale = new Vector3((float)width * BoardProjection.WorldUnitsPerPixel,
-                height > 0 ? height * 2 : 0.04f, (float)depth * BoardProjection.WorldUnitsPerPixel);
+            block.transform.localScale = new Vector3(Px(width),
+                height > 0 ? height * 2 : 0.04f, Px(depth));
             Tint(block, color);
         }
 

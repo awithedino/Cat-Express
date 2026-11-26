@@ -28,6 +28,7 @@ namespace CatExpress.Tests
             yield return null;
 
             var controller = Object.FindObjectOfType<GameController>();
+            var board = Object.FindObjectOfType<BoardView>();
             var director = Object.FindObjectOfType<FeedbackDirector>();
             var audio = director.GetComponentInChildren<AudioCuePlayer>();
             var bubbles = Object.FindObjectOfType<TrainBubbles>();
@@ -41,7 +42,7 @@ namespace CatExpress.Tests
             var blocked = initial.Trains.First(train => !initial.Probe(train, out _));
             var cell = blocked.Def.Cells.First();
             var center = initial.Layout.CellCentre(cell.X, cell.Y);
-            var screen = Camera.main.WorldToScreenPoint(BoardProjection.World(center.X, center.Y));
+            var screen = Camera.main.WorldToScreenPoint(board.YardPoint(center.X, center.Y));
             Assert.That(controller.TapScreenPoint(screen), Is.EqualTo(TapResult.Blocked));
             Assert.That(bubbles.GetComponentsInChildren<TrainBubbleView>(), Has.Length.EqualTo(2));
             controller.Restart();
@@ -143,7 +144,7 @@ namespace CatExpress.Tests
             var train = sim.Trains.First(t => sim.Probe(t, out _));
             var cell = train.Def.Cells[train.EngineCells];
             var centre = sim.Layout.CellCentre(cell.X, cell.Y);
-            Assert.That(controller.TapScreenPoint(Camera.main.WorldToScreenPoint(BoardProjection.World(centre.X, centre.Y))), Is.EqualTo(TapResult.Departed));
+            Assert.That(controller.TapScreenPoint(Camera.main.WorldToScreenPoint(board.YardPoint(centre.X, centre.Y))), Is.EqualTo(TapResult.Departed));
             Assert.That(sim.Load, Is.GreaterThan(0));
             Assert.That(sim.Load, Is.LessThanOrEqualTo(sim.Cap * config.AmberFill), "still the green band");
             yield return null;
@@ -170,6 +171,7 @@ namespace CatExpress.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var controller = Object.FindObjectOfType<GameController>();
+            var board = Object.FindObjectOfType<BoardView>();
             var particles = SteamParticles(Object.FindObjectOfType<SteamEmitter>());
             controller.LoadLevel(GreyboxPlayModeTests.LossLevelIndex);
             var sim = controller.CurrentSimulation;
@@ -189,7 +191,7 @@ namespace CatExpress.Tests
                 var train = sim.Trains.Single(t => t.Id == id);
                 var cell = train.Def.Cells[train.EngineCells];
                 var centre = sim.Layout.CellCentre(cell.X, cell.Y);
-                Assert.That(controller.TapScreenPoint(Camera.main.WorldToScreenPoint(BoardProjection.World(centre.X, centre.Y))),
+                Assert.That(controller.TapScreenPoint(Camera.main.WorldToScreenPoint(board.YardPoint(centre.X, centre.Y))),
                     Is.EqualTo(expected), $"Tick {tick}, train {id}");
                 yield return null;
             }

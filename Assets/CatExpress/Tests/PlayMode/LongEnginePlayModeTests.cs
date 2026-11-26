@@ -33,8 +33,9 @@ namespace CatExpress.Tests
                 var yard = name.StartsWith("Yard");
                 var baseWidth = yard ? layout.InWidth : layout.Car * 1.65;
                 var scale = (float)baseWidth * BoardProjection.WorldUnitsPerPixel;
-                Assert.That(portal.localScale.x, yard ? Is.GreaterThan(scale) : Is.LessThan(scale));
-                Assert.That(portal.localScale.y, Is.GreaterThan(scale));
+                var zoneScale = yard ? 1f : board.LoopScale;
+                Assert.That(portal.localScale.x, yard ? Is.GreaterThan(scale) : Is.LessThan(scale * zoneScale));
+                Assert.That(portal.localScale.y, Is.GreaterThan(scale * zoneScale));
                 var rail = BoardTreeChecks.At(portal, "Interior Rail");
                 Assert.That(rail.localPosition.z, Is.LessThan(0f));
                 Assert.That(rail.localScale.z, Is.LessThan(0.5f), "the rail stays inside the stone shell");
@@ -108,12 +109,12 @@ namespace CatExpress.Tests
                 var cells = train.Def.Cells;
                 var first = sim.Layout.CellCentre(cells[0].X, cells[0].Y);
                 var second = sim.Layout.CellCentre(cells[1].X, cells[1].Y);
-                var expected = (BoardProjection.World(first.X, first.Y) + BoardProjection.World(second.X, second.Y)) * 0.5f;
+                var expected = (board.YardPoint(first.X, first.Y) + board.YardPoint(second.X, second.Y)) * 0.5f;
                 var engine = cars.GetChild(0);
-                Assert.That(engine.localPosition.x, Is.EqualTo(expected.x).Within(0.01f), $"train {train.Id} engine x");
-                Assert.That(engine.localPosition.z, Is.EqualTo(expected.z).Within(0.01f), $"train {train.Id} engine z");
+                Assert.That(engine.position.x, Is.EqualTo(expected.x).Within(0.01f), $"train {train.Id} engine x");
+                Assert.That(engine.position.z, Is.EqualTo(expected.z).Within(0.01f), $"train {train.Id} engine z");
 
-                var along = (BoardProjection.World(first.X, first.Y) - BoardProjection.World(second.X, second.Y)).normalized;
+                var along = (board.YardPoint(first.X, first.Y) - board.YardPoint(second.X, second.Y)).normalized;
                 Assert.That(Vector3.Dot(engine.localRotation * Vector3.forward, along), Is.GreaterThan(0.999f), "the engine points from slot 1 to slot 0");
 
                 Assert.That(engine.Find("Visual/Passenger").gameObject.activeSelf, Is.False, "the engine carries no cat");
