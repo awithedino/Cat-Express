@@ -95,7 +95,7 @@ Material:
     - _Surface: 0
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.5254902, g: 0.45882353, b: 0.32156864, a: 1}
+    - _BaseColor: {r: 0.80, g: 0.62, b: 0.40, a: 1}
     - _BeltColor: {r: 0.81, g: 0.9, b: 0.93, a: 1}
     - _ChassisColor: {r: 0.18999997, g: 0.16999996, b: 0.19999996, a: 1}
     - _Color: {r: 0.5372549, g: 0.39215684, b: 0.31764704, a: 1}
