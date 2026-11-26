@@ -81,8 +81,12 @@ MonoBehaviour:
   platformModel: {fileID: 814916203229514054}
   spots: {fileID: 5096267013775294455}
   passengerPrefab: {fileID: 3489511825922262877, guid: 0e5f020aaaf6e1a44be85569ad60f753, type: 3}
-  waitingScale: 0.19
-  deliveredScale: 0.25
+  seatSize: 0.38
+  columnPitch: 1.08
+  rowPitch: 1.08
+  usableWidth: 0.92
+  usableDepth: 0.88
+  cushionColor: {r: 1, g: 1, b: 1, a: 1}
   coatBrightness: 0.7
 --- !u!1 &7509831651802901734
 GameObject:
