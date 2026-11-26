@@ -1,6 +1,6 @@
 # Scene setup plan: see the world in Edit mode, place it with prefabs
 
-Status: **draft, waiting for Ari's answers** (2026-11-27). Nothing in this plan has been started.
+Status: **approved by Ari on 2026-11-27 (all recommendations kept, Game scene first).** Steps 1 and 2 are done and committed (safe area, Edit-mode preview, anchors). Step 3 and 4 are planned in "Step 3 and 4 in detail" below and wait for Ari's go.
 
 ## What Ari asked for
 
@@ -79,3 +79,51 @@ Not proposed: hand-built rail prefabs for every capacity and grid size (5 loop s
 4. **Safe area.** One shared component for HUD, popups and menus (recommended), or patch each copy?
 5. **Scenes.** `Game` first, then safe area only on `Boot`, `Splash` and `MainMenu` (recommended)?
 6. **Branch.** I would branch `feat/scene-setup` from `feat/hud-pause` (the HUD and terrain work is not on `master` yet). Fine, or merge first?
+
+## Step 3 and 4 in detail (written 2026-11-27, waiting for Ari's go)
+
+### Scope
+- **Changes:** the mountain, the field and the dressing (trees, bushes, rocks, flowers, grass) stop being spawned at runtime and become saved prefab instances you can move in Edit mode.
+- **Stays generated:** rails, tunnels, stations, depot, trains, passengers, and the ballast (the concrete bed under the rails). They depend on the level, so they cannot be one hand-placed object.
+- **Not touched:** the old generated-plateau fallback in `BoardView.BuildTerrain` (used only when the terrain kit is incomplete; it is dead while the kit is set). I will flag it, not remove it.
+
+### What the code does today (verified in code)
+- `BoardView.BuildKitTerrain` places the mountain with `PlaceKit`, which makes one runtime material per slot (Grass, Rock, Lip, Foot, TunnelDark) from the colours in `PlateauSettings`, and builds a height map from the mountain mesh.
+- That height map is also used by the sign (`MountainHeightAt`) and by the dressing (`KitGround`: skip steep ground, sit on the surface).
+- `BuildDressing` runs `TerrainDressing.Place` for the **current level**, maps each item through that level's stage map, and skips items in the sign clearing. So today the trees move a little with every level.
+
+### Design
+1. **`Scenery.prefab`** (new), nested in `Board.prefab` so `BoardView` can reference it (a prefab asset cannot point at a scene object). It holds `Mountain` (the fbx with saved materials), `Field`, and a `Dressing` group of prefab instances. You still move the pieces on the `Board` instance in `Game.unity`, or in Prefab Mode.
+2. **Saved materials.** Five material assets for the mountain slots, with today's colours copied from `PlateauSettings`. The colours then live on the materials, not in code. The `PlateauSettings` slot colours the kit path used become unused (left in place, noted in `PROJECT.md`).
+3. **Height map from the saved mountain.** `BoardView` gets a serialized `scenery` reference and builds the height map from its mesh once, so the sign still sits on the ground.
+4. **Bake menu, CatExpress > Board > Bake dressing.** Runs the generator once for a chosen level and writes the pieces as prefab instances (`PrefabUtility.InstantiatePrefab`) with their final position, yaw and scale. Then **drops every piece that would land on the rails, ballast or sign of any of the 20 levels**, so nothing hand-placed is ever under a rail. Undoable. Refuses to overwrite a dressing group you have already moved unless you confirm.
+5. **Validator.** One pure check in `CatExpress.Core`-style code (EditMode tested): for each level, is a piece inside a rail keep-out rectangle or the sign clearing? Run by a menu item (**Check dressing on all levels**) and by an EditMode test over the saved prefab, so moving a tree onto a rail fails a test instead of shipping.
+6. **Remove runtime dressing** from the kit path in `BoardView` (`BuildDressing`, `KitGround`, `InLoopSignClearing` for dressing). `TerrainDressing` and its tests stay, because the bake menu uses them.
+
+### Steps (each ends with tests and a Play check)
+1. Material assets, `Scenery.prefab` with mountain and field, `scenery` field and height map from it. Play must look the same (mountain, field, sign height). Dressing is still generated here.
+2. Bake menu and validator with EditMode tests. Bake once, look at it in Edit mode.
+3. Remove runtime dressing, update `BoardTreePlayModeTests` (the `Terrain/Dressing` group goes away; `Terrain` keeps `Field`, `Mountain`, `Ballast`), add a PlayMode check that the saved dressing exists and the validator passes.
+4. Docs: `PROJECT.md`, the GDD note, and a short "how to move scenery" paragraph in this file.
+
+### Files and what needs the Editor
+- Code: `BoardView`, new `SceneryView` (holds the pieces and exposes the mountain mesh), new Editor script for the bake and check menus, new validator class and tests. `TerrainDressing` unchanged.
+- Editor only: five material assets, `Scenery.prefab`, `Board.prefab` (nests it). `Game.unity` should not change; the scenery lives in the `Board` prefab.
+- Tests changed: `BoardTreePlayModeTests`. New: validator tests, a saved-dressing test.
+
+### Risks
+- **Look changes by design.** Hand-placed trees no longer shift between levels. Levels with a bigger loop will have a tree-free zone where the rails are (the bake drops those pieces), so the hill may look a little emptier than today on some levels. I will compare captures of levels 1, 2 and 16 before and after and tell you what changed.
+- The mountain materials stop being built in code; a wrong colour copy would show as a colour shift. I will compare pixels at the same spots.
+- Removing the generator is one-way: later rail changes will not move trees. The validator is the guard.
+- Baked pieces sit on the mountain surface at bake time; if the mountain mesh changes, pieces need a re-bake or a manual nudge.
+
+### Definition of done
+- Edit mode shows the mountain, field and dressing in place, with the level preview on top.
+- Play captures of levels 1, 2 and 16 match before and after, apart from the dropped pieces.
+- Validator and all EditMode and PlayMode tests pass, no new Console errors, `PROJECT.md` updated.
+
+### Questions for Ari (with my recommendation)
+1. **Where the scenery lives.** Nested in `Board.prefab` (my recommendation, so the code can read the mountain), or loose in `--WORLD--` of `Game.unity`?
+2. **Which level to bake from.** Level 16 (largest loop, so the keep-out is the widest and fewest pieces get dropped later), or level 1?
+3. **Dropped pieces.** Drop every piece that touches the rails of any level (recommended, so no level has a tree on its rails), or only check level 1 and let you move the rest by hand?
+4. **Old fallback terrain.** Leave the generated-plateau fallback in `BoardView` as is (recommended for now), or delete it in this step?
