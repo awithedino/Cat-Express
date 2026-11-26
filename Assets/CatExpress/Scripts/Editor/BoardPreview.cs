@@ -15,6 +15,10 @@ namespace CatExpress.EditorTools
         private const string EnabledKey = "CatExpress.BoardPreview.Enabled";
         private const string LevelKey = "CatExpress.BoardPreview.Level";
         private const string MenuPath = "CatExpress/Board/";
+        private const double SettleSeconds = 0.25;
+
+        private static int anchorSignature;
+        private static double anchorChangedAt = -1;
 
         public static bool Enabled
         {
@@ -38,6 +42,29 @@ namespace CatExpress.EditorTools
             EditorSceneManager.sceneClosing += (scene, removing) => ClearAll();
             AssemblyReloadEvents.beforeAssemblyReload += ClearAll;
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
+            EditorApplication.update += WatchAnchors;
+        }
+
+        // Rebuilds once the markers stop moving, so dragging one shows the result without a build per frame.
+        private static void WatchAnchors()
+        {
+            if (!Enabled || !CanBuild())
+                return;
+
+            var signature = 0;
+            foreach (var board in UnityEngine.Object.FindObjectsOfType<BoardView>())
+                signature = signature * 31 + board.AnchorSignature();
+
+            if (signature != anchorSignature)
+            {
+                anchorSignature = signature;
+                anchorChangedAt = EditorApplication.timeSinceStartup;
+            }
+            else if (anchorChangedAt >= 0 && EditorApplication.timeSinceStartup - anchorChangedAt > SettleSeconds)
+            {
+                anchorChangedAt = -1;
+                Refresh(true);
+            }
         }
 
         [MenuItem(MenuPath + "Show preview in Edit mode")]

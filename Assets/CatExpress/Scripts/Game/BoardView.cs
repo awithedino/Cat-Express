@@ -73,6 +73,8 @@ namespace CatExpress.Game
         private TerrainKitSettings terrainKit = new TerrainKitSettings();
         [SerializeField, Tooltip("The sign under the loop that shows the carriage count.")]
         private LoopSignSettings loopSign = new LoopSignSettings();
+        [SerializeField, Tooltip("Scene markers for the loop, the yard and the sign. When complete they replace the stage numbers and the sign gap.")]
+        private BoardAnchors anchors;
 
         private readonly Dictionary<int, (Train Train, TrainCarView[] Cars, Renderer[] Links, Transform Root, float[] Opacities)> rollingStock =
             new Dictionary<int, (Train, TrainCarView[], Renderer[], Transform, float[])>();
@@ -158,6 +160,9 @@ namespace CatExpress.Game
             foreach (var part in attempt.GetComponentsInChildren<Transform>(true))
                 part.gameObject.hideFlags |= HideFlags.DontSave;
         }
+
+        /// <summary>Changes whenever a scene marker moves; 0 without markers.</summary>
+        public int AnchorSignature() => anchors != null ? anchors.Signature() : 0;
 
         /// <summary>Removes every built tree, including one left over from before a recompile.</summary>
         public void ClearBuilt()
@@ -918,6 +923,9 @@ namespace CatExpress.Game
         // Where the sign stands, centred under the loop's lower rail edge, before the ground height is known.
         private Vector3 LoopSignSpot()
         {
+            if (anchors != null && anchors.IsComplete)
+                return anchors.ReadSignSpot(transform);
+
             var x = (layout.X0 + layout.X1) * 0.5;
             var y = layout.Y1 + layout.StationTileSize * 0.5 + loopSign.Gap;
             return loopZone.Apply(Stage(x, y));
@@ -952,8 +960,15 @@ namespace CatExpress.Game
                 return;
 
             // Only the ramp stretches; the yard hill and the stone shells below its foot stay rigid.
-            map = new StageMap(layout, plateau.Ramp.MinY, plateau.Ramp.MaxY, stageMap.LoopCentreX,
-                stageMap.LoopCentreY, stageMap.LoopWidth, stageMap.YardTop, stageMap.MinRampOnScreen);
+            var (centreX, centreY, width, yardTop) = (stageMap.LoopCentreX, stageMap.LoopCentreY, stageMap.LoopWidth, stageMap.YardTop);
+            if (anchors != null && anchors.IsComplete)
+            {
+                var read = anchors.ReadStage(transform);
+                (centreX, centreY, width, yardTop) = ((float)read.centreX, (float)read.centreY, (float)read.width, (float)read.yardTop);
+            }
+
+            map = new StageMap(layout, plateau.Ramp.MinY, plateau.Ramp.MaxY, centreX, centreY, width, yardTop,
+                stageMap.MinRampOnScreen);
             if (map.BlendDepth <= 0)
                 throw new InvalidOperationException(
                     $"Level {layout.LevelId}: the ramp between the loop and the yard has no room on screen ({map.BlendDepth:F1} px).");
