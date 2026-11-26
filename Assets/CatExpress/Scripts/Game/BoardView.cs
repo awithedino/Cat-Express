@@ -71,6 +71,8 @@ namespace CatExpress.Game
         private StageMapSettings stageMap = new StageMapSettings();
         [SerializeField, Tooltip("Hand-modelled terrain pieces; when complete they replace the generated plateau, hills and dressing.")]
         private TerrainKitSettings terrainKit = new TerrainKitSettings();
+        [SerializeField, Tooltip("The sign under the loop that shows the carriage count.")]
+        private LoopSignSettings loopSign = new LoopSignSettings();
 
         private readonly Dictionary<int, (Train Train, TrainCarView[] Cars, Renderer[] Links, Transform Root, float[] Opacities)> rollingStock =
             new Dictionary<int, (Train, TrainCarView[], Renderer[], Transform, float[])>();
@@ -100,6 +102,7 @@ namespace CatExpress.Game
         private RibbonView glow;
         private StationView[] stations;
         private Transform attempt;
+        private Vector3 loopSignSpot;
         private Transform yardGroup;
         private Transform stationsGroup;
         private Transform depotGroup;
@@ -126,6 +129,9 @@ namespace CatExpress.Game
         private float InteriorDepthInCars => layout.PairedTunnels
             ? tunnelInteriorCars * PairedTunnelDepthShare : tunnelInteriorCars;
         private float YardTunnelLengthShare => layout.PairedTunnels ? PairedYardTunnelLengthShare : 1f;
+
+        /// <summary>The loop count sign of the current attempt; null before the first Build or without a sign prefab.</summary>
+        public LoopSignView LoopSign { get; private set; }
 
         /// <summary>The glow strip under the loop rails of the current attempt; null before the first Build.</summary>
         public Renderer GlowRenderer => glow != null ? glow.Renderer : null;
@@ -210,6 +216,7 @@ namespace CatExpress.Game
 
             rollingStock.Clear();
             glow = null;
+            LoopSign = null;
             hopping.Clear();
             hopOrigins.Clear();
             attempt = new GameObject("Attempt").transform;
@@ -220,6 +227,7 @@ namespace CatExpress.Game
             shape = plateau != null ? new TerrainShape(layout, plateau, plateauSettings, ArchHalfWidth(layout),
                 ShellRear(layout.Car, 1f)) : null;
             CreateStageMap();
+            loopSignSpot = LoopSignSpot();
             BuildTerrain();
             yardGroup = Group("Yard", attempt);
             stationsGroup = Group("Stations", attempt);
@@ -243,6 +251,7 @@ namespace CatExpress.Game
                 PlaceTunnel($"LoopTunnel{i}", layout.LoopPortalX(i), layout.OutMouth, layout.Car * LoopTunnelWidthInCars,
                     layout.Car, loopRailTile, loopWidthScale, 1f, loopZone);
             }
+            PlaceLoopSign();
             drawZone = loopZone;
             PlaceBuilding(depotPrefab, depotGroup, "Home", layout.HouseIn, layout.Yc, layout.Car * DepotWidthInCars, -90f)
                 .SetAsFirstSibling();
@@ -802,6 +811,9 @@ namespace CatExpress.Game
                     continue;
 
                 map.Map(item.X, item.Y, out var mappedX, out var mappedY);
+                if (loopSign.Prefab != null && InLoopSignClearing(BoardProjection.World(mappedX, mappedY)))
+                    continue;
+
                 var ground = PlateauTerrain.FieldHeight;
                 if (terrainKit.IsComplete)
                 {
@@ -880,6 +892,34 @@ namespace CatExpress.Game
 
             var local = transform.InverseTransformPoint(world);
             return BoardProjection.TryCell((local - yardZone.Offset) / yardZone.Scale, layout, level, out cell);
+        }
+
+        // Where the sign stands, centred under the loop's lower rail edge, before the ground height is known.
+        private Vector3 LoopSignSpot()
+        {
+            var x = (layout.X0 + layout.X1) * 0.5;
+            var y = layout.Y1 + layout.StationTileSize * 0.5 + loopSign.Gap;
+            return loopZone.Apply(Stage(x, y));
+        }
+
+        private bool InLoopSignClearing(Vector3 point) =>
+            Mathf.Abs(point.x - loopSignSpot.x) < loopSign.ClearHalfSize.x &&
+            Mathf.Abs(point.z - loopSignSpot.z) < loopSign.ClearHalfSize.y;
+
+        private void PlaceLoopSign()
+        {
+            if (loopSign.Prefab == null)
+                return;
+
+            var spot = loopSignSpot;
+            var ground = MountainHeightAt(spot.x, spot.z);
+            if (ground.HasValue)
+                spot.y = ground.Value;
+
+            spot.y -= loopSign.Sink;
+            LoopSign = Instantiate(loopSign.Prefab, attempt);
+            LoopSign.name = "LoopSign";
+            LoopSign.transform.SetLocalPositionAndRotation(spot, Quaternion.Euler(-loopSign.TiltDegrees, 180f, 0f));
         }
 
         private void CreateStageMap()

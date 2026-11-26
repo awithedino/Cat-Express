@@ -1,6 +1,6 @@
 # Plan: level pill, gear button, pause and settings pop-up in the game scene
 
-Status: **DRAFT for Ari's review (2026-11-26).** Nothing in this plan has been started. Written by Claude (orchestrator) from two read-only surveys (Sand Drop and Cat Express). Claims are labelled **verified in file** (read in the source by the survey), **estimate** or **unverified**. File and line references come from the surveys and must be re-checked when the work starts.
+Status: **Approved by Ari and implemented (2026-11-26), not committed.** Decisions 1 to 5 followed the recommendations. Done: pause, gear, pill, in-game settings pop-up, Build Settings list, tests. Open: UI sounds and the music player (Magic-Sort clips are copied into `Audio/UI` and `Audio/Music`, not yet used), a phone-shaped capture, a device build. Written by Claude (orchestrator) from two read-only surveys (Sand Drop and Cat Express). Claims are labelled **verified in file** (read in the source by the survey), **estimate** or **unverified**. File and line references come from the surveys and must be re-checked when the work starts.
 
 ## 1. Goal
 

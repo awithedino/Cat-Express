@@ -187,3 +187,9 @@ MonoBehaviour:
     terraceHeight: 0.87
     heightCell: 0.04
     maxDressingSlope: 28
+  loopSign:
+    prefab: {fileID: 21754641366390044, guid: cc99890be6bde744493b550d1b137cca, type: 3}
+    gap: 10
+    tiltDegrees: 35
+    clearHalfSize: {x: 0.6, y: 0.4}
+    sink: 0.02

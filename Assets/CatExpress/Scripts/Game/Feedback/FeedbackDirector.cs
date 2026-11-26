@@ -31,7 +31,7 @@ namespace CatExpress.Game.Feedback
         private TrainWiggler wiggler;
         [SerializeField, Tooltip("Loop rail glow and flash.")]
         private LoopGlow loopGlow;
-        [SerializeField, Tooltip("Loop meter outline pulse and flash.")]
+        [SerializeField, Tooltip("Loop count sign colour, pulse and flash.")]
         private LoopMeterFx meterFx;
 
         private readonly FlashState loopFlash = new FlashState();
@@ -89,7 +89,7 @@ namespace CatExpress.Game.Feedback
             if (!ReducedMotion)
                 steam.Tick(simulation, delta);
             loopGlow.Tick(simulation, time, loopFlash.Value);
-            meterFx.Tick(simulation, time, meterFlash.Value);
+            meterFx.Tick(simulation, time, meterFlash.Value, board.LoopSign);
         }
 
         private void OnTick(Simulation simulation) => SyncSimulation();
@@ -180,7 +180,6 @@ namespace CatExpress.Game.Feedback
             bubbles.Clear();
             wiggler.Clear();
             loopGlow.Clear();
-            meterFx.Clear();
         }
     }
 }

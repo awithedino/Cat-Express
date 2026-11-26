@@ -4,5 +4,17 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/CatExpress/Scenes/Boot.unity
+    guid: 92515eae955b393478de6b4858c72c74
+  - enabled: 1
+    path: Assets/CatExpress/Scenes/Splash.unity
+    guid: 4f219fabda5bbd74fae27cc55e3a8237
+  - enabled: 1
+    path: Assets/CatExpress/Scenes/MainMenu.unity
+    guid: d889c2b3c5d230e49beec6b3e3f9d0c7
+  - enabled: 1
+    path: Assets/CatExpress/Scenes/Game.unity
+    guid: b51436d712854b347aba58721ee9ade8
   m_configObjects: {}

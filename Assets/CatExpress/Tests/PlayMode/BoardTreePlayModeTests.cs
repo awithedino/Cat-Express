@@ -117,7 +117,7 @@ namespace CatExpress.Tests
             var rows = ReferenceLayout.StationGridRows;
             var width = sim.Level.W;
             var height = sim.Level.H;
-            BoardTreeChecks.AssertChildren(attempt, "Terrain", "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
+            BoardTreeChecks.AssertChildren(attempt, "Terrain", "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers", "LoopSign");
             BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Terrain"), "Field",
                 board.UsesMountain ? "Mountain" : "Plateau", "Ballast", "Dressing");
             BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Terrain/Ballast"),
@@ -270,13 +270,13 @@ namespace CatExpress.Tests
             }
 
             Assert.That(seen, Is.True, "A cat should hop during autoplay");
-            BoardTreeChecks.AssertChildren(BoardTreeChecks.Attempt(), "Terrain", "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.Attempt(), "Terrain", "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers", "LoopSign");
 
             controller.Restart();
             yield return null;
             var fresh = BoardTreeChecks.Attempt();
             Assert.That(BoardTreeChecks.At(fresh, "Passengers").childCount, Is.Zero, "Markers are rebuilt on demand");
-            BoardTreeChecks.AssertChildren(fresh, "Terrain", "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
+            BoardTreeChecks.AssertChildren(fresh, "Terrain", "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers", "LoopSign");
         }
     }
 }

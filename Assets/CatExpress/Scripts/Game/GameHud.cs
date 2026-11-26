@@ -9,18 +9,18 @@ namespace CatExpress.Game
     {
         [SerializeField, Tooltip("Safe-area content roots inside the HUD and popup canvases.")]
         private RectTransform[] safeAreas;
-        [SerializeField, Tooltip("Level number and authored name.")]
+        [SerializeField, Tooltip("Level number on the HUD pill.")]
         private TMP_Text levelLabel;
-        [SerializeField, Tooltip("Current loop load and capacity.")]
-        private TMP_Text loopLabel;
-        [SerializeField, Tooltip("Fill for the current carriage load.")]
-        private Image loopFill;
         [SerializeField, Tooltip("Short feedback for taps and boosters.")]
         private TMP_Text feedback;
         [SerializeField, Tooltip("Restart the current level.")]
         private Button restart;
         [SerializeField, Tooltip("Return to the main menu during an app session.")]
         private Button home;
+        [SerializeField, Tooltip("Open the in-game settings popup.")]
+        private Button settings;
+        [SerializeField, Tooltip("Popup manager hosting the in-game settings popup.")]
+        private SandDrop.PopupManager popups;
         [SerializeField, Tooltip("Arm or cancel the crane.")]
         private Button crane;
         [SerializeField, Tooltip("Increase the loop capacity.")]
@@ -43,8 +43,6 @@ namespace CatExpress.Game
         private Button resultHome;
         [SerializeField, Tooltip("Outcome action button label.")]
         private TMP_Text resultLabel;
-        [SerializeField, Tooltip("Loop meter colors for normal, near full and full.")]
-        private Color[] meterColors;
 
         private Rect previousSafeArea;
         private Vector2Int previousSize;
@@ -57,7 +55,9 @@ namespace CatExpress.Game
         public event Action HintRequested;
         public event Action ResultAccepted;
         public event Action HomeRequested;
+        public event Action SettingsRequested;
         public bool ResultVisible => result.activeSelf;
+        public bool SettingsOpen => popups != null && popups.IsOpen<SandDrop.SettingsPopup>();
 
         private void Awake()
         {
@@ -68,26 +68,32 @@ namespace CatExpress.Game
 
         private void OnEnable()
         {
-            restart.onClick.AddListener(Restart);
+            if (restart != null)
+                restart.onClick.AddListener(Restart);
             crane.onClick.AddListener(Crane);
             extraLoop.onClick.AddListener(ExtraLoop);
             hint.onClick.AddListener(Hint);
             resultAction.onClick.AddListener(Accept);
             if (home != null)
                 home.onClick.AddListener(OpenHome);
+            if (settings != null)
+                settings.onClick.AddListener(RequestSettings);
             if (resultHome != null)
                 resultHome.onClick.AddListener(OpenHome);
         }
 
         private void OnDisable()
         {
-            restart.onClick.RemoveListener(Restart);
+            if (restart != null)
+                restart.onClick.RemoveListener(Restart);
             crane.onClick.RemoveListener(Crane);
             extraLoop.onClick.RemoveListener(ExtraLoop);
             hint.onClick.RemoveListener(Hint);
             resultAction.onClick.RemoveListener(Accept);
             if (home != null)
                 home.onClick.RemoveListener(OpenHome);
+            if (settings != null)
+                settings.onClick.RemoveListener(RequestSettings);
             if (resultHome != null)
                 resultHome.onClick.RemoveListener(OpenHome);
         }
@@ -98,12 +104,14 @@ namespace CatExpress.Game
         private void Hint() => HintRequested?.Invoke();
         private void Accept() => ResultAccepted?.Invoke();
         private void OpenHome() => HomeRequested?.Invoke();
+        private void RequestSettings() => SettingsRequested?.Invoke();
 
         public void SetHomeAvailable(bool available)
         {
             if (home != null)
-            {
                 home.gameObject.SetActive(available);
+            if (home != null && restart != null)
+            {
                 var label = levelLabel.rectTransform;
                 var offset = label.offsetMax;
                 var homeWidth = ((RectTransform)restart.transform).offsetMin.x - ((RectTransform)home.transform).offsetMin.x;
@@ -113,38 +121,46 @@ namespace CatExpress.Game
                 resultHome.gameObject.SetActive(available);
         }
 
+        public void SetSettingsAvailable(bool available)
+        {
+            if (settings != null)
+                settings.interactable = available;
+        }
+
+        public bool OpenSettings(Action onRestart, Action onHome, Action onClosed)
+        {
+            if (popups == null)
+                return false;
+
+            var popup = popups.Open<SandDrop.SettingsPopup>(p => p.Setup(onRestart, onHome, null));
+            popup.Closed += onClosed;
+            return true;
+        }
+
         private void LateUpdate()
         {
             var size = new Vector2Int(Screen.width, Screen.height);
             var safe = Screen.safeArea;
-            if (size == previousSize && safe == previousSafeArea)
-                return;
-
-            previousSize = size;
-            previousSafeArea = safe;
-            var anchors = BoardProjection.SafeColumnAnchors(safe, size);
-            foreach (var root in safeAreas)
+            if (size != previousSize || safe != previousSafeArea)
             {
-                root.anchorMin = anchors.min;
-                root.anchorMax = anchors.max;
-                root.offsetMin = Vector2.zero;
-                root.offsetMax = Vector2.zero;
+                previousSize = size;
+                previousSafeArea = safe;
+                var anchors = BoardProjection.SafeColumnAnchors(safe, size);
+                foreach (var root in safeAreas)
+                {
+                    root.anchorMin = anchors.min;
+                    root.anchorMax = anchors.max;
+                    root.offsetMin = Vector2.zero;
+                    root.offsetMax = Vector2.zero;
+                }
             }
         }
 
         public void ResetForLevel(int number, int total, string levelName)
         {
-            levelLabel.text = $"{number}/{total}  {levelName}";
+            levelLabel.text = $"Level {number}";
             result.SetActive(false);
             SetFeedback(string.Empty);
-        }
-
-        public void SetLoop(int load, int capacity)
-        {
-            loopLabel.SetText("LOOP  {0:0}/{1:0}", load, capacity);
-            var fraction = capacity > 0 ? Mathf.Clamp01((float)load / capacity) : 0;
-            loopFill.rectTransform.anchorMax = new Vector2(fraction, 1);
-            loopFill.color = meterColors[load >= capacity ? 2 : fraction >= 0.70f ? 1 : 0];
         }
 
         public void SetBoosters(int craneCount, bool armed, int extraCount)

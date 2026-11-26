@@ -43,8 +43,6 @@ namespace CatExpress.Game
         private double feedbackRemaining;
         private double resultRemaining;
         private int levelIndex;
-        private int displayedLoad = -1;
-        private int displayedCap = -1;
         private int displayedCrane = -1;
         private int displayedExtra = -1;
         private bool displayedArmed;
@@ -55,9 +53,14 @@ namespace CatExpress.Game
         public Simulation CurrentSimulation { get; private set; }
         public int LevelIndex => levelIndex;
         public int LevelCount => database.Count;
+        public bool IsPaused { get; private set; }
         public event Action<SimEvent> EventDispatched;
         public event Action<Simulation> TickCompleted;
         public event Action<int, int> AutoplayTapped;
+
+        private bool Frozen => pendingExit != null || IsPaused;
+        private bool CanOpenSettings => CurrentSimulation != null && !CurrentSimulation.Ended &&
+            !Frozen && !AppFlow.IsTransitioning && !hud.ResultVisible && !hud.SettingsOpen;
 
         private void Awake()
         {
@@ -76,6 +79,7 @@ namespace CatExpress.Game
             hud.HintRequested += RequestHint;
             hud.ResultAccepted += AcceptResult;
             hud.HomeRequested += GoHome;
+            hud.SettingsRequested += OpenSettings;
         }
 
         private void OnDisable()
@@ -86,6 +90,7 @@ namespace CatExpress.Game
             hud.HintRequested -= RequestHint;
             hud.ResultAccepted -= AcceptResult;
             hud.HomeRequested -= GoHome;
+            hud.SettingsRequested -= OpenSettings;
         }
 
         private void Start()
@@ -103,6 +108,7 @@ namespace CatExpress.Game
                 CancelExit();
             ReadPointer();
             AdvanceFrame(Time.unscaledDeltaTime);
+            hud.SetSettingsAvailable(CanOpenSettings);
         }
 
         public void LoadLevel(int index)
@@ -124,6 +130,7 @@ namespace CatExpress.Game
             autoplay = null;
             attemptInteracted = false;
             pendingExit = null;
+            IsPaused = false;
             var layout = pairedTunnels ? ReferenceLayout.ComputePaired(document.Def) : null;
             if (appSession)
             {
@@ -137,9 +144,38 @@ namespace CatExpress.Game
             boardCamera.FrameBottom(board.FrameAnchor);
             hud.ResetForLevel(index + 1, LevelCount, document.Name);
             hud.SetHomeAvailable(appSession);
-            displayedLoad = -1;
             displayedCrane = -1;
             RefreshHud();
+            hud.SetSettingsAvailable(CanOpenSettings);
+        }
+
+        public void SetPaused(bool paused)
+        {
+            if (this == null)
+                return;
+
+            IsPaused = paused;
+            if (hud != null)
+                hud.SetSettingsAvailable(CanOpenSettings);
+        }
+
+        private void OpenSettings()
+        {
+            if (!CanOpenSettings)
+                return;
+
+            SetPaused(true);
+            var opened = false;
+            try
+            {
+                opened = hud.OpenSettings(onRestart: RestartWithTransition, onHome: appSession ? GoHome : null,
+                    onClosed: () => SetPaused(false));
+            }
+            finally
+            {
+                if (!opened)
+                    SetPaused(false);
+            }
         }
 
         public void Restart() => LoadLevel(levelIndex);
@@ -219,7 +255,7 @@ namespace CatExpress.Game
 
         private void ReadPointer()
         {
-            if (pendingExit != null || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
+            if (Frozen || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
             if (Input.touchCount > 0)
@@ -238,7 +274,7 @@ namespace CatExpress.Game
         public TapResult TapScreenPoint(Vector2 position)
         {
             var sim = CurrentSimulation;
-            if (sim == null || pendingExit != null || AppFlow.IsTransitioning || autoplay != null || sim.Ended || !boardCamera.TryBoardPoint(position, out var point)
+            if (sim == null || Frozen || AppFlow.IsTransitioning || autoplay != null || sim.Ended || !boardCamera.TryBoardPoint(position, out var point)
                 || !board.TryCell(point, out var cell))
                 return TapResult.Ignored;
 
@@ -262,7 +298,7 @@ namespace CatExpress.Game
 
         private void ArmCrane()
         {
-            if (pendingExit != null || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
+            if (Frozen || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
             CurrentSimulation.ArmCrane();
@@ -272,7 +308,7 @@ namespace CatExpress.Game
 
         private void UseExtraLoop()
         {
-            if (pendingExit != null || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
+            if (Frozen || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
             CurrentSimulation.UseExtraLoop();
@@ -282,7 +318,7 @@ namespace CatExpress.Game
 
         private void RequestHint()
         {
-            if (pendingExit != null || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
+            if (Frozen || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
             if (CurrentSimulation.RequestHint() < 0)
@@ -350,7 +386,7 @@ namespace CatExpress.Game
 
         public void AdvanceFrame(double seconds)
         {
-            if (CurrentSimulation == null || pendingExit != null || AppFlow.IsTransitioning)
+            if (CurrentSimulation == null || Frozen || AppFlow.IsTransitioning)
                 return;
 
             if (feedbackRemaining > 0)
@@ -443,14 +479,6 @@ namespace CatExpress.Game
         private void RefreshHud()
         {
             var sim = CurrentSimulation;
-            var load = sim.Load;
-            if (load != displayedLoad || sim.Cap != displayedCap)
-            {
-                hud.SetLoop(load, sim.Cap);
-                displayedLoad = load;
-                displayedCap = sim.Cap;
-            }
-
             if (sim.CraneBoosters != displayedCrane || sim.ExtraLoopBoosters != displayedExtra || sim.CraneArmed != displayedArmed)
             {
                 hud.SetBoosters(sim.CraneBoosters, sim.CraneArmed, sim.ExtraLoopBoosters);

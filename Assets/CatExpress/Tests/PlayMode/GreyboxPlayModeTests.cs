@@ -224,7 +224,9 @@ namespace CatExpress.Tests
             controller.AdvanceFrame(1);
             Assert.That(sim.Ticks - before, Is.EqualTo(3));
 
-            FindButton("Restart").onClick.Invoke();
+            var hud = Object.FindObjectOfType<GameHud>();
+            HudPausePlayModeTests.OpenSettingsAndPress(hud, "restartButton");
+            yield return HudPausePlayModeTests.WaitForSettingsToClose(hud);
             Assert.That(controller.CurrentSimulation, Is.Not.SameAs(sim));
             AssertFresh(controller, expectedLevel: 2);
 

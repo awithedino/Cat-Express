@@ -49,6 +49,7 @@ namespace CatExpress.Tests
             Assert.That(Object.FindObjectOfType<TransitionScreen>().GetComponent<CanvasGroup>().blocksRaycasts, Is.False);
 
             var game = Object.FindObjectOfType<GameController>();
+            var hud = Find<GameHud>();
             Assert.That(game.CurrentSimulation.Level.Id, Is.EqualTo("lvl-0017"));
             yield return WinAndShowResult(game);
             Assert.That(save.Load().currentLevelId, Is.EqualTo("lvl-0018"));
@@ -59,11 +60,14 @@ namespace CatExpress.Tests
             Assert.That(game.CurrentSimulation.Level.Id, Is.EqualTo("lvl-0018"));
 
             var attempt = game.CurrentSimulation;
-            ButtonNamed("Restart").onClick.Invoke();
+            yield return null;
+            HudPausePlayModeTests.OpenSettingsAndPress(hud, "restartButton");
             yield return WaitForScene("Game");
             Assert.That(game.CurrentSimulation, Is.Not.SameAs(attempt));
             Assert.That(save.Load().currentLevelId, Is.EqualTo("lvl-0018"));
-            ButtonNamed("Home").onClick.Invoke();
+            yield return HudPausePlayModeTests.WaitForSettingsToClose(hud);
+            yield return null;
+            HudPausePlayModeTests.OpenSettingsAndPress(hud, "homeButton");
             yield return WaitForScene("MainMenu");
             Assert.That(Part<TMP_Text>(Find<HomeTabView>(), "levelNumber").text, Is.EqualTo("2"));
             ButtonNamed("PlayButton").onClick.Invoke();
@@ -239,11 +243,16 @@ namespace CatExpress.Tests
             var center = sim.Layout.CellCentre(carriage.X, carriage.Y);
             var point = Camera.main.WorldToScreenPoint(Object.FindObjectOfType<BoardView>().YardPoint(center.X, center.Y));
             Assert.That(game.TapScreenPoint(point), Is.EqualTo(TapResult.Departed));
-            ButtonNamed("Home").onClick.Invoke();
+            var hud = Find<GameHud>();
+            yield return null;
+            HudPausePlayModeTests.OpenSettingsAndPress(hud, "homeButton");
+            yield return CloseAnimations();
             Assert.That(ButtonNamed("ResultHome").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Stay"));
             ButtonNamed("ResultHome").onClick.Invoke();
             Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(initial.MaxHearts));
-            ButtonNamed("Home").onClick.Invoke();
+            yield return null;
+            HudPausePlayModeTests.OpenSettingsAndPress(hud, "homeButton");
+            yield return CloseAnimations();
             ButtonNamed("Action").onClick.Invoke();
             yield return WaitForScene("MainMenu");
             Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(initial.MaxHearts - 1));

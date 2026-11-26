@@ -10,7 +10,7 @@
 | **Playable prototype** | [Cat Express – Mode B (HTML)](https://claude.ai/artifact/TzfTUfegieNBqGcC3pZPRD) |
 | **Related docs** | Cat Express – Art Brief for Image Generation; Pawtisserie GDD (previous project, same format) |
 
-Cat Express is a hybrid-casual puzzle game for phones. Toy trains full of sleeping cats are parked in a crowded yard. **Tap a train to send it off.** It can only leave if nothing is in front of its engine. Departing trains drive around the yard, through a tunnel and onto a loop track above, where they circle past three stations. Each carriage carries one cat, and the cat hops off at the station that asks for its colour. Empty trains go home to the cat house. **The loop has limited space:** send trains in the wrong order and it fills with trains nobody is waiting for. One-line pitch: **tap the right train out of the jam, and every cat gets home.**
+Cat Express is a hybrid-casual puzzle game for phones. Trains full of sleeping cats are parked in a crowded yard. **Tap a train to send it off.** It can only leave if nothing is in front of its engine. Departing trains drive around the yard, through a tunnel and onto a loop track above, where they circle past three stations. Each carriage carries one cat, and the cat hops off at the station that asks for its colour. Empty trains go home to the cat house. **The loop has limited space:** send trains in the wrong order and it fills with trains nobody is waiting for. One-line pitch: **tap the right train out of the jam, and every cat gets home.**
 
 How to read this document:
 - **Sections 1–3:** the vision, market and world.
@@ -116,7 +116,7 @@ Values marked **TBD** are open decisions. Values marked *(proto)* are what the H
 
 ### 3.1 Setting
 
-A toy railway on a wooden table, seen straight from above. The top of the screen is a grass mat with a loop track and three wooden station platforms; below it is a sandy train yard where the trains are parked, with a ring of track around it. Empty trains go home to a cosy red cat house at the right edge of the screen.
+A working railway in open countryside, seen from a tilted overhead camera. The loop track, three stations and the cat house sit on a raised grass plateau; below it is the train yard on lower ground, where the trains are parked, with a ring of real rails around it. Tunnels cut through the terrain and lead from the yard up to the plateau. Empty trains go home to a cosy red cat house at the right edge of the screen.
 
 The meta world is **Whisker Junction**, a small railway town run by cats (section 15).
 
@@ -161,8 +161,8 @@ Each train colour matches one cat coat. Players must never need colour alone (se
 
 ### 3.5 Visual direction
 
-- **Style:** soft, rounded 2D toy art seen straight from above, gentle cel shading, soft darker outlines (not black), light from the top left. No real train brands, no text on art.
-- **Palette:** train colours in 3.3; grass `#BFD8A6`; platform wood `#C99A6A`; track wood `#C9A27A`; rails `#B0B1BE` with outline `#5A4E55`; table wood (photo texture `wood.jpg`); cream UI panels `#FFF8EE`; ink `#4A3B36`; warning red `#F0627A`; amber `#F2A33A`; meter green `#6DBE5A`.
+- **Style:** soft, rounded 3D art under a tilted orthographic camera, gentle cel shading, soft darker outlines (not black), light from the top left. No real train brands, no text on art.
+- **Palette:** train colours in 3.3; terrain, ground and track-bed colours **TBD** (set by the terrain materials); rails `#B0B1BE` with outline `#5A4E55`; cream UI panels `#FFF8EE`; ink `#4A3B36`; warning red `#F0627A`; amber `#F2A33A`; meter green `#6DBE5A`.
 - **Type:** Fredoka (rounded display and UI). Check Vietnamese diacritics before committing.
 - **Effects language:** steam puffs, sparkles and soft bounces. Never fire, smoke clouds or crashes.
 
@@ -465,22 +465,22 @@ Introduce one new element at a time, on an easier level, then push it a level or
 | Zone | Share of the play area | Contents |
 | --- | --- | --- |
 | Header | one slim row | Level label ("B · 3/8") and name; restart and sound buttons |
-| **Loop zone** | **31%** | Grass mat; loop; 3 stations inside it; output portal top left; **LOOP meter** across the top; HOME branch and cat house at the right edge |
+| **Loop zone** | **31%** | Grass plateau; loop; 3 stations inside it; output portal top left; **LOOP meter** across the top; HOME branch and cat house at the right edge |
 | **Yard zone** | the rest | Input portal at the top; yard ring; the board |
 | Footer | one row | Booster buttons (Crane, +2 loop, Hint); level dots *(proto only)* |
 | Tip | floating label | Tutorial text on levels 1–2, over the bottom of the play area |
 
 ### 11.2 Responsive rules
 
-- The play column keeps phone proportions: **width ≤ 0.64 × height**. On wider screens (tablets, desktop browser) the column is centred and the table wood fills the sides.
+- The play column keeps phone proportions: **width ≤ 0.64 × height**. On wider screens (tablets, desktop browser) the column is centred and the sides are filled by the scene background (fill **TBD**).
 - Yard cell size = the smallest of: (height budget) / (rows + 1.5 above + 0.8 below), (column width) / (cols + 2 × 0.68), and 60 px.
 - Loop car size is fitted so the longest possible set of trains fills at most 92% of the loop (5.5).
 
 ### 11.3 The loop meter
 
-- A cream pill across the top of the grass: "LOOP", one slot per carriage space, and the count (for example "2/5").
-- Slot colour by fill: green below 70%, amber up to full, red when full.
-- When full, the outline pulses red. On a "No room!" tap it flashes red.
+- A small sign on the board, under the loop and centred between the loop and the yard tunnels. It shows the count as "load/capacity" (for example "2/5"), in the Pixel Pop counter model recoloured cream and brown.
+- Count colour by fill: green below 70%, amber up to full, red when full. The count punches when it changes.
+- When full, the sign pulses red. On a "No room!" tap it flashes red.
 - The loop track itself glows in the same colour, stronger as it fills, pulsing when full.
 
 ### 11.4 Panels
@@ -978,7 +978,7 @@ Colour IDs: 0 ginger, 1 sky, 2 black, 3 white, 4 cocoa. Trains listed as (length
 | `board_yard.png` | Yard board (9-slice) |
 | `fx_steam1–3.png`, `fx_sparkle.png` | Effects |
 | `ui_bubble.png` | Speech bubble (5-slice) |
-| `wood.jpg` | Table background |
+| `wood.jpg` | Prototype table background (dropped, not used in the game) |
 
 **Still needed:** booster icons (crane, extra track, hint; the prototype uses emoji), UI kit (buttons, panels, hearts, coins, tickets, level map or level button), conductor expression set, padlock, cargo crate, luggage stack, crossing gate, freight and express train variants, mixed-carriage variants, town art (8 areas with before/after states), app icon, store screenshots. Optional: chunkier car art (about 1.4 : 1).
 
