@@ -305,6 +305,47 @@ namespace CatExpress.Game
             Restart();
             autoplay = new ReplayBot(document.SolutionTaps, TapPolicy.Settled);
         }
+
+        public string LevelIdAt(int index) => database.LevelIdAt(index);
+
+        public bool IsAutoplaying => autoplay != null;
+
+        /// <summary>Debug jump: plays this level outside the app session, so no heart, booster or progress changes. Returns a refusal text, or null.</summary>
+        public string DebugLoad(int index)
+        {
+            var refusal = DebugRefusal();
+            if (refusal != null)
+                return refusal;
+
+            appSession = false;
+            LoadLevel(Mathf.Clamp(index, 0, LevelCount - 1));
+            return null;
+        }
+
+        /// <summary>Debug: leaves a debug level and loads the level the save is on (the first level without a session).</summary>
+        public string DebugLoadProgress()
+        {
+            var refusal = DebugRefusal();
+            if (refusal != null)
+                return refusal;
+
+            appSession = AppFlow.IsSessionActive;
+            LoadLevel(appSession ? AppFlow.StartingLevelIndex(database) : 0);
+            return null;
+        }
+
+        private string DebugRefusal()
+        {
+            if (!Application.isPlaying || CurrentSimulation == null)
+                return "Not in a running game.";
+            if (AppFlow.IsTransitioning)
+                return "A scene transition is running; try again in a moment.";
+#if UNITY_EDITOR
+            if (labPlay != null)
+                return "A Level Lab play session is running; it always reloads its own level.";
+#endif
+            return null;
+        }
 #endif
 
         public void AdvanceFrame(double seconds)

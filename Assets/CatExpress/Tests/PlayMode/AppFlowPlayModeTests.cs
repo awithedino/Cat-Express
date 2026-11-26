@@ -329,6 +329,30 @@ namespace CatExpress.Tests
             Assert.That(train.localPosition.x, Is.Zero);
         }
 
+        [UnityTest]
+        public IEnumerator ADebugJumpPlaysAnyLevelWithoutTouchingProgressOrHearts()
+        {
+            var save = new MemorySave();
+            UseSave(save);
+            yield return OpenScene("Boot");
+            yield return WaitForScene("Game");
+            var game = Object.FindObjectOfType<GameController>();
+            var before = save.Load();
+            var hearts = AppFlow.Economy.Hearts;
+
+            // A fresh save starts on the first level: an ordinary win here would move progress to lvl-0018 and pay coins.
+            Assert.That(game.DebugLoad(0), Is.Null);
+            Assert.That(game.LevelIndex, Is.EqualTo(0));
+            yield return WinAndShowResult(game);
+            var after = save.Load();
+            Assert.That(after.currentLevelId, Is.EqualTo(before.currentLevelId));
+            Assert.That(after.coins, Is.EqualTo(before.coins));
+            Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(hearts));
+
+            Assert.That(game.DebugLoadProgress(), Is.Null);
+            Assert.That(game.CurrentSimulation.Level.Id, Is.EqualTo("lvl-0017"));
+        }
+
         private static IEnumerator WinAndShowResult(GameController game)
         {
             var sim = game.CurrentSimulation;

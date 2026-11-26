@@ -4,7 +4,9 @@
     "references": [
         "CatExpress.Core",
         "CatExpress.Levels",
-        "CatExpress.Game"
+        "CatExpress.Game",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [
         "Editor"
