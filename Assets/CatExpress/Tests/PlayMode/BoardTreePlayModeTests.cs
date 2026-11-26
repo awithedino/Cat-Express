@@ -118,7 +118,8 @@ namespace CatExpress.Tests
             var width = sim.Level.W;
             var height = sim.Level.H;
             BoardTreeChecks.AssertChildren(attempt, "Terrain", "Yard", "Stations", "Depot", "Portals", "Trains", "Passengers");
-            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Terrain"), "Field", "Plateau", "Ballast", "Dressing");
+            BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Terrain"), "Field",
+                board.UsesMountain ? "Mountain" : "Plateau", "Ballast", "Dressing");
             BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Terrain/Ballast"),
                 "LoopFringe", "Loop", "YardFringe", "Yard", "DepotFringe", "Depot");
             Assert.That(board.Plateau, Is.Not.Null, $"L{level} plateau");
@@ -126,6 +127,17 @@ namespace CatExpress.Tests
             var raised = (float)board.Plateau.Height;
             Assert.That(BoardTreeChecks.At(attempt, "Stations/Platforms/Station0").localPosition.y,
                 Is.EqualTo(raised).Within(1e-4f), $"L{level} stations stand on the plateau");
+            if (board.UsesMountain)
+            {
+                // The code puts the loop 0.07 above the terrace it stands on; the mesh must agree on every level.
+                var station = BoardTreeChecks.At(attempt, "Stations/Platforms/Station0").localPosition;
+                var terrace = board.MountainHeightAt(station.x, station.z);
+                Assert.That(terrace, Is.Not.Null, $"L{level} the first station stands on the mountain");
+                Assert.That(station.y - terrace.Value, Is.EqualTo(0.07f).Within(0.01f), $"L{level} the loop stands on the terrace");
+                var yardCorner = BoardTreeChecks.At(attempt, "Yard/Ring/Corners/Corner0").localPosition;
+                Assert.That(board.MountainHeightAt(yardCorner.x, yardCorner.z), Is.Null, $"L{level} the yard is on open ground");
+            }
+
             Assert.That(BoardTreeChecks.At(attempt, "Yard/Ring/Corners/Corner0").localPosition.y,
                 Is.EqualTo(0f).Within(1e-4f), $"L{level} the yard stays at ground level");
             BoardTreeChecks.AssertChildren(BoardTreeChecks.At(attempt, "Yard"), "Backdrop", "Ring");
@@ -248,7 +260,12 @@ namespace CatExpress.Tests
                 var passengers = BoardTreeChecks.At(BoardTreeChecks.Attempt(), "Passengers");
                 seen = passengers.childCount > 0;
                 if (seen)
+                {
                     Assert.That(passengers.Cast<Transform>().All(marker => marker.GetComponent<PassengerView>() != null), Is.True);
+                    Assert.That(BoardTreeChecks.Attempt().GetComponentsInChildren<TrainCarView>().Any(car => car.ShowsEmpty), Is.True,
+                        "the carriage a cat left turns grey");
+                }
+
                 yield return null;
             }
 

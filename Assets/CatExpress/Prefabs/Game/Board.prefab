@@ -60,6 +60,8 @@ MonoBehaviour:
   longEnginePrefab: {fileID: 5063147815552460456, guid: e5c791cf6946cb24890987f1d948b1c2, type: 3}
   stationPrefab: {fileID: 8792158596757780222, guid: 188210bee8e446442ba981183998122c, type: 3}
   passengerPrefab: {fileID: 3489511825922262877, guid: 0e5f020aaaf6e1a44be85569ad60f753, type: 3}
+  hopPopShare: 0.2
+  hopPopStartScale: 0.15
   palette:
   - {r: 1.32, g: 0.65, b: 0.29, a: 1}
   - {r: 0.34117648, g: 0.78039217, b: 1, a: 1}
@@ -176,6 +178,12 @@ MonoBehaviour:
       radius: 6
   stageMap:
     loopCentreX: 195.2
-    loopCentreY: 102
-    loopWidth: 275
-    yardBottom: 698
+    loopCentreY: 90
+    loopWidth: 330
+    yardTop: 280
+    minRampOnScreen: 14
+  terrainKit:
+    mountain: {fileID: 919132149155446097, guid: 94c37a4e74bed5c44b2a9d7b87ba5159, type: 3}
+    terraceHeight: 0.87
+    heightCell: 0.04
+    maxDressingSlope: 28

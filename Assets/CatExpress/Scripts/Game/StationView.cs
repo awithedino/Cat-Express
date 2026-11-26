@@ -12,10 +12,18 @@ namespace CatExpress.Game
         private Transform spots;
         [SerializeField, Tooltip("Marker shared by requested, delivered and in-flight passengers.")]
         private PassengerView passengerPrefab;
-        [SerializeField, Min(0.01f), Tooltip("Scale of a waiting passenger marker.")]
-        private float waitingScale = 0.19f;
-        [SerializeField, Min(0.01f), Tooltip("Scale of a delivered passenger marker.")]
-        private float deliveredScale = 0.25f;
+        [SerializeField, Min(0.01f), Tooltip("Largest width of a cat seat; it shrinks when the cats would not fit the platform.")]
+        private float seatSize = 0.38f;
+        [SerializeField, Min(0.5f), Tooltip("Distance between seats across the platform, in seat widths.")]
+        private float columnPitch = 1.1f;
+        [SerializeField, Min(0.3f), Tooltip("Distance between rows of seats, in seat widths. Less than 1 nests a row between the cats behind it.")]
+        private float rowPitch = 1.05f;
+        [SerializeField, Range(0.3f, 1f), Tooltip("Share of the platform width the seats may use.")]
+        private float usableWidth = 0.92f;
+        [SerializeField, Range(0.3f, 1.2f), Tooltip("Share of the platform depth the seats may use.")]
+        private float usableDepth = 1.1f;
+        [SerializeField, Tooltip("Colour of the cushions; the paw print takes the platform colour.")]
+        private Color cushionColor = Color.white;
         [SerializeField, Range(0f, 1f), Tooltip("Reduces the brighter station deck tint to match the train paint under game lighting.")]
         private float coatBrightness = 0.70f;
 
@@ -35,8 +43,29 @@ namespace CatExpress.Game
             platformModel.localPosition += platformModel.parent.InverseTransformVector(deckCenter - platform.bounds.center);
         }
 
-        public Vector3 Spot(int index, int required) =>
-            spots.TransformPoint(new Vector3((index - (required - 1) * 0.5f) * 0.30f, 0, 0));
+        public Vector3 Spot(int index, int required)
+        {
+            var size = SeatWidth(required);
+            var seat = StationSeats.Offsets(required, columnPitch, rowPitch)[index];
+            return spots.TransformPoint(new Vector3(seat.x * size, 0, seat.y * size));
+        }
+
+        // Seats are as wide as seatSize allows, and smaller when the rows would run past the platform.
+        private float SeatWidth(int required)
+        {
+            var rows = StationSeats.RowSizes(required);
+            if (rows.Length == 0)
+                return seatSize;
+
+            var widest = 0;
+            foreach (var row in rows)
+                widest = Mathf.Max(widest, row);
+
+            var deck = spots.InverseTransformVector(platform.bounds.size);
+            var byWidth = Mathf.Abs(deck.x) * usableWidth / ((widest - 1) * columnPitch + 1f);
+            var byDepth = Mathf.Abs(deck.z) * usableDepth / ((rows.Length - 1) * rowPitch + 1f);
+            return Mathf.Min(seatSize, byWidth, byDepth);
+        }
 
         public void Draw(Color color, int required, int have)
         {
@@ -56,6 +85,9 @@ namespace CatExpress.Game
             while (markers.Count < required)
                 markers.Add(Instantiate(passengerPrefab, spots));
 
+            var size = SeatWidth(required);
+            var seats = StationSeats.Offsets(required, columnPitch, rowPitch);
+
             for (var i = 0; i < markers.Count; i++)
             {
                 var marker = markers[i];
@@ -63,9 +95,11 @@ namespace CatExpress.Game
                 if (i >= required)
                     continue;
 
-                marker.transform.position = Spot(i, required);
-                marker.transform.localScale = Vector3.one * (i < have ? deliveredScale : waitingScale);
-                marker.Tint(properties, i < have ? Color.white : new Color(0.19f, 0.24f, 0.26f));
+                marker.transform.position = spots.TransformPoint(new Vector3(seats[i].x * size, 0, seats[i].y * size));
+                marker.transform.localScale = Vector3.one * size;
+                marker.ShowResting(i < have);
+                marker.Tint(Color.white);
+                marker.TintCushion(cushionColor, deckColor);
             }
         }
     }

@@ -76,6 +76,10 @@ PrefabInstance:
       value: -1.2838446
       objectReference: {fileID: 0}
     - target: {fileID: 5209775404894535137, guid: 75db8dbe8ba15bd47997b2a260820372, type: 3}
+      propertyPath: engineHitch
+      value: 0.91
+      objectReference: {fileID: 0}
+    - target: {fileID: 5209775404894535137, guid: 75db8dbe8ba15bd47997b2a260820372, type: 3}
       propertyPath: steamAnchor
       value: 
       objectReference: {fileID: 2585339002718183635}

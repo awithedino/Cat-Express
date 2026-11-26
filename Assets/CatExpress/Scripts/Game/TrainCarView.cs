@@ -20,8 +20,12 @@ namespace CatExpress.Game
         private Renderer[] emblems;
         [SerializeField, Tooltip("Emblem materials in coat order: M_Emblem0..4 for ginger, sky blue, black, white, cocoa.")]
         private Material[] emblemMaterials;
-        [SerializeField, Tooltip("Passenger marker visible while this carriage holds a cat.")]
-        private GameObject passenger;
+        [SerializeField, Tooltip("Paint of a carriage whose cat has hopped off. The roof emblem is hidden with it.")]
+        private Color emptyColor = new Color(0.61f, 0.61f, 0.65f);
+        [SerializeField, Min(0f), Tooltip("Distance from the middle of the engine model to its front and rear coupling ends, in the model's own units.")]
+        private float engineHitch = 0.46f;
+        [SerializeField, Min(0f), Tooltip("Distance from the middle of the carriage model to its front and rear coupling ends, in the model's own units.")]
+        private float carriageHitch = 0.44f;
         [SerializeField, Tooltip("Highlight shown by Hint.")]
         private GameObject highlight;
         [SerializeField, Tooltip("Optional point the steam leaves from, such as the chimney of a long engine. Empty: the car's own position.")]
@@ -33,6 +37,10 @@ namespace CatExpress.Game
         private MaterialPropertyBlock paint;
         private MeshRenderer[] meshRenderers;
         private float lastOpacity = 1f;
+        private Color coatColor;
+        private bool coatSet;
+        private bool shownEmpty;
+        private bool isEngine;
 
         private void Awake()
         {
@@ -40,7 +48,6 @@ namespace CatExpress.Game
             Require(carriageRoof, nameof(carriageRoof));
             Require(cab, nameof(cab));
             Require(carriage, nameof(carriage));
-            Require(passenger, nameof(passenger));
             Require(highlight, nameof(highlight));
             RequireAll(enginePaint, nameof(enginePaint));
             RequireAll(emblems, nameof(emblems));
@@ -57,6 +64,34 @@ namespace CatExpress.Game
             lastOpacity = alpha;
             foreach (var renderer in meshRenderers)
                 opacity.Set(renderer, alpha);
+
+            // Fading out restores the paint it captured when it began; a carriage emptied meanwhile needs its grey back.
+            if (alpha >= 1f && coatSet)
+                ApplyPaint(shownEmpty);
+        }
+
+        /// <summary>True while this carriage is drawn grey because its cat has hopped off.</summary>
+        public bool ShowsEmpty => shownEmpty;
+
+        /// <summary>The coupling point at the end facing the head of the train, in the parent's space.</summary>
+        public Vector3 FrontHitch => HitchPoint(1f);
+
+        /// <summary>The coupling point at the end facing away from the head of the train, in the parent's space.</summary>
+        public Vector3 RearHitch => HitchPoint(-1f);
+
+        /// <summary>The point on the rear half of this car's axis that is nearest to a point, so a drawbar meets it square on.</summary>
+        public Vector3 RearHitchNear(Vector3 point)
+        {
+            var axis = transform.localRotation * Vector3.forward;
+            var reach = (isEngine ? engineHitch : carriageHitch) * transform.localScale.x;
+            var along = Mathf.Clamp(Vector3.Dot(point - transform.localPosition, -axis), 0f, reach);
+            return transform.localPosition - axis * along;
+        }
+
+        private Vector3 HitchPoint(float side)
+        {
+            var reach = (isEngine ? engineHitch : carriageHitch) * transform.localScale.x;
+            return transform.localPosition + transform.localRotation * Vector3.forward * (reach * side);
         }
 
         /// <summary>Where the steam of this engine starts.</summary>
@@ -66,17 +101,30 @@ namespace CatExpress.Game
         public void SetCoat(int coat, Color color)
         {
             var material = emblemMaterials[EmblemIndex.For(coat, emblemMaterials.Length)];
+            foreach (var emblem in emblems)
+                emblem.sharedMaterial = material;
+
+            coatColor = color;
+            coatSet = true;
+            ApplyPaint(false);
+        }
+
+        // An empty carriage is grey without its emblem; engines and full carriages wear the coat.
+        private void ApplyPaint(bool empty)
+        {
+            shownEmpty = empty;
             paint.Clear();
-            paint.SetColor(BaseColor, color);
+            paint.SetColor(BaseColor, empty ? emptyColor : coatColor);
             body.SetPropertyBlock(paint, PaintSlot);
             carriageRoof.SetPropertyBlock(paint, PaintSlot);
             foreach (var part in enginePaint)
                 part.SetPropertyBlock(paint, PaintSlot);
 
             foreach (var emblem in emblems)
-                emblem.sharedMaterial = material;
+                emblem.enabled = !empty;
         }
 
+        /// <summary>An engine always wears its coat; a carriage turns grey once its cat has hopped off.</summary>
         public void Draw(Vector3 position, Vector3 direction, float size, bool engine, bool hasCat, bool isHinted)
         {
             transform.localPosition = position;
@@ -84,10 +132,13 @@ namespace CatExpress.Game
                 transform.localRotation = Quaternion.LookRotation(direction);
 
             transform.localScale = Vector3.one * size;
+            isEngine = engine;
             cab.SetActive(engine);
             carriage.SetActive(!engine);
-            passenger.SetActive(hasCat);
             highlight.SetActive(isHinted);
+            var empty = !engine && !hasCat;
+            if (coatSet && empty != shownEmpty)
+                ApplyPaint(empty);
         }
 
         private void Require(UnityEngine.Object value, string field)

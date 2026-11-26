@@ -28,23 +28,25 @@ namespace CatExpress.Game
 
     /// <summary>
     /// Where the stage lands on screen. The loop zone is scaled and moved to one fixed place, the yard zone is moved so
-    /// its bottom lands on one fixed line, and the ramp between them takes a linear blend. The simulation never sees it.
+    /// its top lane lands on one fixed line, and the ramp between them takes a linear blend. The simulation never sees it.
     /// </summary>
     public sealed class StageMap
     {
         public StageMap(ReferenceLayout layout, double blendStartY, double blendEndY, double loopCentreX,
-            double loopCentreY, double loopWidth, double yardBottom)
+            double loopCentreY, double loopWidth, double yardTop, double minBlendDepth)
         {
             if (layout == null)
                 throw new ArgumentNullException(nameof(layout));
 
             BlendStartY = blendStartY;
-            BlendEndY = blendEndY;
             var outerWidth = layout.X1 - layout.X0 + 2 * layout.R;
             var scale = loopWidth / outerWidth;
             Loop = new ZoneTransform(scale, (layout.X0 + layout.X1) * 0.5, (layout.Y0 + layout.Y1) * 0.5,
                 loopCentreX, loopCentreY);
-            Yard = new ZoneTransform(1, layout.InX, layout.LaneBottom, layout.InX, yardBottom);
+            Yard = new ZoneTransform(1, layout.InX, layout.LaneTop, layout.InX, yardTop);
+            // A yard that hangs high leaves the ramp no room: it ends further down, inside the yard zone.
+            var shortest = (Loop.Y(blendStartY) + minBlendDepth - Yard.TargetY) / Yard.Scale + Yard.PivotY;
+            BlendEndY = Math.Max(blendEndY, shortest);
         }
 
         public ZoneTransform Loop { get; }
@@ -52,7 +54,7 @@ namespace CatExpress.Game
         public double BlendStartY { get; }
         public double BlendEndY { get; }
 
-        /// <summary>How far the yard zone moves down the screen, in stage pixels.</summary>
+        /// <summary>How far the yard zone moves down the screen, in stage pixels (negative when it moves up).</summary>
         public double YardShift => Yard.TargetY - Yard.PivotY;
 
         /// <summary>Depth of the ramp zone on screen; a map is usable only while it is positive.</summary>

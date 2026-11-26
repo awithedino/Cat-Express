@@ -102,7 +102,7 @@ namespace CatExpress.Game
         public float FootToShare => footToShare;
 
         public PlateauSpec ToSpec(double yardArchRearOffset, double archHalfWidth, double outputArchRearOffset,
-            double depotWidth, double depotDepth) => new PlateauSpec(height, rampDepth, minRampDepth, frontMargin,
+            double depotWidth, double depotDepth, float? heightOverride = null) => new PlateauSpec(heightOverride ?? height, rampDepth, minRampDepth, frontMargin,
             sideMargin, backDepth + faceDepth + ridgeTop, yardArchRearOffset, archHalfWidth, outputArchRearOffset, depotWidth, depotDepth);
     }
 }

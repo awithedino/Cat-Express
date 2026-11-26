@@ -117,9 +117,9 @@ namespace CatExpress.Tests
                 var along = (board.YardPoint(first.X, first.Y) - board.YardPoint(second.X, second.Y)).normalized;
                 Assert.That(Vector3.Dot(engine.localRotation * Vector3.forward, along), Is.GreaterThan(0.999f), "the engine points from slot 1 to slot 0");
 
-                Assert.That(engine.Find("Visual/Passenger").gameObject.activeSelf, Is.False, "the engine carries no cat");
+                Assert.That(engine.GetComponent<TrainCarView>().ShowsEmpty, Is.False, "the engine never turns grey");
                 for (var i = 1; i < cars.childCount; i++)
-                    Assert.That(cars.GetChild(i).Find("Visual/Passenger").gameObject.activeSelf, Is.True, cars.GetChild(i).name);
+                    Assert.That(cars.GetChild(i).GetComponent<TrainCarView>().ShowsEmpty, Is.False, cars.GetChild(i).name + " still holds its cat");
 
                 Assert.That(train.HasCat(0) || train.HasCat(1), Is.False);
                 Assert.That(board.TryGetEngine(train.Id, out var found) && found == engine, Is.True, "TryGetEngine returns the long engine");

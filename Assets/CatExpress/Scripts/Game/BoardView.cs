@@ -41,6 +41,10 @@ namespace CatExpress.Game
         private StationView stationPrefab;
         [SerializeField, Tooltip("Mesh marker used for an airborne passenger.")]
         private PassengerView passengerPrefab;
+        [SerializeField, Range(0.02f, 0.6f), Tooltip("Share of a hop spent growing out of the carriage roof.")]
+        private float hopPopShare = 0.2f;
+        [SerializeField, Range(0f, 1f), Tooltip("Size of a passenger as it leaves the roof, relative to its size in the air.")]
+        private float hopPopStartScale = 0.15f;
         [SerializeField, ColorUsage(false, true), Tooltip("Train and station colors in the level data palette order.")]
         private Color[] palette;
         [SerializeField, Tooltip("Board surface colors, ordered loop, yard, grid and coupler trim.")]
@@ -65,6 +69,8 @@ namespace CatExpress.Game
         private DressingSettings dressing = new DressingSettings();
         [SerializeField, Tooltip("Where the loop and the yard sit on screen, the same for every level.")]
         private StageMapSettings stageMap = new StageMapSettings();
+        [SerializeField, Tooltip("Hand-modelled terrain pieces; when complete they replace the generated plateau, hills and dressing.")]
+        private TerrainKitSettings terrainKit = new TerrainKitSettings();
 
         private readonly Dictionary<int, (Train Train, TrainCarView[] Cars, Renderer[] Links, Transform Root, float[] Opacities)> rollingStock =
             new Dictionary<int, (Train, TrainCarView[], Renderer[], Transform, float[])>();
@@ -80,8 +86,15 @@ namespace CatExpress.Game
         private const float PairedLoopTunnelWidthScale = 0.95f;
         private const float PairedYardTunnelLengthShare = 0.8f;
         private const float LongEngineOverhang = 0.7f;
+        private const float HopMarkerSize = 0.15f;
+        private const float CouplerOverlapShare = 0.05f;
         private const int BallastCornerSegments = 8;
         private const float InteriorRailShellShare = 0.97f;
+        // The dark panel in a tunnel mouth, in the stone model's own units: inside the walls and under the roof.
+        private const float TunnelPlugHalfWidth = 0.40f;
+        private const float TunnelPlugHeight = 0.44f;
+        private const float TunnelPlugInset = 0.10f;
+        private const float TunnelPlugFade = 0.7f;
         private const double LoopTunnelWidthInCars = 1.65;
         private const double DepotWidthInCars = 1.8;
         private RibbonView glow;
@@ -103,9 +116,12 @@ namespace CatExpress.Game
         private ZoneWorld drawZone = ZoneWorld.Identity;
         private LevelDef level;
         private TerrainShape shape;
+        private TerrainHeightMap kitHeights;
+        private Mesh kitHeightsMesh;
         private RollingStockOpacity trainOpacity;
         private readonly List<UnityEngine.Object> terrainAssets = new List<UnityEngine.Object>();
         private Mesh tunnelInteriorMesh;
+        private Mesh tunnelPlugMesh;
         private Material tunnelInteriorMaterial;
         private float InteriorDepthInCars => layout.PairedTunnels
             ? tunnelInteriorCars * PairedTunnelDepthShare : tunnelInteriorCars;
@@ -122,6 +138,8 @@ namespace CatExpress.Game
             ClearTerrain();
             if (tunnelInteriorMesh != null)
                 Destroy(tunnelInteriorMesh);
+            if (tunnelPlugMesh != null)
+                Destroy(tunnelPlugMesh);
             if (tunnelInteriorMaterial != null)
                 Destroy(tunnelInteriorMaterial);
         }
@@ -346,18 +364,20 @@ namespace CatExpress.Game
             for (var i = 0; i < links.Length; i++)
             {
                 var link = links[i].transform;
-                var ahead = views[i].transform;
-                var behind = views[i + 1].transform;
-                var direction = ahead.localPosition - behind.localPosition;
+                // The drawbar runs from the rear end of the car ahead to the front end of the car behind.
+                var from = views[i + 1].FrontHitch;
+                var to = views[i].RearHitchNear(from);
+                var direction = to - from;
                 var length = direction.magnitude;
-                var visible = ahead.gameObject.activeSelf && behind.gameObject.activeSelf && length > 0.001f;
+                var visible = views[i].gameObject.activeSelf && views[i + 1].gameObject.activeSelf && length > 0.001f;
                 link.gameObject.SetActive(visible);
                 if (!visible)
                     continue;
 
-                link.localPosition = (ahead.localPosition + behind.localPosition) * 0.5f + Vector3.up * (linkSize * 0.16f);
+                link.localPosition = (from + to) * 0.5f + Vector3.up * (linkSize * 0.16f);
                 link.localRotation = Quaternion.LookRotation(direction);
-                link.localScale = new Vector3(linkSize * couplerWidthShare, linkSize * couplerHeightShare, length);
+                link.localScale = new Vector3(linkSize * couplerWidthShare, linkSize * couplerHeightShare,
+                    length + linkSize * CouplerOverlapShare);
                 trainOpacity.Set(links[i], Mathf.Min(opacities[i], opacities[i + 1]));
             }
         }
@@ -391,7 +411,7 @@ namespace CatExpress.Game
             while (hopping.Count < count)
             {
                 var marker = Instantiate(passengerPrefab, passengersGroup);
-                marker.transform.localScale = Vector3.one * (0.15f * loopZone.Scale);
+                marker.SetPose(true);
                 hopping.Add(marker);
             }
 
@@ -416,9 +436,17 @@ namespace CatExpress.Game
                 var u = 1f - (flyer.LandTick - simulation.Ticks) / (float)simulation.Tuning.HopTicks;
                 var target = stations[flyer.Station.Index].Spot(flyer.Slot, flyer.Station.Required);
                 var localTarget = attempt.InverseTransformPoint(target);
-                marker.transform.localPosition = Vector3.Lerp(hopOrigins[flyer], localTarget, u)
+                var origin = hopOrigins[flyer];
+                marker.transform.localPosition = Vector3.Lerp(origin, localTarget, u)
                     + Vector3.up * (0.32f * loopZone.Scale * 4 * u * (1 - u));
-                marker.Tint(paint, palette[flyer.Station.Color]);
+                var heading = localTarget - origin;
+                heading.y = 0f;
+                if (heading.sqrMagnitude > 0.0001f)
+                    marker.transform.localRotation = Quaternion.LookRotation(heading);
+
+                var pop = Mathf.SmoothStep(hopPopStartScale, 1f, Mathf.Clamp01(u / hopPopShare));
+                marker.transform.localScale = Vector3.one * (HopMarkerSize * loopZone.Scale * pop);
+                marker.Tint(palette[flyer.Station.Color]);
             }
         }
 
@@ -628,10 +656,80 @@ namespace CatExpress.Game
 
             var terrain = Group("Terrain", attempt);
             Surface(terrain, "Field", PlateauTerrain.BuildField(plateauSettings.FieldHalfExtent), plateauSettings.FieldColor);
+            if (terrainKit.IsComplete)
+            {
+                BuildKitTerrain(terrain);
+                return;
+            }
+
             Surface(terrain, "Plateau", PlateauTerrain.BuildPlateau(shape, map), plateauSettings.GrassColor,
                 plateauSettings.RockColor, plateauSettings.LipColor, plateauSettings.FootColor, plateauSettings.TunnelDarkColor);
             BuildBallast(Group("Ballast", terrain));
             BuildDressing(Group("Dressing", terrain));
+        }
+
+        // The mountain is only the base: the loop, the arches, the yard and the dressing are placed on it as before.
+        private void BuildKitTerrain(Transform terrain)
+        {
+            var mountain = PlaceKit(terrain, "Mountain", terrainKit.Mountain, Vector3.zero, 1f);
+            var mesh = mountain.GetComponentInChildren<MeshFilter>().sharedMesh;
+            if (kitHeights == null || kitHeightsMesh != mesh)
+            {
+                kitHeights = TerrainHeightMap.Build(mesh, terrainKit.HeightCell);
+                kitHeightsMesh = mesh;
+            }
+
+            BuildBallast(Group("Ballast", terrain));
+            BuildDressing(Group("Dressing", terrain));
+        }
+
+        // Open field off the mountain, the mesh surface on it, and nothing on rock or steep ground.
+        private bool KitGround(float x, float z, out float ground)
+        {
+            ground = PlateauTerrain.FieldHeight;
+            if (!kitHeights.TryHeight(x, z, out var height))
+                return true;
+            if (kitHeights.SlopeDegrees(x, z) > terrainKit.MaxDressingSlope)
+                return false;
+
+            ground = Mathf.Max(height, PlateauTerrain.FieldHeight);
+            return true;
+        }
+
+        private Transform PlaceKit(Transform parent, string label, GameObject prefab, Vector3 position, float scale)
+        {
+            var piece = Instantiate(prefab, parent).transform;
+            piece.name = label;
+            piece.localPosition = position;
+            piece.localScale = Vector3.one * scale;
+            foreach (var renderer in piece.GetComponentsInChildren<MeshRenderer>())
+            {
+                var slots = renderer.sharedMaterials;
+                var materials = new Material[slots.Length];
+                for (var i = 0; i < materials.Length; i++)
+                {
+                    materials[i] = new Material(blockPrefab.sharedMaterial) { name = slots[i].name };
+                    materials[i].SetColor(BaseColor, KitColor(slots[i].name));
+                    terrainAssets.Add(materials[i]);
+                }
+
+                renderer.sharedMaterials = materials;
+            }
+
+            return piece;
+        }
+
+        private Color KitColor(string slot)
+        {
+            switch (slot)
+            {
+                case "Grass": return plateauSettings.GrassColor;
+                case "Rock": return plateauSettings.RockColor;
+                case "Lip": return plateauSettings.LipColor;
+                case "Foot": return plateauSettings.FootColor;
+                case "TunnelDark": return plateauSettings.TunnelDarkColor;
+                default: throw new InvalidOperationException($"Terrain kit slot '{slot}' has no colour.");
+            }
         }
 
         // A concrete bed under the rails, so the rails do not melt into the grass.
@@ -703,9 +801,20 @@ namespace CatExpress.Game
                 if (prefab == null)
                     continue;
 
-                var piece = Instantiate(prefab, parent).transform;
                 map.Map(item.X, item.Y, out var mappedX, out var mappedY);
-                var ground = PlateauTerrain.FieldHeight + (float)map.HeightAt(shape.Height(item.X, item.Y), plateau.Height, item.Y);
+                var ground = PlateauTerrain.FieldHeight;
+                if (terrainKit.IsComplete)
+                {
+                    var spot = BoardProjection.World(mappedX, mappedY);
+                    if (!KitGround(spot.x, spot.z, out ground))
+                        continue;
+                }
+                else
+                {
+                    ground += (float)map.HeightAt(shape.Height(item.X, item.Y), plateau.Height, item.Y);
+                }
+
+                var piece = Instantiate(prefab, parent).transform;
                 piece.localPosition = BoardProjection.World(mappedX, mappedY, ground);
                 piece.localRotation = Quaternion.Euler(0f, (float)item.YawDegrees, 0f);
                 piece.localScale = Vector3.one * (float)(item.Scale * map.ScaleAt(item.Y));
@@ -748,6 +857,13 @@ namespace CatExpress.Game
 
         private float Px(double pixels) => (float)pixels * BoardProjection.WorldUnitsPerPixel * drawZone.Scale;
 
+        /// <summary>True when the hand-modelled mountain is the ground under the loop.</summary>
+        public bool UsesMountain => terrainKit.IsComplete;
+
+        /// <summary>Surface height of the mountain under a board point, or null off the mountain or without one.</summary>
+        public float? MountainHeightAt(float x, float z) =>
+            terrainKit.IsComplete && kitHeights != null && kitHeights.TryHeight(x, z, out var height) ? height : (float?)null;
+
         /// <summary>The size factor the loop zone is drawn at, relative to the stage.</summary>
         public float LoopScale => loopZone.Scale;
 
@@ -776,7 +892,7 @@ namespace CatExpress.Game
 
             // Only the ramp stretches; the yard hill and the stone shells below its foot stay rigid.
             map = new StageMap(layout, plateau.Ramp.MinY, plateau.Ramp.MaxY, stageMap.LoopCentreX,
-                stageMap.LoopCentreY, stageMap.LoopWidth, stageMap.YardBottom);
+                stageMap.LoopCentreY, stageMap.LoopWidth, stageMap.YardTop, stageMap.MinRampOnScreen);
             if (map.BlendDepth <= 0)
                 throw new InvalidOperationException(
                     $"Level {layout.LevelId}: the ramp between the loop and the yard has no room on screen ({map.BlendDepth:F1} px).");
@@ -822,7 +938,7 @@ namespace CatExpress.Game
         {
             var depot = l.Car * DepotWidthInCars;
             return plateauSettings.ToSpec(ShellRear(l.Cs, YardTunnelLengthShare), ArchHalfWidth(l),
-                ShellRear(l.Car, 1f), depot, depot);
+                ShellRear(l.Car, 1f), depot, depot, terrainKit.IsComplete ? terrainKit.TerraceHeight : (float?)null);
         }
 
         private static Transform Group(string name, Transform parent)
@@ -891,10 +1007,36 @@ namespace CatExpress.Game
                 tunnelInteriorMesh.RecalculateBounds();
             }
 
+            if (terrainKit.IsComplete)
+                AddTunnelPlug(portal);
+
             var shadow = Group("Interior Shadow", portal);
             shadow.localScale = new Vector3(1f, 1f / tunnelHeightScale, localInteriorDepth);
             shadow.gameObject.AddComponent<MeshFilter>().sharedMesh = tunnelInteriorMesh;
             var renderer = shadow.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = tunnelInteriorMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        // The mountain mesh fills the inside of every shell, so the arch would show rock. A near-black panel just
+        // inside the mouth, with a soft foot, stands in front of it; the shadow shader gives the fade.
+        private void AddTunnelPlug(Transform portal)
+        {
+            if (tunnelPlugMesh == null)
+            {
+                const float z = -TunnelPlugInset;
+                tunnelPlugMesh = new Mesh { name = "Tunnel plug" };
+                tunnelPlugMesh.vertices = new[] { new Vector3(-TunnelPlugHalfWidth, 0f, z), new Vector3(TunnelPlugHalfWidth, 0f, z),
+                    new Vector3(-TunnelPlugHalfWidth, TunnelPlugHeight, z), new Vector3(TunnelPlugHalfWidth, TunnelPlugHeight, z) };
+                tunnelPlugMesh.uv = new[] { new Vector2(0.5f, TunnelPlugFade), new Vector2(0.5f, TunnelPlugFade),
+                    new Vector2(0.5f, 1f), new Vector2(0.5f, 1f) };
+                tunnelPlugMesh.triangles = new[] { 0, 1, 2, 1, 3, 2 };
+                tunnelPlugMesh.RecalculateBounds();
+            }
+
+            var plug = Group("Interior Plug", portal);
+            plug.gameObject.AddComponent<MeshFilter>().sharedMesh = tunnelPlugMesh;
+            var renderer = plug.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = tunnelInteriorMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }

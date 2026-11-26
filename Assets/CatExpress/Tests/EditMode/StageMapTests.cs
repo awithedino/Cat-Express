@@ -10,13 +10,14 @@ namespace CatExpress.Tests
         private const double CentreX = 195.2;
         private const double CentreY = 102;
         private const double Width = 275;
-        private const double YardBottom = 698;
+        private const double YardTop = 280;
+        private const double MinBlend = 14;
         private const double Tolerance = 0.0001;
 
         private static StageMap Build(ReferenceLayout layout)
         {
             var start = layout.Y1 + layout.StationTileSize * 0.5;
-            return new StageMap(layout, start, start + 22, CentreX, CentreY, Width, YardBottom);
+            return new StageMap(layout, start, start + 22, CentreX, CentreY, Width, YardTop, MinBlend);
         }
 
         private static ReferenceLayout[] Layouts()
@@ -47,12 +48,13 @@ namespace CatExpress.Tests
         }
 
         [Test]
-        public void EveryLevelsYardBottomLandsOnTheSameLine()
+        public void EveryLevelsYardTopLandsOnTheSameLineAndTheArchMouthsNearlyDo()
         {
             foreach (var layout in Layouts())
             {
                 var map = Build(layout);
-                Assert.That(map.Yard.Y(layout.LaneBottom), Is.EqualTo(YardBottom).Within(Tolerance), layout.LevelId);
+                Assert.That(map.Yard.Y(layout.LaneTop), Is.EqualTo(YardTop).Within(Tolerance), layout.LevelId);
+                Assert.That(map.Yard.Y(layout.InMouth), Is.EqualTo(YardTop - 21).Within(3), layout.LevelId);
                 Assert.That(map.Yard.X(layout.InX), Is.EqualTo(layout.InX).Within(Tolerance), layout.LevelId);
                 Assert.That(map.Yard.Scale, Is.EqualTo(1).Within(Tolerance), layout.LevelId);
                 Assert.That(map.YardStageY(map.Yard.Y(layout.InMouth)), Is.EqualTo(layout.InMouth).Within(Tolerance), layout.LevelId);
@@ -65,7 +67,7 @@ namespace CatExpress.Tests
             foreach (var layout in Layouts())
             {
                 var map = Build(layout);
-                Assert.That(map.BlendDepth, Is.GreaterThan(0), layout.LevelId);
+                Assert.That(map.BlendDepth, Is.GreaterThanOrEqualTo(MinBlend - Tolerance), layout.LevelId);
                 map.Map(100, map.BlendStartY, out var startX, out var startY);
                 Assert.That(startY, Is.EqualTo(map.Loop.Y(map.BlendStartY)).Within(Tolerance), layout.LevelId);
                 Assert.That(startX, Is.EqualTo(map.Loop.X(100)).Within(Tolerance), layout.LevelId);
