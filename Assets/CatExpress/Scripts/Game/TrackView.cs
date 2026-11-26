@@ -122,10 +122,8 @@ namespace CatExpress.Game
 
         private void OnDestroy()
         {
-            if (railMesh != null)
-                Destroy(railMesh);
-            if (sleeperMesh != null)
-                Destroy(sleeperMesh);
+            ObjectDiscard.Of(railMesh);
+            ObjectDiscard.Of(sleeperMesh);
         }
     }
 }

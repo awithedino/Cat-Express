@@ -80,10 +80,11 @@ namespace CatExpress.Game
         private readonly Dictionary<Flyer, Vector3> hopOrigins = new Dictionary<Flyer, Vector3>();
         private readonly List<PassengerView> hopping = new List<PassengerView>();
         private readonly List<Flyer> expiredHops = new List<Flyer>();
-        private MaterialPropertyBlock paint;
+        private MaterialPropertyBlock paintBlock;
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         // The fitted rail mesh is normalized to the full width of the curated tile's sleepers.
         private const double SleeperWidthShare = 0.649;
+        private const string AttemptName = "Attempt";
         private const float PairedTunnelDepthShare = 0.65f;
         private const float PairedLoopTunnelWidthScale = 0.95f;
         private const float PairedYardTunnelLengthShare = 0.8f;
@@ -136,18 +137,50 @@ namespace CatExpress.Game
         /// <summary>The glow strip under the loop rails of the current attempt; null before the first Build.</summary>
         public Renderer GlowRenderer => glow != null ? glow.Renderer : null;
 
-        private void Awake() => paint = new MaterialPropertyBlock();
+        private MaterialPropertyBlock Paint => paintBlock ?? (paintBlock = new MaterialPropertyBlock());
 
         private void OnDestroy()
         {
             trainOpacity?.Dispose();
             ClearTerrain();
             if (tunnelInteriorMesh != null)
-                Destroy(tunnelInteriorMesh);
+                ObjectDiscard.Of(tunnelInteriorMesh);
             if (tunnelPlugMesh != null)
-                Destroy(tunnelPlugMesh);
+                ObjectDiscard.Of(tunnelPlugMesh);
             if (tunnelInteriorMaterial != null)
-                Destroy(tunnelInteriorMaterial);
+                ObjectDiscard.Of(tunnelInteriorMaterial);
+        }
+
+        /// <summary>Builds the board for a level outside Play mode. Every object of the tree is flagged so it is never saved.</summary>
+        public void BuildPreview(Simulation simulation)
+        {
+            Build(simulation);
+            foreach (var part in attempt.GetComponentsInChildren<Transform>(true))
+                part.gameObject.hideFlags |= HideFlags.DontSave;
+        }
+
+        /// <summary>Removes every built tree, including one left over from before a recompile.</summary>
+        public void ClearBuilt()
+        {
+            trainOpacity?.Dispose();
+            trainOpacity = null;
+            ClearTerrain();
+            for (var i = transform.childCount - 1; i >= 0; i--)
+            {
+                var child = transform.GetChild(i);
+                if (child.name != AttemptName)
+                    continue;
+
+                child.gameObject.SetActive(false);
+                ObjectDiscard.Of(child.gameObject);
+            }
+
+            attempt = null;
+            rollingStock.Clear();
+            glow = null;
+            LoopSign = null;
+            hopping.Clear();
+            hopOrigins.Clear();
         }
 
         /// <summary>The engine of a train while it is drawn; false while it is hidden or unknown.</summary>
@@ -205,21 +238,9 @@ namespace CatExpress.Game
 
         public void Build(Simulation simulation)
         {
-            trainOpacity?.Dispose();
+            ClearBuilt();
             trainOpacity = new RollingStockOpacity();
-            ClearTerrain();
-            if (attempt != null)
-            {
-                attempt.gameObject.SetActive(false);
-                Destroy(attempt.gameObject);
-            }
-
-            rollingStock.Clear();
-            glow = null;
-            LoopSign = null;
-            hopping.Clear();
-            hopOrigins.Clear();
-            attempt = new GameObject("Attempt").transform;
+            attempt = new GameObject(AttemptName).transform;
             attempt.SetParent(transform, false);
             layout = simulation.Layout;
             level = simulation.Level;
@@ -856,7 +877,7 @@ namespace CatExpress.Game
             foreach (var asset in terrainAssets)
             {
                 if (asset != null)
-                    Destroy(asset);
+                    ObjectDiscard.Of(asset);
             }
 
             terrainAssets.Clear();
@@ -1093,8 +1114,8 @@ namespace CatExpress.Game
 
         private void Tint(Renderer target, Color color)
         {
-            paint.SetColor(BaseColor, color);
-            target.SetPropertyBlock(paint);
+            Paint.SetColor(BaseColor, color);
+            target.SetPropertyBlock(Paint);
         }
     }
 }

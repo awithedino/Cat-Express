@@ -20,6 +20,8 @@ namespace CatExpress.Game
 
         private void LateUpdate() => Apply();
 
+        private void OnRectTransformDimensionsChange() => Apply();
+
         private void Apply()
         {
             var size = new Vector2Int(Screen.width, Screen.height);

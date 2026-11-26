@@ -15,10 +15,13 @@ namespace CatExpress.Game
             height,
             (float)(ReferenceLayout.StageHeight / 2 - y) * WorldUnitsPerPixel);
 
+        public static (double x, double y) StageFromWorld(Vector3 world) => (
+            world.x / WorldUnitsPerPixel + ReferenceLayout.StageWidth / 2,
+            ReferenceLayout.StageHeight / 2 - world.z / WorldUnitsPerPixel);
+
         public static bool TryCell(Vector3 world, ReferenceLayout layout, LevelDef level, out Cell cell)
         {
-            var x = world.x / WorldUnitsPerPixel + ReferenceLayout.StageWidth / 2;
-            var y = ReferenceLayout.StageHeight / 2 - world.z / WorldUnitsPerPixel;
+            var (x, y) = StageFromWorld(world);
             cell = new Cell(
                 (int)System.Math.Floor((x - layout.OriginX) / layout.Cs),
                 (int)System.Math.Floor((y - layout.OriginY) / layout.Cs));

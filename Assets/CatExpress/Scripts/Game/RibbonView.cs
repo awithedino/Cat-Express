@@ -59,10 +59,6 @@ namespace CatExpress.Game
             filter.sharedMesh = mesh;
         }
 
-        private void OnDestroy()
-        {
-            if (mesh != null)
-                Destroy(mesh);
-        }
+        private void OnDestroy() => ObjectDiscard.Of(mesh);
     }
 }

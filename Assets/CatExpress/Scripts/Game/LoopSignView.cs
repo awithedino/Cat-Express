@@ -1,3 +1,4 @@
+using System;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
@@ -26,14 +27,49 @@ namespace CatExpress.Game
         private Color shownColor;
         private float shownGrowth = -1f;
         private Tween punch;
+        private bool initialised;
 
-        public string Text => count != null ? count.text : string.Empty;
-        public Color TextColor => count != null ? count.color : Color.clear;
+        public string Text
+        {
+            get
+            {
+                EnsureInitialised();
+                return count != null ? count.text : string.Empty;
+            }
+        }
+
+        public Color TextColor
+        {
+            get
+            {
+                EnsureInitialised();
+                return count != null ? count.color : Color.clear;
+            }
+        }
 
         private void Awake()
         {
+            if (Application.isPlaying)
+            {
+                EnsureInitialised();
+                RequireInitialised();
+            }
+        }
+
+        private void EnsureInitialised()
+        {
+            if (initialised || visual == null || count == null)
+                return;
+
             visualScale = visual.localScale;
             countScale = count.rectTransform.localScale;
+            initialised = true;
+        }
+
+        private void RequireInitialised()
+        {
+            if (!initialised)
+                throw new InvalidOperationException($"LoopSignView on {name} needs its visual and count references.");
         }
 
         private void OnDisable() => StopPunch();
@@ -41,6 +77,8 @@ namespace CatExpress.Game
         /// <param name="alert">0 to 1: how far the text moves to <paramref name="alertColor"/> and the sign grows.</param>
         public void Show(int load, int capacity, Color color, Color alertColor, float alert)
         {
+            EnsureInitialised();
+            RequireInitialised();
             var motion = !(AppFlow.IsSessionActive && AppFlow.ReducedMotion);
             var loadChanged = shownLoad.HasValue && shownLoad.Value != load;
             shownLoad = load;
@@ -84,7 +122,7 @@ namespace CatExpress.Game
         {
             punch?.Kill();
             punch = null;
-            if (count != null)
+            if (initialised && count != null)
                 count.rectTransform.localScale = countScale;
         }
     }

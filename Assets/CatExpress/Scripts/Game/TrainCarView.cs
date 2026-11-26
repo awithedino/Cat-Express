@@ -44,6 +44,15 @@ namespace CatExpress.Game
 
         private void Awake()
         {
+            if (Application.isPlaying)
+                EnsureInitialised();
+        }
+
+        private void EnsureInitialised()
+        {
+            if (paint != null)
+                return;
+
             Require(body, nameof(body));
             Require(carriageRoof, nameof(carriageRoof));
             Require(cab, nameof(cab));
@@ -52,12 +61,13 @@ namespace CatExpress.Game
             RequireAll(enginePaint, nameof(enginePaint));
             RequireAll(emblems, nameof(emblems));
             RequireAll(emblemMaterials, nameof(emblemMaterials));
-            paint = new MaterialPropertyBlock();
             meshRenderers = GetComponentsInChildren<MeshRenderer>(true);
+            paint = new MaterialPropertyBlock();
         }
 
         internal void ApplyOpacity(RollingStockOpacity opacity, float alpha)
         {
+            EnsureInitialised();
             if (alpha == lastOpacity)
                 return;
 
@@ -71,7 +81,14 @@ namespace CatExpress.Game
         }
 
         /// <summary>True while this carriage is drawn grey because its cat has hopped off.</summary>
-        public bool ShowsEmpty => shownEmpty;
+        public bool ShowsEmpty
+        {
+            get
+            {
+                EnsureInitialised();
+                return shownEmpty;
+            }
+        }
 
         /// <summary>The coupling point at the end facing the head of the train, in the parent's space.</summary>
         public Vector3 FrontHitch => HitchPoint(1f);
@@ -82,6 +99,7 @@ namespace CatExpress.Game
         /// <summary>The point on the rear half of this car's axis that is nearest to a point, so a drawbar meets it square on.</summary>
         public Vector3 RearHitchNear(Vector3 point)
         {
+            EnsureInitialised();
             var axis = transform.localRotation * Vector3.forward;
             var reach = (isEngine ? engineHitch : carriageHitch) * transform.localScale.x;
             var along = Mathf.Clamp(Vector3.Dot(point - transform.localPosition, -axis), 0f, reach);
@@ -90,16 +108,25 @@ namespace CatExpress.Game
 
         private Vector3 HitchPoint(float side)
         {
+            EnsureInitialised();
             var reach = (isEngine ? engineHitch : carriageHitch) * transform.localScale.x;
             return transform.localPosition + transform.localRotation * Vector3.forward * (reach * side);
         }
 
         /// <summary>Where the steam of this engine starts.</summary>
-        public Vector3 SteamOrigin => steamAnchor != null ? steamAnchor.position : transform.position;
+        public Vector3 SteamOrigin
+        {
+            get
+            {
+                EnsureInitialised();
+                return steamAnchor != null ? steamAnchor.position : transform.position;
+            }
+        }
 
         /// <summary>Tints the painted slots with the coat colour and shows the coat's emblem on the roofs.</summary>
         public void SetCoat(int coat, Color color)
         {
+            EnsureInitialised();
             var material = emblemMaterials[EmblemIndex.For(coat, emblemMaterials.Length)];
             foreach (var emblem in emblems)
                 emblem.sharedMaterial = material;
@@ -127,6 +154,7 @@ namespace CatExpress.Game
         /// <summary>An engine always wears its coat; a carriage turns grey once its cat has hopped off.</summary>
         public void Draw(Vector3 position, Vector3 direction, float size, bool engine, bool hasCat, bool isHinted)
         {
+            EnsureInitialised();
             transform.localPosition = position;
             if (direction.sqrMagnitude > 0.00000001f)
                 transform.localRotation = Quaternion.LookRotation(direction);
