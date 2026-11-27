@@ -10,6 +10,7 @@ namespace CatExpress.Core.Flow
         public bool hasLaunched;
         public string currentLevelId = "";
         public bool playlistCompleted;
+        public bool tutorialLevel1Done;
         public int coins = 1000;
         public int hearts = 5;
         public long nextHeartUtc;
@@ -24,7 +25,7 @@ namespace CatExpress.Core.Flow
         public SaveData Copy() => new SaveData
         {
             version = version, hasLaunched = hasLaunched,
-            currentLevelId = currentLevelId, playlistCompleted = playlistCompleted,
+            currentLevelId = currentLevelId, playlistCompleted = playlistCompleted, tutorialLevel1Done = tutorialLevel1Done,
             coins = coins, hearts = hearts, nextHeartUtc = nextHeartUtc, firstRefillFree = firstRefillFree,
             crane = crane, extraLoop = extraLoop, soundEnabled = soundEnabled, musicEnabled = musicEnabled,
             hapticsEnabled = hapticsEnabled, reducedMotion = reducedMotion

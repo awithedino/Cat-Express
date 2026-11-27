@@ -309,6 +309,19 @@ namespace CatExpress.Core.Sim
             Cap += cars;
         }
 
+        /// <summary>Adds loop slots and announces the new capacity without consuming a booster.</summary>
+        public void GrantSlots(int cars)
+        {
+            if (cars <= 0)
+            {
+                return;
+            }
+
+            RaiseCapacity(cars);
+            _stuckSince = -1;
+            Emit(SimEventKind.LoopExtended, -1, -1, Cap);
+        }
+
         /// <summary>The prototype's hint (plan S4): a train that can leave now, preferring a colour a station wants. Returns its id or -1.</summary>
         public int RequestHint()
         {

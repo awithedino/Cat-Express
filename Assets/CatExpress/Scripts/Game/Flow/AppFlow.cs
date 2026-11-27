@@ -129,6 +129,16 @@ namespace CatExpress.Game
         public static bool HasCompletedPlaylist(LevelDatabase database) =>
             IsSessionActive && FlowRules.IsPlaylistComplete(progress, LevelIds(database));
 
+        public static bool TutorialPending(int levelIndex) =>
+            TutorialRules.ShouldRun(IsSessionActive, levelIndex, progress != null && progress.tutorialLevel1Done);
+
+        internal static bool CompleteTutorial() => Commit(data =>
+        {
+            if (data.tutorialLevel1Done) return false;
+            data.tutorialLevel1Done = true;
+            return true;
+        });
+
         public static bool GoHome() => IsSessionActive && LoadScene(MenuScene, false);
 
         public static bool ReplaceLevel(Action load)
