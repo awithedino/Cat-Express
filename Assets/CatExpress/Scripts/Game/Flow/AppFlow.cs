@@ -23,6 +23,8 @@ namespace CatExpress.Game
         private static EconomyTuning economyTuning = EconomyTuning.Defaults();
         public static bool IsSessionActive { get; private set; }
         public static bool IsTransitioning { get; private set; }
+        internal static float BootLoadProgress { get; private set; }
+        internal static Func<bool> BootGate { get; set; }
         internal static bool RefillRequested { get; set; }
         internal static int RefillPrice => Economy.FirstRefillFree ? 0 : economyTuning.RefillPrice;
 
@@ -38,6 +40,8 @@ namespace CatExpress.Game
             economyTuning = EconomyTuning.Defaults();
             IsSessionActive = false;
             IsTransitioning = false;
+            BootLoadProgress = 0f;
+            BootGate = null;
             RefillRequested = false;
         }
 
@@ -187,15 +191,25 @@ namespace CatExpress.Game
 
         private static IEnumerator BootRoutine(string path, bool markLaunched, float startedAt, float minimumSeconds)
         {
+            BootLoadProgress = 0f;
             var operation = StartSceneLoad(path);
             if (operation != null)
             {
                 operation.allowSceneActivation = false;
-                while (operation.progress < 0.9f || Time.unscaledTime - startedAt < minimumSeconds)
+                while (true)
+                {
+                    BootLoadProgress = Mathf.Clamp01(operation.progress);
+                    if (BootLoadProgress >= BootProgress.ReadyLoadProgress &&
+                        Time.unscaledTime - startedAt >= minimumSeconds &&
+                        (BootGate == null || BootGate()))
+                        break;
+
                     yield return null;
+                }
 
                 operation.allowSceneActivation = true;
                 yield return operation;
+                BootLoadProgress = Mathf.Clamp01(operation.progress);
                 yield return null;
                 MarkLaunchedIfArrived(path, markLaunched);
             }

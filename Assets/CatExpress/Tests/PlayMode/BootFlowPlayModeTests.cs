@@ -80,6 +80,61 @@ namespace CatExpress.Tests
                 SceneManager.sceneLoaded -= OnSceneLoaded;
             }
         }
+
+        [UnityTest]
+        public IEnumerator BootDrawsTheProgressTrainAndLeavesNearTheEnd()
+        {
+            var save = new MemorySave();
+            save.Save(new SaveData { hasLaunched = true });
+            AppFlowPlayModeTests.UseSave(save);
+            var bootPath = AppFlowPlayModeTests.ScenePath("Boot");
+            var minimumField = typeof(Bootstrap).GetField("minimumSeconds", PrivateInstance);
+            var screenField = typeof(Bootstrap).GetField("screen", PrivateInstance);
+            Bootstrap bootstrap = null;
+            BootScreenGraphic graphic = null;
+
+            void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+            {
+                if (scene.path != bootPath)
+                    return;
+
+                bootstrap = Object.FindObjectOfType<Bootstrap>();
+                graphic = Object.FindObjectOfType<BootScreenGraphic>();
+                minimumField.SetValue(bootstrap, 1f);
+            }
+
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            try
+            {
+                var deadline = Time.realtimeSinceStartup + AppFlowPlayModeTests.SceneTimeout;
+                yield return AppFlowPlayModeTests.OpenScene("Boot");
+                var previous = 0f;
+                var last = 0f;
+                var monotonic = true;
+                while (SceneManager.GetActiveScene().path == bootPath && Time.realtimeSinceStartup < deadline)
+                {
+                    if (graphic != null)
+                    {
+                        var shown = graphic.DisplayedProgress;
+                        monotonic &= shown >= previous;
+                        previous = last = shown;
+                    }
+
+                    yield return null;
+                }
+
+                Assert.That(graphic, Is.Not.Null, "Boot should contain the BootScreenGraphic.");
+                Assert.That(screenField.GetValue(bootstrap), Is.SameAs(graphic), "Bootstrap should be wired to the graphic.");
+                Assert.That(monotonic, Is.True, "The train should never move backwards.");
+                Assert.That(last, Is.GreaterThanOrEqualTo(0.8f), "The train should be near the end when Boot hands over.");
+                Assert.That(SceneManager.GetActiveScene().path, Is.EqualTo(AppFlowPlayModeTests.ScenePath("MainMenu")));
+                yield return AppFlowPlayModeTests.WaitForScene("MainMenu");
+            }
+            finally
+            {
+                SceneManager.sceneLoaded -= OnSceneLoaded;
+            }
+        }
     }
 }
 #endif
