@@ -21,7 +21,10 @@ MonoBehaviour:
   hintDelaySeconds: 2
   goodJobSeconds: 2.2
   bubbleFadeSeconds: 0.2
-  bubbleCenterY: 0.56
+  tapTrainBubbleCenterY: 0.56
+  loopLimitBubbleCenterY: 0.56
+  tapLastTrainBubbleCenterY: 0.56
+  goodJobBubbleCenterY: 0.56
   dimColor: {r: 0, g: 0, b: 0, a: 0.85}
   dimFadeSeconds: 0.25
   holePadding: 12

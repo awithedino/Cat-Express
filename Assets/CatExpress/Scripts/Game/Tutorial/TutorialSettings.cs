@@ -1,4 +1,6 @@
+using CatExpress.Core.Flow;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace CatExpress.Game
 {
@@ -22,8 +24,15 @@ namespace CatExpress.Game
         private float goodJobSeconds = 2.2f;
         [SerializeField, Min(0), Tooltip("Unscaled seconds to fade the bubble or hint.")]
         private float bubbleFadeSeconds = 0.2f;
-        [SerializeField, Range(0, 1), Tooltip("Bubble centre within the screen safe area. 0 is bottom and 1 is top.")]
-        private float bubbleCenterY = 0.5f;
+        [FormerlySerializedAs("bubbleCenterY")]
+        [SerializeField, Range(0, 1), Tooltip("First-train bubble centre. 0 is the bottom of the safe area and 1 is the top.")]
+        private float tapTrainBubbleCenterY = 0.56f;
+        [SerializeField, Range(0, 1), Tooltip("Loop-limit bubble centre. 0 is the bottom of the safe area and 1 is the top.")]
+        private float loopLimitBubbleCenterY = 0.56f;
+        [SerializeField, Range(0, 1), Tooltip("Last-train bubble centre. 0 is the bottom of the safe area and 1 is the top.")]
+        private float tapLastTrainBubbleCenterY = 0.56f;
+        [SerializeField, Range(0, 1), Tooltip("Good Job bubble centre. 0 is the bottom of the safe area and 1 is the top.")]
+        private float goodJobBubbleCenterY = 0.56f;
         [SerializeField, Tooltip("Colour and opacity of the dim over the screen.")]
         private Color dimColor = new Color(0f, 0f, 0f, 0.7f);
         [SerializeField, Min(0), Tooltip("Unscaled seconds to fade the dim.")]
@@ -47,7 +56,13 @@ namespace CatExpress.Game
         public float HintDelaySeconds => hintDelaySeconds;
         public float GoodJobSeconds => goodJobSeconds;
         public float BubbleFadeSeconds => bubbleFadeSeconds;
-        public float BubbleCenterY => bubbleCenterY;
+        public float BubbleCenterY(TutorialStep step) => step switch
+        {
+            TutorialStep.LoopLimit => loopLimitBubbleCenterY,
+            TutorialStep.TapLastTrain => tapLastTrainBubbleCenterY,
+            TutorialStep.GoodJob => goodJobBubbleCenterY,
+            _ => tapTrainBubbleCenterY
+        };
         public Color DimColor => dimColor;
         public float DimFadeSeconds => dimFadeSeconds;
         public float HolePadding => holePadding;
@@ -61,7 +76,10 @@ namespace CatExpress.Game
             hintDelaySeconds = Mathf.Max(0f, hintDelaySeconds);
             goodJobSeconds = Mathf.Max(0f, goodJobSeconds);
             bubbleFadeSeconds = Mathf.Max(0f, bubbleFadeSeconds);
-            bubbleCenterY = Mathf.Clamp01(bubbleCenterY);
+            tapTrainBubbleCenterY = Mathf.Clamp01(tapTrainBubbleCenterY);
+            loopLimitBubbleCenterY = Mathf.Clamp01(loopLimitBubbleCenterY);
+            tapLastTrainBubbleCenterY = Mathf.Clamp01(tapLastTrainBubbleCenterY);
+            goodJobBubbleCenterY = Mathf.Clamp01(goodJobBubbleCenterY);
             dimColor.a = Mathf.Clamp01(dimColor.a);
             dimFadeSeconds = Mathf.Max(0f, dimFadeSeconds);
             holePadding = Mathf.Max(0f, holePadding);

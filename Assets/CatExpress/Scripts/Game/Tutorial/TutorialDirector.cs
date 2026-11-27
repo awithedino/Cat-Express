@@ -224,7 +224,7 @@ namespace CatExpress.Game
                     break;
                 case TutorialStep.GoodJob:
                     HideHand();
-                    bubble.PlaceAtScreenFraction(settings.BubbleCenterY);
+                    bubble.PlaceAtScreenFraction(settings.BubbleCenterY(presentedStep));
                     bubble.ShowProud(settings.GoodJobText);
                     break;
             }
@@ -259,9 +259,10 @@ namespace CatExpress.Game
 
         private void ShowBubble(string line, bool hasTarget, Rect target)
         {
+            var centerY = settings.BubbleCenterY(presentedStep);
             var pointUp = !hasTarget ||
-                TutorialLayout.PointUp(target.center.y, bubble.ScreenYForFraction(settings.BubbleCenterY));
-            bubble.PlaceAtScreenFraction(settings.BubbleCenterY);
+                TutorialLayout.PointUp(target.center.y, bubble.ScreenYForFraction(centerY));
+            bubble.PlaceAtScreenFraction(centerY);
             bubble.Show(line, pointUp);
         }
 
