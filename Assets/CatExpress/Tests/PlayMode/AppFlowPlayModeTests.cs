@@ -26,10 +26,12 @@ namespace CatExpress.Tests
     {
         private const string SceneFolder = "Assets/CatExpress/Scenes/";
         private const BindingFlags StaticPrivate = BindingFlags.Static | BindingFlags.NonPublic;
-        private const float SceneTimeout = 15f;
+        internal const float SceneTimeout = 15f;
 
         [UnityTearDown]
-        public IEnumerator TearDown()
+        public IEnumerator TearDown() => CleanUpFlow();
+
+        internal static IEnumerator CleanUpFlow()
         {
             foreach (var screen in Object.FindObjectsOfType<TransitionScreen>())
                 Object.Destroy(screen.gameObject);
@@ -46,7 +48,7 @@ namespace CatExpress.Tests
             yield return WaitForScene("Game");
             Assert.That(save.Load().hasLaunched, Is.True);
             Assert.That(Object.FindObjectsOfType<TransitionScreen>(), Has.Length.EqualTo(1));
-            Assert.That(Object.FindObjectOfType<TransitionScreen>().GetComponent<CanvasGroup>().blocksRaycasts, Is.False);
+            AssertCoverClear(FindCover());
 
             var game = Object.FindObjectOfType<GameController>();
             var hud = Find<GameHud>();
@@ -55,6 +57,7 @@ namespace CatExpress.Tests
             Assert.That(save.Load().currentLevelId, Is.EqualTo("lvl-0018"));
             ButtonNamed("Action").onClick.Invoke();
             Assert.That(AppFlow.IsTransitioning, Is.True);
+            yield return WaitForCover();
             yield return WaitForScene("Game");
             Assert.That(Object.FindObjectOfType<GameController>(), Is.SameAs(game));
             Assert.That(game.CurrentSimulation.Level.Id, Is.EqualTo("lvl-0018"));
@@ -71,6 +74,7 @@ namespace CatExpress.Tests
             yield return WaitForScene("MainMenu");
             Assert.That(Part<TMP_Text>(Find<HomeTabView>(), "levelNumber").text, Is.EqualTo("2"));
             ButtonNamed("PlayButton").onClick.Invoke();
+            yield return WaitForCover();
             yield return WaitForScene("Game");
             Assert.That(Object.FindObjectOfType<GameController>().CurrentSimulation.Level.Id, Is.EqualTo("lvl-0018"));
         }
@@ -83,6 +87,7 @@ namespace CatExpress.Tests
             UseSave(save);
             yield return OpenScene("Boot");
             yield return WaitForScene("MainMenu");
+            AssertCoverClear(FindCover());
             Assert.That(Part<TMP_Text>(Find<HomeTabView>(), "levelNumber").text, Is.EqualTo("20"));
             ButtonNamed("PlayButton").onClick.Invoke();
             yield return WaitForScene("Game");
@@ -384,12 +389,12 @@ namespace CatExpress.Tests
             Assert.That(Object.FindObjectOfType<GameHud>().ResultVisible, Is.True);
         }
 
-        private static string ScenePath(string name) => SceneFolder + name + ".unity";
+        internal static string ScenePath(string name) => SceneFolder + name + ".unity";
 
-        private static AsyncOperation OpenScene(string name) => EditorSceneManager.LoadSceneAsyncInPlayMode(
+        internal static AsyncOperation OpenScene(string name) => EditorSceneManager.LoadSceneAsyncInPlayMode(
             ScenePath(name), new LoadSceneParameters(LoadSceneMode.Single));
 
-        private static IEnumerator WaitForScene(string name)
+        internal static IEnumerator WaitForScene(string name)
         {
             var deadline = Time.realtimeSinceStartup + SceneTimeout;
             while ((SceneManager.GetActiveScene().path != ScenePath(name) || AppFlow.IsTransitioning) &&
@@ -397,6 +402,26 @@ namespace CatExpress.Tests
                 yield return null;
             Assert.That(SceneManager.GetActiveScene().path, Is.EqualTo(ScenePath(name)));
             Assert.That(AppFlow.IsTransitioning, Is.False, name + " should be ready for input.");
+        }
+
+        internal static CanvasGroup FindCover() => Find<TransitionScreen>().GetComponent<CanvasGroup>();
+
+        internal static void AssertCoverClear(CanvasGroup cover)
+        {
+            Assert.That(cover.alpha, Is.Zero);
+            Assert.That(cover.blocksRaycasts, Is.False);
+            Assert.That(cover.interactable, Is.False);
+        }
+
+        private static IEnumerator WaitForCover()
+        {
+            var cover = FindCover();
+            var deadline = Time.realtimeSinceStartup + SceneTimeout;
+            while (AppFlow.IsTransitioning && cover.alpha == 0f && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(AppFlow.IsTransitioning, Is.True);
+            Assert.That(cover.alpha, Is.GreaterThan(0f));
+            Assert.That(cover.blocksRaycasts, Is.True);
         }
 
         private static Button ButtonNamed(string name) =>
@@ -443,7 +468,7 @@ namespace CatExpress.Tests
             return value;
         }
 
-        private static void UseSave(ISaveService save)
+        internal static void UseSave(ISaveService save)
         {
             ResetFlow();
             typeof(AppFlow).GetField("editorSaveOverride", StaticPrivate).SetValue(null, save);

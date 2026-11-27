@@ -42,6 +42,16 @@ namespace CatExpress.Game
 
         private void OnDestroy() { if (instance == this) instance = null; }
 
+        internal bool IsClear => cover.alpha == 0f && !cover.blocksRaycasts && !cover.interactable;
+
+        internal void ShowClear()
+        {
+            if (journey != null) journey.Stop();
+            cover.alpha = 0f;
+            cover.blocksRaycasts = false;
+            cover.interactable = false;
+        }
+
         internal IEnumerator Hide(bool nightToDay)
         {
             if (journey != null) journey.Begin(nightToDay, AppFlow.ReducedMotion);

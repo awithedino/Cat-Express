@@ -144,9 +144,19 @@ namespace CatExpress.Game
         internal static bool EnterGame() => LoadScene(GameScene, true);
         internal static bool RouteFromSplash() => FlowRules.StartsAtGame(progress) ? EnterGame() : LoadScene(MenuScene, false);
 
+        internal static bool OpenFromBoot(float startedAt, float minimumSeconds)
+        {
+            if (!IsSessionActive || IsTransitioning || screen == null) return false;
+            var startsAtGame = FlowRules.StartsAtGame(progress);
+            IsTransitioning = true;
+            screen.ShowClear();
+            screen.StartCoroutine(BootRoutine(startsAtGame ? GameScene : MenuScene, startsAtGame, startedAt, minimumSeconds));
+            return true;
+        }
+
         internal static void RevealIfReady()
         {
-            if (!IsTransitioning && screen != null)
+            if (!IsTransitioning && screen != null && !screen.IsClear)
             {
                 IsTransitioning = true;
                 screen.StartCoroutine(RevealRoutine());
@@ -169,9 +179,39 @@ namespace CatExpress.Game
             return true;
         }
 
+        private static IEnumerator BootRoutine(string path, bool markLaunched, float startedAt, float minimumSeconds)
+        {
+            var operation = StartSceneLoad(path);
+            if (operation != null)
+            {
+                operation.allowSceneActivation = false;
+                while (operation.progress < 0.9f || Time.unscaledTime - startedAt < minimumSeconds)
+                    yield return null;
+
+                operation.allowSceneActivation = true;
+                yield return operation;
+                yield return null;
+                MarkLaunchedIfArrived(path, markLaunched);
+            }
+            IsTransitioning = false;
+        }
+
         private static IEnumerator LoadRoutine(string path, bool markLaunched)
         {
             yield return screen.Hide(path != MenuScene);
+            var operation = StartSceneLoad(path);
+            if (operation != null)
+            {
+                yield return operation;
+                yield return null;
+                MarkLaunchedIfArrived(path, markLaunched);
+            }
+            yield return screen.Reveal();
+            IsTransitioning = false;
+        }
+
+        private static AsyncOperation StartSceneLoad(string path)
+        {
             AsyncOperation operation = null;
             try
             {
@@ -183,20 +223,16 @@ namespace CatExpress.Game
                 if (operation == null) Debug.LogError("Could not load scene " + path + ". Check the scene path or Build Settings.");
             }
             catch (Exception ex) { Debug.LogError("Could not load scene " + path + ": " + ex.Message); }
-            if (operation != null)
-            {
-                yield return operation;
-                yield return null;
-                if (SceneManager.GetActiveScene().path == path && markLaunched && !progress.hasLaunched)
-                {
-                    var updated = progress.Copy();
-                    updated.hasLaunched = true;
-                    try { saves.Save(updated); progress = updated; }
-                    catch (Exception ex) { Debug.LogError("Could not save launch state: " + ex.Message); }
-                }
-            }
-            yield return screen.Reveal();
-            IsTransitioning = false;
+            return operation;
+        }
+
+        private static void MarkLaunchedIfArrived(string path, bool markLaunched)
+        {
+            if (!markLaunched || progress.hasLaunched || SceneManager.GetActiveScene().path != path) return;
+            var updated = progress.Copy();
+            updated.hasLaunched = true;
+            try { saves.Save(updated); progress = updated; }
+            catch (Exception ex) { Debug.LogError("Could not save launch state: " + ex.Message); }
         }
 
         private static IEnumerator ReplaceRoutine(Action load)
