@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using DG.Tweening;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace CatExpress.Game
+{
+    /// <summary>Dims the screen and passes board input through its spotlight holes.</summary>
+    [DisallowMultipleComponent]
+    public sealed class TutorialDimView : MonoBehaviour, ICanvasRaycastFilter
+    {
+        private const int MaxHoles = 8;
+        private static readonly int HolesId = Shader.PropertyToID("_Holes");
+        private static readonly int HoleCountId = Shader.PropertyToID("_HoleCount");
+        private static readonly int FeatherId = Shader.PropertyToID("_Feather");
+        private static readonly int RadiusId = Shader.PropertyToID("_Radius");
+
+        [SerializeField, Tooltip("Full-screen Image on this object that draws the dim and blocks taps outside holes.")]
+        private Image backdrop;
+        [SerializeField, Tooltip("Shared material using CatExpress/UI/TutorialSpotlight.")]
+        private Material spotlightMaterial;
+        [SerializeField, Tooltip("Dim colour, fade and spotlight tuning.")]
+        private TutorialSettings settings;
+
+        private readonly Vector4[] holes = new Vector4[MaxHoles];
+        private Material materialInstance;
+        private int holeCount;
+        private Tween fade;
+
+        public bool IsShowing => backdrop != null && backdrop.isActiveAndEnabled;
+
+        private void Awake()
+        {
+            if (backdrop == null) throw new InvalidOperationException($"{nameof(TutorialDimView)} requires {nameof(backdrop)}.");
+            if (spotlightMaterial == null) throw new InvalidOperationException($"{nameof(TutorialDimView)} requires {nameof(spotlightMaterial)}.");
+            if (settings == null) throw new InvalidOperationException($"{nameof(TutorialDimView)} requires {nameof(settings)}.");
+
+            materialInstance = new Material(spotlightMaterial) { hideFlags = HideFlags.DontSave };
+            materialInstance.SetFloat(FeatherId, settings.HoleFeather);
+            materialInstance.SetFloat(RadiusId, settings.HoleCornerRadius);
+            backdrop.material = materialInstance;
+            DisableBackdrop();
+        }
+
+        public void Show(IReadOnlyList<Rect> screenHoles)
+        {
+            if (!gameObject.activeSelf)
+                gameObject.SetActive(true);
+
+            SetHoles(screenHoles);
+            var colour = settings.DimColor;
+            colour.a = backdrop.color.a;
+            backdrop.color = colour;
+            backdrop.enabled = true;
+            backdrop.raycastTarget = true;
+            FadeTo(settings.DimColor.a);
+        }
+
+        public void SetHoles(IReadOnlyList<Rect> screenHoles)
+        {
+            holeCount = 0;
+            var count = Math.Min(screenHoles?.Count ?? 0, MaxHoles);
+            var rect = backdrop.rectTransform;
+            var padding = Vector2.one * settings.HolePadding;
+            for (var i = 0; i < count; i++)
+            {
+                var screenHole = screenHoles[i];
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, screenHole.min, null, out var first) ||
+                    !RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, screenHole.max, null, out var second))
+                    continue;
+
+                var center = (first + second) * 0.5f;
+                var half = (Vector2.Max(first, second) - Vector2.Min(first, second)) * 0.5f + padding;
+                holes[holeCount++] = new Vector4(center.x, center.y, half.x, half.y);
+            }
+
+            materialInstance.SetVectorArray(HolesId, holes);
+            materialInstance.SetInt(HoleCountId, holeCount);
+        }
+
+        public void Hide()
+        {
+            if (IsShowing)
+                FadeTo(0f, DisableBackdrop);
+        }
+
+        public bool IsRaycastLocationValid(Vector2 screenPoint, Camera eventCamera)
+        {
+            if (!isActiveAndEnabled || !IsShowing ||
+                !RectTransformUtility.ScreenPointToLocalPointInRectangle(backdrop.rectTransform, screenPoint, null, out var point))
+                return false;
+
+            for (var i = 0; i < holeCount; i++)
+            {
+                var hole = holes[i];
+                if (Mathf.Abs(point.x - hole.x) <= hole.z && Mathf.Abs(point.y - hole.y) <= hole.w)
+                    return false;
+            }
+
+            return true;
+        }
+
+        private void FadeTo(float alpha, TweenCallback complete = null)
+        {
+            fade?.Kill();
+            fade = null;
+            if (AppFlow.ReducedMotion || settings.DimFadeSeconds <= 0f || backdrop.color.a == alpha)
+            {
+                var colour = backdrop.color;
+                colour.a = alpha;
+                backdrop.color = colour;
+                complete?.Invoke();
+                return;
+            }
+
+            fade = backdrop.DOFade(alpha, settings.DimFadeSeconds).SetUpdate(true).OnComplete(complete);
+        }
+
+        private void DisableBackdrop()
+        {
+            if (backdrop == null)
+                return;
+
+            var colour = backdrop.color;
+            colour.a = 0f;
+            backdrop.color = colour;
+            backdrop.raycastTarget = false;
+            backdrop.enabled = false;
+        }
+
+        private void OnDisable()
+        {
+            fade?.Kill();
+            fade = null;
+            DisableBackdrop();
+        }
+
+        private void OnDestroy()
+        {
+            if (materialInstance != null)
+                Destroy(materialInstance);
+        }
+    }
+}

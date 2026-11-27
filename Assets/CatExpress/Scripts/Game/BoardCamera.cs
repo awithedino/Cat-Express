@@ -16,6 +16,10 @@ namespace CatExpress.Game
         private bool hasAnchor;
         private Vector3 anchor;
 
+        public Camera Camera => boardCamera;
+
+        public Vector2 WorldToScreen(Vector3 world) => (Vector2)boardCamera.WorldToScreenPoint(world);
+
         private void Awake()
         {
             if (layout == null || !layout.IsValid)

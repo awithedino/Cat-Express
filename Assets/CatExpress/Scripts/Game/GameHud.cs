@@ -148,6 +148,12 @@ namespace CatExpress.Game
             extraLoop.interactable = extraCount > 0;
         }
 
+        public void SetBoostersVisible(bool visible)
+        {
+            crane.gameObject.SetActive(visible);
+            extraLoop.gameObject.SetActive(visible);
+        }
+
         public void SetFeedback(string message) => feedback.text = message;
 
         public void ShowExitConfirmation(bool restarting)
