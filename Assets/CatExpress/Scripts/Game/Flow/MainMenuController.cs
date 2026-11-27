@@ -209,7 +209,7 @@ namespace CatExpress.Game
             playLabel.text = completed ? "Replay" : "Play";
             levelSign.text = completed ? $"LEVEL {level} CLEARED" : $"LEVEL {level}";
             ClosePopup();
-            feedback.text = string.Empty;
+            Say(string.Empty);
             SelectTab(Tab.Home);
             Refresh();
             if (AppFlow.RefillRequested)
@@ -225,8 +225,7 @@ namespace CatExpress.Game
             if (popup.activeSelf && Input.GetKeyDown(KeyCode.Escape)) ClosePopup();
             if (feedbackUntil > 0f && Time.unscaledTime >= feedbackUntil)
             {
-                feedback.text = string.Empty;
-                feedbackUntil = 0f;
+                Say(string.Empty);
             }
 
             if (Time.unscaledTime < refreshAt) return;
@@ -367,7 +366,9 @@ namespace CatExpress.Game
         private void Say(string message)
         {
             feedback.text = message;
-            feedbackUntil = Time.unscaledTime + feedbackSeconds;
+            var visible = !string.IsNullOrEmpty(message);
+            feedback.gameObject.SetActive(visible);
+            feedbackUntil = visible ? Time.unscaledTime + feedbackSeconds : 0f;
         }
 
         private void ShowPopup(string title, string body, string primary, Action onPrimary, string secondary = null, Action onSecondary = null)

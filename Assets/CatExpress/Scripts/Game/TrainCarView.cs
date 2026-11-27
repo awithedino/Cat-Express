@@ -148,7 +148,10 @@ namespace CatExpress.Game
                 part.SetPropertyBlock(paint, PaintSlot);
 
             foreach (var emblem in emblems)
+            {
                 emblem.enabled = !empty;
+                emblem.gameObject.SetActive(!empty);
+            }
         }
 
         /// <summary>An engine always wears its coat; a carriage turns grey once its cat has hopped off.</summary>

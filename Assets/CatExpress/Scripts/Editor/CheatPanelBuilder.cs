@@ -122,6 +122,7 @@ namespace CatExpress.EditorTools
             var result = Text(body.transform, "ResultText", string.Empty, 28, TextAlignmentOptions.TopLeft);
             result.color = new Color(1f, 0.9f, 0.5f, 1f);
             Layout(result.gameObject, minH: 70f);
+            result.gameObject.SetActive(false);
 
             var so = new SerializedObject(panel);
             so.FindProperty("window").objectReferenceValue = window;

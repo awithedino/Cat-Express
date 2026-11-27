@@ -153,6 +153,7 @@ namespace CatExpress.Game
             board.Build(CurrentSimulation);
             boardCamera.FrameBottom(board.FrameAnchor);
             hud.ResetForLevel(index + 1, LevelCount, document.Name);
+            hud.SetBoostersVisible(true);
             hud.SetHomeAvailable(appSession);
             displayedCrane = -1;
             RefreshHud();

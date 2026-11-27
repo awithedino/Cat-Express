@@ -23,13 +23,17 @@ namespace CatExpress.Game.Feedback
             if (count <= 0)
                 return;
 
+            sparkles.gameObject.SetActive(true);
             sparkles.Emit(new ParticleSystem.EmitParams { position = position, applyShapeToPosition = true }, count);
         }
 
         public void Clear()
         {
             if (sparkles != null)
+            {
                 sparkles.Clear(true);
+                sparkles.gameObject.SetActive(false);
+            }
         }
     }
 }

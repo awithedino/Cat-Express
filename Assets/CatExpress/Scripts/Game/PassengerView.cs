@@ -57,7 +57,10 @@ namespace CatExpress.Game
             cushion.SetActive(true);
             curled.root.SetActive(occupied);
             foreach (var mark in pawPrint)
+            {
                 mark.enabled = !occupied;
+                mark.gameObject.SetActive(!occupied);
+            }
         }
 
         internal void TintCushion(Color color, Color mark)

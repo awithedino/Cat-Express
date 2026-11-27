@@ -51,6 +51,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: TrainEngineLong
       objectReference: {fileID: 0}
+    - target: {fileID: 532428281699623201, guid: 75db8dbe8ba15bd47997b2a260820372, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1901569274442723709, guid: 75db8dbe8ba15bd47997b2a260820372, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.92868835

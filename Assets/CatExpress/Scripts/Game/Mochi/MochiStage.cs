@@ -43,7 +43,7 @@ namespace CatExpress.Game
             animator.updateMode = AnimatorUpdateMode.UnscaledTime;
         }
 
-        private void OnDisable() => Hide();
+        private void OnDisable() => ClearStage();
 
         private void OnDestroy() => ReleaseTexture();
 
@@ -51,6 +51,8 @@ namespace CatExpress.Game
 
         internal void Show(MochiAction action, int size, MochiAvatarView view)
         {
+            gameObject.SetActive(true);
+            animator.gameObject.SetActive(true);
             var wasAnimatorEnabled = animator.enabled;
             animator.enabled = true;
             int stateHash;
@@ -79,6 +81,12 @@ namespace CatExpress.Game
         }
 
         public void Hide()
+        {
+            ClearStage();
+            gameObject.SetActive(false);
+        }
+
+        private void ClearStage()
         {
             if (stageCamera != null)
                 stageCamera.enabled = false;

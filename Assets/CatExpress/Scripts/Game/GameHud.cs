@@ -154,7 +154,11 @@ namespace CatExpress.Game
             extraLoop.gameObject.SetActive(visible);
         }
 
-        public void SetFeedback(string message) => feedback.text = message;
+        public void SetFeedback(string message)
+        {
+            feedback.text = message;
+            feedback.gameObject.SetActive(!string.IsNullOrEmpty(message));
+        }
 
         public void ShowExitConfirmation(bool restarting)
         {

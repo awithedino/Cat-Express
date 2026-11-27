@@ -19,6 +19,8 @@ namespace CatExpress.Game
         private GameHud hud;
         [SerializeField, Tooltip("Scene stage used by the tutorial's Mochi avatar.")]
         private MochiStage stage;
+        [SerializeField, Tooltip("Tutorial canvas that stays inactive until the tutorial begins.")]
+        private GameObject overlay;
         [SerializeField, Tooltip("Full-screen dim and spotlight view.")]
         private TutorialDimView dim;
         [SerializeField, Tooltip("Hand that points at the active train.")]
@@ -46,6 +48,7 @@ namespace CatExpress.Game
             Require(boardCamera, nameof(boardCamera));
             Require(hud, nameof(hud));
             Require(stage, nameof(stage));
+            Require(overlay, nameof(overlay));
             Require(dim, nameof(dim));
             Require(hand, nameof(hand));
             Require(bubble, nameof(bubble));
@@ -194,6 +197,8 @@ namespace CatExpress.Game
 
             presentedStep = flow.Step;
             stepFrame = Time.frameCount;
+            if (presentedStep == TutorialStep.TapTrain)
+                overlay.SetActive(true);
             game.SetTapPolicy(flow.Taps, flow.AllowedTrainId);
             game.TutorialHold = flow.GameFrozen;
             game.HoldResult = flow.IsActive;
@@ -286,6 +291,7 @@ namespace CatExpress.Game
             if (!bubble.IsFullyHidden)
                 return;
 
+            overlay.SetActive(false);
             RestoreGame();
             AppFlow.CompleteTutorial();
             presentedStep = TutorialStep.Done;
@@ -300,6 +306,7 @@ namespace CatExpress.Game
             presentedStep = TutorialStep.Inactive;
             finishing = false;
             HideViews();
+            if (overlay != null) overlay.SetActive(false);
             RestoreGame();
         }
 

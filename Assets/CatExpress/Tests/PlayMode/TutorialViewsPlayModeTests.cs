@@ -40,6 +40,7 @@ namespace CatExpress.Tests
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(OverlayPath);
             Assert.That(prefab, Is.Not.Null, OverlayPath);
             overlay = Object.Instantiate(prefab);
+            overlay.SetActive(true);
             raycaster = Find<GraphicRaycaster>();
             dim = Find<TutorialDimView>();
             hand = Find<PointerHandView>();

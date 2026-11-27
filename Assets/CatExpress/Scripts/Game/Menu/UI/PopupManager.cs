@@ -60,7 +60,7 @@ namespace SandDrop
                 T prefab = null;
                 foreach (var p in prefabs) if (p is T t) { prefab = t; break; }
                 if (prefab == null) throw new InvalidOperationException("PopupManager has no scene popup or prefab for " + typeof(T).Name + ". Place one under the popup host or add the prefab in the inspector.");
-                // The prefab asset itself is stored active; instantiate it hidden so Setup runs before the first frame.
+                // Setup runs while the instance is hidden.
                 instance = Instantiate(prefab, Host, false);
                 instance.gameObject.SetActive(false);
                 instance.DestroyOnClose = true;

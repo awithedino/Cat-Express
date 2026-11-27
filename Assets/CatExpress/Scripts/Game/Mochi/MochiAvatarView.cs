@@ -34,9 +34,11 @@ namespace CatExpress.Game
         public void Show(MochiAction action)
         {
             RequireReferences();
+            gameObject.SetActive(true);
             stage.Show(action, textureSize, this);
             image.texture = stage.Texture;
             image.enabled = true;
+            image.gameObject.SetActive(true);
         }
 
         public void Hide()
@@ -54,6 +56,7 @@ namespace CatExpress.Game
 
             image.enabled = false;
             image.texture = null;
+            image.gameObject.SetActive(false);
         }
 
         private void RequireReferences()

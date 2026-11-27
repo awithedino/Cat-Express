@@ -114,7 +114,7 @@ namespace CatExpress.Game
                 ids.Add(game.LevelIdAt(i));
                 var button = Instantiate(listTemplate, listContent);
                 var index = i;
-                button.GetComponentInChildren<TMP_Text>().text = (i + 1) + "   " + ids[i];
+                button.GetComponentInChildren<TMP_Text>(true).text = (i + 1) + "   " + ids[i];
                 button.onClick.AddListener(() => Jump(index));
                 button.gameObject.SetActive(true);
                 listButtons.Add(button);
@@ -186,7 +186,11 @@ namespace CatExpress.Game
                 listButtons[i].gameObject.SetActive(shown.Contains(i));
         }
 
-        private void Say(string text) => resultText.text = text;
+        private void Say(string text)
+        {
+            resultText.text = text;
+            resultText.gameObject.SetActive(!string.IsNullOrEmpty(text));
+        }
 
         private void Require(UnityEngine.Object part, string field)
         {

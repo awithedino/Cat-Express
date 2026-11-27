@@ -54,7 +54,10 @@ namespace CatExpress.Game.Feedback
 
             var glow = board.GlowRenderer;
             if (glow != null)
+            {
                 glow.SetPropertyBlock(null);
+                glow.gameObject.SetActive(false);
+            }
 
             applied = Color.clear;
             appliedTo = null;
@@ -63,7 +66,11 @@ namespace CatExpress.Game.Feedback
         private void Apply(Color colour)
         {
             var glow = board.GlowRenderer;
-            if (glow == null || (glow == appliedTo && colour == applied))
+            if (glow == null)
+                return;
+
+            glow.gameObject.SetActive(colour.a > 0f);
+            if (glow == appliedTo && colour == applied)
                 return;
 
             properties.Clear();

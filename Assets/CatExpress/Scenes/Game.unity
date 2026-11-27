@@ -635,6 +635,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1946144942}
     - target: {fileID: 2465072675423646415, guid: 87a60566684125b4c8346a4fca7253e1, type: 3}
+      propertyPath: overlay
+      value: 
+      objectReference: {fileID: 1946144946}
+    - target: {fileID: 2465072675423646415, guid: 87a60566684125b4c8346a4fca7253e1, type: 3}
       propertyPath: settings
       value: 
       objectReference: {fileID: 11400000, guid: f79eead062cdbca42b301bb46767d560, type: 2}
@@ -1161,6 +1165,11 @@ MonoBehaviour:
 --- !u!224 &1946144945 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 1011562024455180090, guid: fca81847f1668a34d9632b55448d3441, type: 3}
+  m_PrefabInstance: {fileID: 1946144941}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1946144946 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1794968770394166013, guid: fca81847f1668a34d9632b55448d3441, type: 3}
   m_PrefabInstance: {fileID: 1946144941}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2079659535

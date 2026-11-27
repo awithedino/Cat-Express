@@ -77,7 +77,10 @@ namespace CatExpress.Game.Feedback
             schedule.Clear();
             bursts.Clear();
             if (steam != null)
+            {
                 steam.Clear(true);
+                steam.gameObject.SetActive(false);
+            }
         }
 
         private void EmitDueBursts(float deltaSeconds)
@@ -99,6 +102,7 @@ namespace CatExpress.Game.Feedback
             var engine = engineView.transform;
             var car = engine.lossyScale.x;
             var velocity = -engine.forward * (car * config.PuffBackScale) + Vector3.up * (car * config.PuffRiseScale);
+            steam.gameObject.SetActive(true);
             steam.Emit(new ParticleSystem.EmitParams
             {
                 position = engineView.SteamOrigin + Vector3.up * (car * config.PuffHeightScale),

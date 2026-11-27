@@ -2292,7 +2292,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1231615194914775519
 RectTransform:
   m_ObjectHideFlags: 0
@@ -5142,7 +5142,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &4581566681399295085
 RectTransform:
   m_ObjectHideFlags: 0
@@ -6593,6 +6593,10 @@ PrefabInstance:
     - target: {fileID: 5985312661976996538, guid: ed258576736ebd7468d877839606f71f, type: 3}
       propertyPath: m_Name
       value: Booster2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5985312661976996538, guid: ed258576736ebd7468d877839606f71f, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7887186107474231396, guid: ed258576736ebd7468d877839606f71f, type: 3}
       propertyPath: m_Pivot.x

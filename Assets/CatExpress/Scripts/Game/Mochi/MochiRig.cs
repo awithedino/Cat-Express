@@ -72,8 +72,16 @@ namespace CatExpress.Game
             popper.localScale = authoredPopperScale * popperAmount;
 
             var burstTime = MochiParams.Component(channels, burstAxis, flipBurst);
-            if (MochiParams.BurstStarted(previousBurstTime, burstTime))
+            var burstStarted = MochiParams.BurstStarted(previousBurstTime, burstTime);
+            if (confetti.gameObject.activeSelf && !burstStarted && !confetti.IsAlive(true))
+                confetti.gameObject.SetActive(false);
+
+            popper.gameObject.SetActive(popperAmount > 0f || burstStarted || confetti.gameObject.activeSelf);
+            if (burstStarted)
+            {
+                confetti.gameObject.SetActive(true);
                 confetti.Play();
+            }
 
             previousBurstTime = burstTime;
         }
@@ -83,8 +91,11 @@ namespace CatExpress.Game
         internal void ResetBurst()
         {
             previousBurstTime = NoBurstTime;
-            if (confetti != null)
+            if (confetti != null && confetti.gameObject.activeSelf)
+            {
                 confetti.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                confetti.gameObject.SetActive(false);
+            }
         }
 
         private void RequireReference(UnityEngine.Object reference, string field)

@@ -96,6 +96,7 @@ namespace CatExpress.Game
 
         public void PlaceAtScreenFraction(float centerY01)
         {
+            gameObject.SetActive(true);
             if (!(placement.parent is RectTransform parent))
                 throw new InvalidOperationException($"{nameof(MochiBubbleView)} requires a parent RectTransform for {nameof(placement)}.");
 
@@ -137,8 +138,8 @@ namespace CatExpress.Game
             FadeBubble(0f, () =>
             {
                 ClearHint();
-                if (releaseAvatar && avatar != null)
-                    avatar.Hide();
+                if (releaseAvatar)
+                    gameObject.SetActive(false);
             });
         }
 
