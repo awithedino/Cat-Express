@@ -5,7 +5,7 @@ using Newtonsoft.Json.Linq;
 
 namespace CatExpress.Game
 {
-    /// <summary>Encodes and validates the versioned progress save for both storage adapters.</summary>
+    /// <summary>Encodes and validates the versioned progress save for PlayerPrefsSave.</summary>
     internal static class SaveJson
     {
         internal static SaveData Decode(string text, EconomyTuning tuning)
