@@ -94,6 +94,12 @@ namespace CatExpress.Game
                 Tapped?.Invoke();
         }
 
+        public float ScreenYForFraction(float centerY01)
+        {
+            var safe = Screen.safeArea;
+            return Mathf.Lerp(safe.yMin, safe.yMax, Mathf.Clamp01(centerY01));
+        }
+
         public void PlaceAtScreenFraction(float centerY01)
         {
             gameObject.SetActive(true);
@@ -106,7 +112,7 @@ namespace CatExpress.Game
             var hintBounds = ScreenBounds(hint.rectTransform);
             var min = Vector2.Min(panel.min, hintBounds.min);
             var max = Vector2.Max(panel.max, hintBounds.max);
-            var center = new Vector2(safe.center.x, Mathf.Lerp(safe.yMin, safe.yMax, Mathf.Clamp01(centerY01)));
+            var center = new Vector2(safe.center.x, ScreenYForFraction(centerY01));
             var desiredOffset = center - panel.center;
             var offset = new Vector2(
                 ClampOffset(desiredOffset.x, safe.xMin - min.x, safe.xMax - max.x),

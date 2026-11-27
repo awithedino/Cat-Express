@@ -92,4 +92,4 @@ Definition of done: sections 1 to 3 pass their checks, the Console has no new er
 2. **Answered (Ari, 2026-11-27):** the Mochi stage lives in the Game scene. Every Mochi use is in the Game panel: pointing (tutorials), proud ("Good Job", finishing a level, reused a lot), celebrating (win panel), worried (revive panel), sad (lose panel). Home needs none for now.
 3. **Answered, yes:** Settings are blocked by the dim outside the hole.
 4. **Answered:** the tutorial cannot be lost (more loop slots, see "Unloseable"). A restart from Settings starts it again from step 1.
-5. **Answered, fine:** the texts (English): 1 "Tap the train to send it to the loop!", 3 "The loop only holds 3 trains. Don't let it fill up!", 4 "Now tap the last train!", 5 "Good Job!".
+5. **Answered, fine:** the texts (English): 1 "Tap the train to send it to the loop!", 3 "The loop only has {0} slots, and one train fills them all. Don't let it fill up!" (reworded 2026-11-27: the loop counts carriage slots, not trains), 4 "Now tap the last train!", 5 "Good Job!".

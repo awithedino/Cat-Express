@@ -13,15 +13,16 @@ MonoBehaviour:
   m_Name: TutorialSettings
   m_EditorClassIdentifier: 
   tapTrainText: Tap the train to send it to the loop!
-  loopLimitText: The loop only holds {0} trains. Don't let it fill up!
+  loopLimitText: The loop only has {0} slots, and one train fills them all. Don't
+    let it fill up!
   tapLastTrainText: Now tap the last train!
   goodJobText: Good Job!
   hintText: Tap to continue
   hintDelaySeconds: 2
   goodJobSeconds: 2.2
   bubbleFadeSeconds: 0.2
-  bubbleCenterY: 0.5
-  dimColor: {r: 0, g: 0, b: 0, a: 0.7}
+  bubbleCenterY: 0.56
+  dimColor: {r: 0, g: 0, b: 0, a: 0.85}
   dimFadeSeconds: 0.25
   holePadding: 12
   holeFeather: 6

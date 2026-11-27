@@ -67,6 +67,18 @@ namespace CatExpress.Tests
         }
 
         [UnityTest]
+        public IEnumerator BubbleScreenFractionUsesTheSafeAreaAndClamps()
+        {
+            yield return null;
+            var safe = Screen.safeArea;
+
+            Assert.That(bubble.ScreenYForFraction(0f), Is.EqualTo(safe.yMin));
+            Assert.That(bubble.ScreenYForFraction(0.5f), Is.EqualTo(safe.center.y));
+            Assert.That(bubble.ScreenYForFraction(1f), Is.EqualTo(safe.yMax));
+            Assert.That(bubble.ScreenYForFraction(2f), Is.EqualTo(safe.yMax));
+        }
+
+        [UnityTest]
         public IEnumerator DimBlocksOutsideItsHoleAndReleasesInputAfterHiding()
         {
             var backdrop = Part<Image>(dim, "backdrop");

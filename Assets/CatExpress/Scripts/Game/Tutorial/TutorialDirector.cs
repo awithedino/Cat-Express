@@ -259,7 +259,8 @@ namespace CatExpress.Game
 
         private void ShowBubble(string line, bool hasTarget, Rect target)
         {
-            var pointUp = !hasTarget || TutorialLayout.PointUp(target.center.y, settings.BubbleCenterY * Screen.height);
+            var pointUp = !hasTarget ||
+                TutorialLayout.PointUp(target.center.y, bubble.ScreenYForFraction(settings.BubbleCenterY));
             bubble.PlaceAtScreenFraction(settings.BubbleCenterY);
             bubble.Show(line, pointUp);
         }
