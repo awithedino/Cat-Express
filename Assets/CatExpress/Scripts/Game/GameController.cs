@@ -31,10 +31,13 @@ namespace CatExpress.Game
         private float feedbackSeconds = 1.6f;
         [SerializeField, Min(0), Tooltip("Seconds between a win and its panel.")]
         private float winPanelDelay = 0.25f;
-        [SerializeField, Min(0), Tooltip("Seconds between running out of moves and its panel.")]
+        [SerializeField, Min(0), Tooltip("Seconds between an unrecoverable loss and its panel.")]
         private float failPanelDelay = 0.7f;
+        [SerializeField, Min(0), Tooltip("Total seconds stuck before the revive offer, including the simulation grace period.")]
+        private float reviveAfterStuckSeconds = 1f;
 
         private const int TicksPerFrame = 3;
+        private const int ReviveSlots = 2;
         private LevelDocument document;
         private ReplayBot autoplay;
 #if UNITY_EDITOR
@@ -49,6 +52,10 @@ namespace CatExpress.Game
         private bool displayedArmed;
         private bool appSession;
         private bool attemptInteracted;
+        private bool reviveUsed;
+        private bool awaitingRevive;
+        private bool finalLossRecorded;
+        private bool previewingOutcome;
         private Action pendingExit;
         private TutorialTaps tapPolicy;
         private int allowedTrainId = -1;
@@ -65,7 +72,7 @@ namespace CatExpress.Game
         public event Action<Simulation> TickCompleted;
         public event Action<int, int> AutoplayTapped;
 
-        private bool Frozen => pendingExit != null || IsPaused || TutorialHold;
+        private bool Frozen => pendingExit != null || IsPaused || TutorialHold || previewingOutcome;
         private bool CanOpenSettings => CurrentSimulation != null && !CurrentSimulation.Ended &&
             !Frozen && !AppFlow.IsTransitioning && !hud.ResultVisible && !hud.SettingsOpen;
 
@@ -85,6 +92,8 @@ namespace CatExpress.Game
             hud.ExtraLoopRequested += UseExtraLoop;
             hud.HintRequested += RequestHint;
             hud.ResultAccepted += AcceptResult;
+            hud.ReviveRequested += ReviveAttempt;
+            hud.GiveUpRequested += GiveUp;
             hud.HomeRequested += GoHome;
             hud.SettingsRequested += OpenSettings;
         }
@@ -96,6 +105,8 @@ namespace CatExpress.Game
             hud.ExtraLoopRequested -= UseExtraLoop;
             hud.HintRequested -= RequestHint;
             hud.ResultAccepted -= AcceptResult;
+            hud.ReviveRequested -= ReviveAttempt;
+            hud.GiveUpRequested -= GiveUp;
             hud.HomeRequested -= GoHome;
             hud.SettingsRequested -= OpenSettings;
         }
@@ -113,6 +124,8 @@ namespace CatExpress.Game
 
             if (pendingExit != null && Input.GetKeyDown(KeyCode.Escape))
                 CancelExit();
+            else if (previewingOutcome && Input.GetKeyDown(KeyCode.Escape))
+                CloseOutcomePreview();
             ReadPointer();
             AdvanceFrame(Time.unscaledDeltaTime);
             hud.SetSettingsAvailable(CanOpenSettings);
@@ -136,6 +149,10 @@ namespace CatExpress.Game
             resultRemaining = 0;
             autoplay = null;
             attemptInteracted = false;
+            reviveUsed = false;
+            awaitingRevive = false;
+            finalLossRecorded = false;
+            previewingOutcome = false;
             pendingExit = null;
             IsPaused = false;
             TutorialHold = false;
@@ -245,8 +262,13 @@ namespace CatExpress.Game
 
         private void AcceptResult()
         {
-            if (!hud.ResultVisible || AppFlow.IsTransitioning)
+            if (!hud.ResultVisible || awaitingRevive || AppFlow.IsTransitioning)
                 return;
+            if (previewingOutcome)
+            {
+                CloseOutcomePreview();
+                return;
+            }
 
             if (pendingExit != null)
             {
@@ -269,6 +291,59 @@ namespace CatExpress.Game
                 OpenAttempt(next);
             else
                 LoadLevel(next);
+        }
+
+        private void ReviveAttempt()
+        {
+            if (previewingOutcome)
+            {
+                CloseOutcomePreview();
+                return;
+            }
+            if (!awaitingRevive || AppFlow.IsTransitioning || !CurrentSimulation.TryReviveWithSlots(ReviveSlots))
+                return;
+
+            // The rewarded action is simulated locally, as with the current lives offer.
+            reviveUsed = true;
+            awaitingRevive = false;
+            accumulated = 0;
+            hud.HideResult();
+            DrainEvents();
+            RefreshHud();
+        }
+
+        private void GiveUp()
+        {
+            if (previewingOutcome)
+            {
+                hud.ShowResult(false, false);
+                return;
+            }
+            if (!awaitingRevive || AppFlow.IsTransitioning)
+                return;
+
+            awaitingRevive = false;
+            RecordFinalLoss();
+            ShowOutcome();
+        }
+
+        private void RecordFinalLoss()
+        {
+            if (finalLossRecorded)
+                return;
+
+            finalLossRecorded = true;
+            if (appSession && autoplay == null)
+                AppFlow.LoseHeart();
+        }
+
+        private void ShowOutcome() => hud.ShowResult(CurrentSimulation.Won, levelIndex + 1 == LevelCount,
+            appSession && AppFlow.Economy.Hearts == 0);
+
+        private void CloseOutcomePreview()
+        {
+            previewingOutcome = false;
+            hud.HideResult();
         }
 
         private void ReadPointer()
@@ -400,6 +475,38 @@ namespace CatExpress.Game
             return null;
         }
 
+        /// <summary>Shows an outcome while preserving the current attempt and save.</summary>
+        public string DebugPreviewOutcome(MochiAction pose)
+        {
+            var refusal = DebugRefusal();
+            if (refusal != null)
+                return refusal;
+            if (!hud.HasRevivePanel)
+                return "This scene has no Mochi outcome panel.";
+            if (TutorialHold || HoldResult)
+                return "Finish the tutorial or jump to a debug level before previewing an outcome.";
+            if (CurrentSimulation.Ended || pendingExit != null || IsPaused)
+                return "Close the current popup or start a new attempt before previewing an outcome.";
+
+            switch (pose)
+            {
+                case MochiAction.WinPaperPopper:
+                    hud.ShowResult(true, levelIndex + 1 == LevelCount);
+                    break;
+                case MochiAction.LoseSitAndCry:
+                    hud.ShowResult(false, false);
+                    break;
+                case MochiAction.ReviveCoverMouth:
+                    hud.ShowRevive();
+                    break;
+                default:
+                    return "Choose Win, Lose or Revive.";
+            }
+
+            previewingOutcome = true;
+            return null;
+        }
+
         private string DebugRefusal()
         {
             if (!Application.isPlaying || CurrentSimulation == null)
@@ -431,7 +538,12 @@ namespace CatExpress.Game
             {
                 resultRemaining -= seconds;
                 if (!HoldResult && resultRemaining <= 0 && !hud.ResultVisible)
-                    hud.ShowResult(sim.Won, levelIndex + 1 == LevelCount, appSession && AppFlow.Economy.Hearts == 0);
+                {
+                    if (awaitingRevive)
+                        hud.ShowRevive();
+                    else
+                        ShowOutcome();
+                }
 
                 return;
             }
@@ -474,9 +586,6 @@ namespace CatExpress.Game
                     case SimEventKind.NoRoom:
                         ShowFeedback("No room on the loop!");
                         break;
-                    case SimEventKind.StuckHint:
-                        ShowFeedback("Stuck! Try a booster below.");
-                        break;
                     case SimEventKind.CraneLifted:
                         attemptInteracted = true;
                         if (appSession && autoplay == null)
@@ -488,9 +597,17 @@ namespace CatExpress.Game
                             AppFlow.RecordWin(database, levelIndex, CurrentSimulation.Toots);
                         break;
                     case SimEventKind.OutOfMoves:
-                        resultRemaining = failPanelDelay;
-                        if (appSession && autoplay == null)
-                            AppFlow.LoseHeart();
+                        awaitingRevive = hud.HasRevivePanel && !reviveUsed && autoplay == null;
+                        if (awaitingRevive)
+                        {
+                            var graceSeconds = CurrentSimulation.Tuning.StuckGraceTicks * Simulation.Dt;
+                            resultRemaining = Math.Max(0d, reviveAfterStuckSeconds - graceSeconds);
+                        }
+                        else
+                        {
+                            resultRemaining = failPanelDelay;
+                            RecordFinalLoss();
+                        }
                         break;
                 }
 #if UNITY_EDITOR

@@ -2592,6 +2592,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 3056355655192701448, guid: 224b6d7408dc7ce4ca53ff5898b871eb, type: 3}
+      propertyPath: m_text
+      value: MAPS
+      objectReference: {fileID: 0}
     - target: {fileID: 4850109190003117167, guid: 224b6d7408dc7ce4ca53ff5898b871eb, type: 3}
       propertyPath: m_Name
       value: Navigation

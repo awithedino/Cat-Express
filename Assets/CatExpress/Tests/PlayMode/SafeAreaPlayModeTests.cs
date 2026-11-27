@@ -23,8 +23,10 @@ namespace CatExpress.Tests
             var columns = SceneManager.GetActiveScene().GetRootGameObjects()
                 .SelectMany(root => root.GetComponentsInChildren<SafeAreaColumn>(true))
                 .ToArray();
-            Assert.That(columns.Length, Is.EqualTo(4));
-            var hidden = columns.Single(column => !column.gameObject.activeInHierarchy);
+            Assert.That(columns.Length, Is.EqualTo(5));
+            var outcome = Object.FindObjectOfType<MochiOutcomePanel>(true);
+            var hidden = outcome.GetComponentInChildren<SafeAreaColumn>(true);
+            Assert.That(hidden.gameObject.activeInHierarchy, Is.False);
 
             var size = new Vector2Int(Screen.width, Screen.height);
             var safe = Screen.safeArea;

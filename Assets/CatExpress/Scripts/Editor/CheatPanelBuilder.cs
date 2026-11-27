@@ -86,6 +86,11 @@ namespace CatExpress.EditorTools
             var autoplay = Button(res, quick.transform, "AutoplayButton", "Autoplay", 34, Green); Layout(autoplay.gameObject, flexW: 1f);
             var mine = Button(res, quick.transform, "MyLevelButton", "My level", 34, Grey); Layout(mine.gameObject, flexW: 1f);
 
+            var outcomes = Row(body.transform, "OutcomeRow", 10, 80f);
+            var win = Button(res, outcomes.transform, "PreviewWin", "Win screen", 34, Green); Layout(win.gameObject, flexW: 1f);
+            var revive = Button(res, outcomes.transform, "PreviewRevive", "Revive screen", 34, Blue); Layout(revive.gameObject, flexW: 1f);
+            var lose = Button(res, outcomes.transform, "PreviewLose", "Lose screen", 34, Red); Layout(lose.gameObject, flexW: 1f);
+
             var form = Row(body.transform, "FormRow", 10, 80f);
             var input = Input(res, form.transform, "Input");
             Layout(input.gameObject, flexW: 1f);
@@ -139,6 +144,9 @@ namespace CatExpress.EditorTools
             so.FindProperty("restartButton").objectReferenceValue = restart;
             so.FindProperty("autoplayButton").objectReferenceValue = autoplay;
             so.FindProperty("myLevelButton").objectReferenceValue = mine;
+            so.FindProperty("previewWin").objectReferenceValue = win;
+            so.FindProperty("previewRevive").objectReferenceValue = revive;
+            so.FindProperty("previewLose").objectReferenceValue = lose;
             so.FindProperty("input").objectReferenceValue = input;
             so.FindProperty("goButton").objectReferenceValue = go;
             so.FindProperty("listContent").objectReferenceValue = contentRt;

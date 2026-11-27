@@ -50,6 +50,14 @@ namespace CatExpress.Game
         [SerializeField, Tooltip("Leaves a debug level and loads the level the save is on.")]
         private Button myLevelButton;
 
+        [Header("Outcome previews")]
+        [SerializeField, Tooltip("Preview the win screen.")]
+        private Button previewWin;
+        [SerializeField, Tooltip("Preview the revive screen.")]
+        private Button previewRevive;
+        [SerializeField, Tooltip("Preview the lose screen.")]
+        private Button previewLose;
+
         [Header("Go to level")]
         [SerializeField, Tooltip("A playlist number or part of a level id; it also filters the list.")]
         private TMP_InputField input;
@@ -89,6 +97,8 @@ namespace CatExpress.Game
             Require(stepForward1, nameof(stepForward1)); Require(stepForward10, nameof(stepForward10));
             Require(restartButton, nameof(restartButton)); Require(autoplayButton, nameof(autoplayButton));
             Require(myLevelButton, nameof(myLevelButton)); Require(input, nameof(input));
+            Require(previewWin, nameof(previewWin)); Require(previewRevive, nameof(previewRevive));
+            Require(previewLose, nameof(previewLose));
             Require(goButton, nameof(goButton)); Require(listContent, nameof(listContent));
             Require(listTemplate, nameof(listTemplate));
 
@@ -101,6 +111,9 @@ namespace CatExpress.Game
             restartButton.onClick.AddListener(Restart);
             autoplayButton.onClick.AddListener(Autoplay);
             myLevelButton.onClick.AddListener(() => Say(game.DebugLoadProgress() ?? "Back on your progress level."));
+            previewWin.onClick.AddListener(() => Preview(MochiAction.WinPaperPopper));
+            previewRevive.onClick.AddListener(() => Preview(MochiAction.ReviveCoverMouth));
+            previewLose.onClick.AddListener(() => Preview(MochiAction.LoseSitAndCry));
             goButton.onClick.AddListener(Go);
             input.onValueChanged.AddListener(RefreshList);
             listTemplate.gameObject.SetActive(false);
@@ -169,6 +182,15 @@ namespace CatExpress.Game
         {
             game.StartAutoplay();
             Say(game.IsAutoplaying ? "Playing the stored solution." : "Autoplay did not start.");
+        }
+
+        private void Preview(MochiAction pose)
+        {
+            var refusal = game.DebugPreviewOutcome(pose);
+            if (refusal == null)
+                SetOpen(false);
+            else
+                Say(refusal);
         }
 
         private void Go()

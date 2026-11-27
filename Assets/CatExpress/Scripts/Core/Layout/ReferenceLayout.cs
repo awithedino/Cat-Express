@@ -25,10 +25,13 @@ namespace CatExpress.Core.Layout
 
         public const double StageHeight = 723.0;
 
-        /// <summary>Yard speed in cells per second; the loop runs <see cref="LoopSpeedFactor"/> times faster.</summary>
-        public const double YardSpeedCells = 4.2;
+        /// <summary>Yard speed in cells per second; the loop runs at <see cref="LoopSpeedCells"/>.</summary>
+        public const double YardSpeedCells = 5.0;
 
         public const double LoopSpeedFactor = 1.3;
+
+        /// <summary>Loop speed in cells per second, kept unchanged when yard exit speed changes.</summary>
+        public const double LoopSpeedCells = 4.2 * LoopSpeedFactor;
 
         const double PortalAspect = 320.0 / 360.0;
         const double HouseAspect = 480.0 / 345.0;
@@ -190,7 +193,7 @@ namespace CatExpress.Core.Layout
         }
 
         /// <summary>Loop speed in pixels per second.</summary>
-        public double LoopSpeed => YardSpeedCells * Cs * LoopSpeedFactor;
+        public double LoopSpeed => LoopSpeedCells * Cs;
 
         /// <summary>Yard speed in pixels per second.</summary>
         public double YardSpeed => YardSpeedCells * Cs;

@@ -16,6 +16,8 @@ namespace CatExpress.Game
         private MochiAction defaultAction = MochiAction.TalkPointUpRight;
         [SerializeField, Min(64), Tooltip("Width and height of the avatar texture in pixels.")]
         private int textureSize = 512;
+        [SerializeField, Tooltip("Frame the entire character for a result portrait.")]
+        private bool fullBody;
 
         private void Awake() => ClearImage();
 
@@ -35,7 +37,7 @@ namespace CatExpress.Game
         {
             RequireReferences();
             gameObject.SetActive(true);
-            stage.Show(action, textureSize, this);
+            stage.Show(action, textureSize, this, fullBody);
             image.texture = stage.Texture;
             image.enabled = true;
             image.gameObject.SetActive(true);

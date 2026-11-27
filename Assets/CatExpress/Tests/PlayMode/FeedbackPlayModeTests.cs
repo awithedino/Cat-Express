@@ -177,7 +177,6 @@ namespace CatExpress.Tests
             var sim = controller.CurrentSimulation;
             Assert.That(sim.Level.Id, Is.EqualTo("lvl-0028"));
             Button Find(string name) => Object.FindObjectsOfType<Button>().Single(button => button.gameObject.name == name);
-            Find("ExtraLoop").onClick.Invoke();
             Find("Crane").onClick.Invoke();
             var steamed = false;
             foreach (var (tick, id, expected) in GreyboxPlayModeTests.LossTaps)

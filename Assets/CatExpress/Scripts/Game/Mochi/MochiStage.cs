@@ -19,9 +19,26 @@ namespace CatExpress.Game
         private MochiRig rig;
         [SerializeField, Min(MinimumTextureSize), Tooltip("Square render texture size in pixels when Show receives a non-positive size.")]
         private int defaultTextureSize = 512;
+        [SerializeField, Tooltip("Camera position in the stage for full-body outcome portraits.")]
+        private Vector3 outcomeCameraPosition = new Vector3(0f, 1.55f, 7.15f);
+        [SerializeField, Range(1f, 179f), Tooltip("Vertical field of view for full-body outcome portraits.")]
+        private float outcomeCameraFov = 37f;
+        [SerializeField, Tooltip("Camera position for the sitting lose pose. Used instead of the outcome camera.")]
+        private Vector3 loseCameraPosition = new Vector3(0f, 1.8f, 6.6f);
+        [SerializeField, Range(1f, 179f), Tooltip("Vertical field of view for the sitting lose pose.")]
+        private float loseCameraFov = 28f;
+        [SerializeField, Tooltip("Loop the win celebration between the two times below once it has played up to the end time.")]
+        private bool loopWin = true;
+        [SerializeField, Min(0f), Tooltip("Seconds into the win clip where the loop restarts. The pose here matches the pose at the end time.")]
+        private float winLoopStart = 0.6f;
+        [SerializeField, Min(0f), Tooltip("Seconds into the win clip where the loop jumps back to its start time.")]
+        private float winLoopEnd = 3f;
 
         private MochiAvatarView owner;
+        private int currentStateHash;
         private int[] stateHashes;
+        private Vector3 tutorialCameraPosition;
+        private float tutorialCameraFov;
 
         public RenderTexture Texture { get; private set; }
         public bool IsShowing { get; private set; }
@@ -32,6 +49,8 @@ namespace CatExpress.Game
             if (stageCamera == null)
                 throw new InvalidOperationException($"{nameof(MochiStage)} on {name} requires {nameof(stageCamera)}.");
 
+            tutorialCameraPosition = stageCamera.transform.localPosition;
+            tutorialCameraFov = stageCamera.fieldOfView;
             stageCamera.enabled = false;
             if (animator == null)
                 throw new InvalidOperationException($"{nameof(MochiStage)} on {name} requires {nameof(animator)}.");
@@ -43,13 +62,26 @@ namespace CatExpress.Game
             animator.updateMode = AnimatorUpdateMode.UnscaledTime;
         }
 
+        private void Update()
+        {
+            if (!IsShowing || !loopWin || Current != MochiAction.WinPaperPopper || winLoopEnd <= winLoopStart)
+                return;
+
+            var info = animator.GetCurrentAnimatorStateInfo(ActionLayer);
+            if (info.length <= 0f || info.shortNameHash != currentStateHash && info.fullPathHash != currentStateHash)
+                return;
+
+            if (info.normalizedTime * info.length >= winLoopEnd)
+                animator.Play(currentStateHash, ActionLayer, winLoopStart / info.length);
+        }
+
         private void OnDisable() => ClearStage();
 
         private void OnDestroy() => ReleaseTexture();
 
-        public void Show(MochiAction action, int size) => Show(action, size, null);
+        public void Show(MochiAction action, int size) => Show(action, size, null, false);
 
-        internal void Show(MochiAction action, int size, MochiAvatarView view)
+        internal void Show(MochiAction action, int size, MochiAvatarView view, bool fullBody)
         {
             gameObject.SetActive(true);
             animator.gameObject.SetActive(true);
@@ -72,7 +104,11 @@ namespace CatExpress.Game
                 owner.ClearImage();
 
             rig.ResetBurst();
+            currentStateHash = stateHash;
             animator.Play(stateHash, ActionLayer, 0f);
+            var losing = fullBody && action == MochiAction.LoseSitAndCry;
+            stageCamera.transform.localPosition = losing ? loseCameraPosition : fullBody ? outcomeCameraPosition : tutorialCameraPosition;
+            stageCamera.fieldOfView = losing ? loseCameraFov : fullBody ? outcomeCameraFov : tutorialCameraFov;
             stageCamera.targetTexture = Texture;
             stageCamera.enabled = true;
             owner = view;

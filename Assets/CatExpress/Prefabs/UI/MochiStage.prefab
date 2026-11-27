@@ -5170,6 +5170,13 @@ MonoBehaviour:
   animator: {fileID: 7711476408273614075}
   rig: {fileID: 2217102996998799848}
   defaultTextureSize: 512
+  outcomeCameraPosition: {x: 0, y: 2.15, z: 6.8}
+  outcomeCameraFov: 28
+  loseCameraPosition: {x: 0, y: 1.7, z: 7.4}
+  loseCameraFov: 28
+  loopWin: 1
+  winLoopStart: 0.6
+  winLoopEnd: 3
 --- !u!1001 &2886823058991491495
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -17,7 +17,6 @@ namespace CatExpress.Core.Sim
         /// <summary>Seconds per tick.</summary>
         public const double Dt = 1.0 / 60.0;
 
-        const double MergeNearCells = 0.7;
         const double CraneStartLift = 0.001;
 
         readonly ReferenceLayout _layout;
@@ -32,7 +31,6 @@ namespace CatExpress.Core.Sim
         readonly bool[] _hasPrevCarS;
 
         int _stuckSince = -1;
-        int _stuckHintUntil;
         bool _craneArmed;
         int _hintTrain = -1;
 
@@ -322,6 +320,17 @@ namespace CatExpress.Core.Sim
             Emit(SimEventKind.LoopExtended, -1, -1, Cap);
         }
 
+        /// <summary>Resumes a failed attempt with extra loop capacity and a fresh stuck check.</summary>
+        public bool TryReviveWithSlots(int cars)
+        {
+            if (!Ended || Won || cars <= 0)
+                return false;
+
+            Ended = false;
+            GrantSlots(cars);
+            return true;
+        }
+
         /// <summary>The prototype's hint (plan S4): a train that can leave now, preferring a colour a station wants. Returns its id or -1.</summary>
         public int RequestHint()
         {
@@ -392,10 +401,22 @@ namespace CatExpress.Core.Sim
             return true;
         }
 
-        /// <summary>Can this train come out of the output portal now? Needs a free window on the loop and nobody else emerging.</summary>
+        /// <summary>Can this train come out of the output portal now? Needs a free window on the loop at arrival time and nobody else emerging.</summary>
         bool GapFree(Train t)
         {
-            var need = (t.Length + LoopSizing.GapCars) * _layout.Car;
+            for (var n = 0; n < _trains.Count; n++)
+            {
+                if (_trains[n] != t && _trains[n].State == TrainState.Emerge)
+                {
+                    return false;
+                }
+            }
+
+            var emergeLen = _layout.EmergeRoute(t.Length, t.Portal).Length;
+            var join = _layout.LoopJoin(t.Portal);
+            var frontClear = _layout.Car * LoopSizing.GapCars;
+            var backClear = (t.Length + LoopSizing.SpareCars) * _layout.Car;
+
             for (var n = 0; n < _trains.Count; n++)
             {
                 var o = _trains[n];
@@ -406,24 +427,18 @@ namespace CatExpress.Core.Sim
 
                 for (var i = 0; i < o.Length; i++)
                 {
-                    if (!TryCarLoopS(o, i, out var s))
+                    var d = i * _layout.Car;
+                    if (o.State == TrainState.Depot && o.DepotDistance + emergeLen >= d)
                     {
                         continue;
                     }
 
-                    var ahead = Mod(s - _layout.LoopJoin(t.Portal), _layout.P);
-                    if (ahead < _layout.Car * 1.0 || ahead > _layout.P - need)
+                    var sFuture = Mod(o.HeadS + emergeLen - d, _layout.P);
+                    var ahead = Mod(sFuture - join, _layout.P);
+                    if (ahead < frontClear || ahead > _layout.P - backClear)
                     {
                         return false;
                     }
-                }
-            }
-
-            for (var n = 0; n < _trains.Count; n++)
-            {
-                if (_trains[n] != t && _trains[n].State == TrainState.Emerge)
-                {
-                    return false;
                 }
             }
 
@@ -431,16 +446,32 @@ namespace CatExpress.Core.Sim
         }
 
         /// <summary>
-        /// Two trains reaching the input portal from opposite sides take turns (prototype mergeClear), ported literally.
-        /// The prototype's test <c>o.rd &gt; t.rd - 1e9</c> is always true; it is kept as written.
+        /// Keeps exiting trains spaced along the perimeter ring and tunnel mouths so rapid taps never stack cars.
+        /// Trains with less remaining route distance (or lower id on a tie) win mutual conflicts.
         /// </summary>
         bool MergeClear(Train t, double step)
         {
-            var near = _layout.Cs * MergeNearCells;
-            if (t.RouteDistance + step < t.MergeAt - near || t.RouteDistance >= t.MergeAt)
+            var currHead = t.Route.PointAt(t.RouteDistance);
+            if (currHead.Y <= _layout.InMouth)
             {
                 return true;
             }
+
+            var nextHead = t.Route.PointAt(t.RouteDistance + step);
+            var dx = nextHead.X - currHead.X;
+            var dy = nextHead.Y - currHead.Y;
+            var len = Math.Sqrt(dx * dx + dy * dy);
+            if (len < 1e-9)
+            {
+                return true;
+            }
+
+            var ux = dx / len;
+            var uy = dy / len;
+            var minFwd = -0.2 * _layout.Cs;
+            var maxFwd = 1.25 * _layout.Cs;
+            var maxLat = 0.72 * _layout.Cs;
+            var tRem = t.Route.Length - t.RouteDistance;
 
             for (var n = 0; n < _trains.Count; n++)
             {
@@ -449,25 +480,87 @@ namespace CatExpress.Core.Sim
                 {
                     continue;
                 }
-                if (o.Portal != t.Portal)
+
+                var blockedByO = false;
+                for (var i = 0; i < o.Length; i++)
+                {
+                    var oCar = ExitCarPoint(o, i);
+                    if (oCar.Y <= _layout.InMouth)
+                    {
+                        continue;
+                    }
+
+                    if (IsInForwardCone(nextHead, ux, uy, oCar, minFwd, maxFwd, maxLat))
+                    {
+                        blockedByO = true;
+                        break;
+                    }
+                }
+
+                if (!blockedByO)
                 {
                     continue;
                 }
 
-                var inZone = o.RouteDistance >= o.MergeAt - near && o.RouteDistance < o.MergeAt + o.Length * _layout.Cs + _layout.Cs * 0.3;
-                var closer = o.RouteDistance < o.MergeAt - near && (o.MergeAt - o.RouteDistance) < (t.MergeAt - t.RouteDistance) - 1;
-                if (inZone && o.RouteDistance > t.RouteDistance - 1e9 && (o.RouteDistance - o.MergeAt) > (t.RouteDistance - t.MergeAt))
+                var oCurr = o.Route.PointAt(o.RouteDistance);
+                if (oCurr.Y > _layout.InMouth)
                 {
-                    return false;
+                    var oNext = o.Route.PointAt(o.RouteDistance + step);
+                    var odx = oNext.X - oCurr.X;
+                    var ody = oNext.Y - oCurr.Y;
+                    var olen = Math.Sqrt(odx * odx + ody * ody);
+                    if (olen >= 1e-9)
+                    {
+                        var oux = odx / olen;
+                        var ouy = ody / olen;
+                        if (IsInForwardCone(oNext, oux, ouy, currHead, minFwd, maxFwd, maxLat)
+                            || IsInForwardCone(oNext, oux, ouy, nextHead, minFwd, maxFwd, maxLat))
+                        {
+                            var oRem = o.Route.Length - o.RouteDistance;
+                            if (tRem < oRem - 1e-6 || (Math.Abs(tRem - oRem) <= 1e-6 && t.Id < o.Id))
+                            {
+                                continue;
+                            }
+                        }
+                    }
                 }
 
-                if (closer && (o.MergeAt - o.RouteDistance) < near * 1.5)
-                {
-                    return false;
-                }
+                return false;
             }
 
             return true;
+        }
+
+        static bool IsInForwardCone(Point2 head, double dirX, double dirY, Point2 target, double minFwd, double maxFwd, double maxLat)
+        {
+            var vx = target.X - head.X;
+            var vy = target.Y - head.Y;
+            var fwd = vx * dirX + vy * dirY;
+            var lat = Math.Abs(vx * dirY - vy * dirX);
+            return fwd > minFwd && fwd < maxFwd && lat < maxLat;
+        }
+
+        Point2 ExitCarPoint(Train train, int carIndex)
+        {
+            var exitDistance = train.RouteDistance - carIndex * _layout.Cs;
+            if (exitDistance >= 0)
+            {
+                return train.Route.PointAt(exitDistance);
+            }
+
+            var offset = -exitDistance;
+            var cells = train.Def.Cells;
+            if (cells.Count < 2)
+            {
+                var (cx, cy) = _layout.CellCentre(cells[0].X, cells[0].Y);
+                return new Point2(cx, cy);
+            }
+
+            var index = Math.Min(cells.Count - 2, Math.Max(0, (int)Math.Floor(offset / _layout.Cs)));
+            var f = offset / _layout.Cs - index;
+            var (ax, ay) = _layout.CellCentre(cells[index].X, cells[index].Y);
+            var (bx, by) = _layout.CellCentre(cells[index + 1].X, cells[index + 1].Y);
+            return new Point2(ax + (bx - ax) * f, ay + (by - ay) * f);
         }
 
         // ---------------------------------------------------------------- the tick
@@ -556,19 +649,8 @@ namespace CatExpress.Core.Sim
                     }
                     else if (Ticks - _stuckSince >= _tuning.StuckGraceTicks)
                     {
-                        if (CraneBoosters > 0 || ExtraLoopBoosters > 0)
-                        {
-                            if (Ticks >= _stuckHintUntil)
-                            {
-                                _stuckHintUntil = Ticks + _tuning.StuckHintTicks;
-                                Emit(SimEventKind.StuckHint, -1);
-                            }
-                        }
-                        else
-                        {
-                            Ended = true;
-                            Emit(SimEventKind.OutOfMoves, -1);
-                        }
+                        Ended = true;
+                        Emit(SimEventKind.OutOfMoves, -1);
                     }
                 }
                 else

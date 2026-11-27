@@ -104,6 +104,38 @@ namespace CatExpress.Tests
         }
 
         [UnityTest]
+        public IEnumerator WinCelebrationLoopsBetweenTheLoopPointsAfterTheFirstPass()
+        {
+            view.Show(MochiAction.WinPaperPopper);
+            const float LoopStart = 0.6f;
+            const float LoopEnd = 3f;
+            var min = float.MaxValue;
+            var max = 0f;
+            var jumps = 0;
+            var last = 0f;
+            var began = Time.realtimeSinceStartupAsDouble;
+            while (Time.realtimeSinceStartupAsDouble - began < 8.5)
+            {
+                var info = animator.GetCurrentAnimatorStateInfo(0);
+                var time = info.normalizedTime * info.length;
+                if (time < last - 0.3f)
+                    jumps++;
+                if (Time.realtimeSinceStartupAsDouble - began > 4.0)
+                {
+                    min = Mathf.Min(min, time);
+                    max = Mathf.Max(max, time);
+                }
+
+                last = time;
+                yield return null;
+            }
+
+            Assert.That(jumps, Is.GreaterThanOrEqualTo(2), "The clip should have wrapped more than once.");
+            Assert.That(min, Is.GreaterThanOrEqualTo(LoopStart - 0.1f));
+            Assert.That(max, Is.LessThanOrEqualTo(LoopEnd + 0.15f));
+        }
+
+        [UnityTest]
         public IEnumerator WinFiresConfettiAfterThePopperCue()
         {
             var confetti = stage.GetComponentInChildren<ParticleSystem>(true);
@@ -216,6 +248,54 @@ namespace CatExpress.Tests
 
             var coverage = (float)opaqueCount / pixels.Length;
             Assert.That(coverage, Is.GreaterThanOrEqualTo(minimum), $"{action} opaque pixel coverage was {coverage:P1}.");
+        }
+
+        [UnityTest]
+        public IEnumerator OutcomePortraitDoesNotCropTheTopOfMochiDuringWinOrRevive()
+        {
+            var confetti = stage.GetComponentInChildren<ParticleSystem>(true);
+            if (confetti != null)
+                confetti.GetComponent<ParticleSystemRenderer>().enabled = false;
+
+            var serialized = new SerializedObject(view);
+            serialized.FindProperty("fullBody").boolValue = true;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            yield return AssertTopHeadroom(MochiAction.WinPaperPopper, 2.5f, 0.25f);
+            yield return AssertTopHeadroom(MochiAction.ReviveCoverMouth, 0.9f, 0.3f);
+        }
+
+        private IEnumerator AssertTopHeadroom(MochiAction action, float duration, float step)
+        {
+            view.Show(action);
+            var elapsed = 0f;
+            while (elapsed <= duration)
+            {
+                yield return new WaitForSecondsRealtime(step);
+                yield return new WaitForEndOfFrame();
+                elapsed += step;
+
+                var target = stage.Texture;
+                var pixels = ReadPixels();
+                var topMarginRows = Mathf.CeilToInt(target.height * 0.04f);
+                var firstTopRow = target.height - topMarginRows;
+                var maxOpaqueRow = -1;
+                for (var y = 0; y < target.height; y++)
+                {
+                    var rowOffset = y * target.width;
+                    for (var x = 0; x < target.width; x++)
+                    {
+                        if (pixels[rowOffset + x].a > 0.5f * byte.MaxValue)
+                        {
+                            maxOpaqueRow = y;
+                            break;
+                        }
+                    }
+                }
+
+                Assert.That(maxOpaqueRow, Is.LessThan(firstTopRow),
+                    $"{action} at {elapsed:F2}s rendered opaque pixels up to row {maxOpaqueRow}/{target.height} ({(maxOpaqueRow + 1) / (float)target.height:P1}), encroaching on the top 4% border.");
+            }
         }
     }
 }

@@ -182,6 +182,65 @@ namespace CatExpress.Tests
             Assert.AreEqual(5, sim.Cap);
         }
 
+        // Without boosters a loop with no room ends the attempt once the stuck check runs out (GDD 6.6).
+        static Simulation JammedSimulation()
+        {
+            var level = TinyLevel(cap: 0);
+            var sim = new Simulation(level, ReferenceLayout.ComputePaired(level), craneBoosters: 0, extraLoopBoosters: 0);
+            for (var i = 0; i < 2000 && !sim.Ended; i++)
+                sim.Tick();
+            Assert.IsTrue(sim.Ended && !sim.Won, "a stuck loop with no boosters ends the attempt as lost");
+            return sim;
+        }
+
+        [Test]
+        public void Revive_7_2_ResumesAJammedAttemptWithTwoMoreSlots()
+        {
+            var sim = JammedSimulation();
+            var cap = sim.Cap;
+            Drain(sim);
+
+            Assert.IsTrue(sim.TryReviveWithSlots(2));
+
+            Assert.IsFalse(sim.Ended);
+            Assert.AreEqual(cap + 2, sim.Cap);
+            Assert.AreEqual(SimEventKind.LoopExtended, Drain(sim).Single().Kind);
+        }
+
+        [Test]
+        public void Revive_7_2_RestartsTheStuckCheckFromZero()
+        {
+            var sim = JammedSimulation();
+            Assert.IsTrue(sim.TryReviveWithSlots(2));
+            Drain(sim);
+
+            RunTicks(sim, 10);
+
+            Assert.IsFalse(sim.Ended, "the grace period starts again after a revive");
+            Assert.IsFalse(Drain(sim).Any(e => e.Kind == SimEventKind.OutOfMoves));
+        }
+
+        [TestCase(0)]
+        [TestCase(-2)]
+        public void Revive_7_2_RefusesNonpositiveSlots(int cars)
+        {
+            var sim = JammedSimulation();
+            var cap = sim.Cap;
+
+            Assert.IsFalse(sim.TryReviveWithSlots(cars));
+
+            Assert.IsTrue(sim.Ended);
+            Assert.AreEqual(cap, sim.Cap);
+        }
+
+        [Test]
+        public void Revive_7_2_RefusesAttemptsThatAreStillRunning()
+        {
+            var sim = CreateSimulation(TinyLevel());
+            Assert.IsFalse(sim.TryReviveWithSlots(2));
+            Assert.AreEqual(4, sim.Cap);
+        }
+
         [Test]
         public void Hint_PrefersAColourAStationWants_AndSkipsBlockedTrains()
         {
@@ -254,14 +313,45 @@ namespace CatExpress.Tests
         [Test]
         public void StuckCheck_6_6_S1_TunnelTrainThatCanNeverEmergeIsReportedStuck()
         {
-            var result = Probe(LoadDoc("lvl-0025").Def, ProbePolicy.Random, 3, 3);
-            var sim = result.Sim;
+            var level = new LevelDef { Id = "lvl-9002", W = 5, H = 4, Cap = 2, EngineCells = 2 };
+            level.Trains.Add(TestLevels.Train(0, 1, 0, 0, 1, 0, 2, 0, 3, 0));
+            level.Trains.Add(TestLevels.Train(1, 1, 0, 1, 1, 1, 2, 1, 3, 1));
+            level.Trains.Add(TestLevels.Train(2, 1, 0, 2, 1, 2, 2, 2, 3, 2, 4, 2));
+            level.Timetable.Add(new TimetableEntry { Color = 0 });
+
+            var sim = CreateSimulation(level);
+            sim.GrantSlots(5);
+            Assert.AreEqual(TapResult.Departed, sim.Tap(0));
+            RunTicks(sim, 120);
+            Assert.AreEqual(TapResult.Departed, sim.Tap(1));
+            RunTicks(sim, 120);
+            Assert.AreEqual(TapResult.Departed, sim.Tap(2));
+            for (var i = 0; i < 1000 && !sim.Ended; i++)
+            {
+                sim.Tick();
+            }
 
             Assert.AreEqual(1, sim.TunnelQueue.Count);
             Assert.AreEqual(5, sim.TunnelQueue[0].Length);
             Assert.IsFalse(sim.TunnelHeadCanEverEmerge());
             Assert.IsTrue(sim.IsStuck());
-            Assert.AreEqual(ProbeOutcome.Stuck, result.Outcome);
+            Assert.IsTrue(sim.Ended && !sim.Won);
+        }
+
+        [Test]
+        public void StuckCheck_6_6_EndsWithOutOfMovesEvenWhenBoostersRemain()
+        {
+            var sim = CreateSimulation(TinyLevel(cap: 0));
+            for (var i = 0; i < 200 && !sim.Ended; i++)
+            {
+                sim.Tick();
+            }
+
+            var events = Drain(sim);
+            Assert.IsTrue(sim.Ended);
+            Assert.IsFalse(sim.Won);
+            Assert.IsTrue(events.Any(e => e.Kind == SimEventKind.OutOfMoves));
+            Assert.IsFalse(events.Any(e => e.Kind == SimEventKind.StuckHint));
         }
 
         [Test]
@@ -315,6 +405,182 @@ namespace CatExpress.Tests
                         r.Outcome,
                         Is.EqualTo(ProbeOutcome.Win).Or.EqualTo(ProbeOutcome.Stuck).Or.EqualTo(ProbeOutcome.OutOfMoves),
                         document.Id + " seed " + seed);
+                }
+            }
+        }
+
+        static double CarLoopPosition(Train t, int carIndex, ReferenceLayout layout) =>
+            ((t.HeadS - carIndex * layout.Car) % layout.P + layout.P) % layout.P;
+
+        static bool CarOnLoop(Train t, int carIndex, ReferenceLayout layout)
+        {
+            var d = carIndex * layout.Car;
+            if (t.State == TrainState.Loop)
+                return t.LoopDistance >= d;
+            if (t.State == TrainState.Depot)
+                return t.LoopDistance >= d && t.DepotDistance < d;
+            return false;
+        }
+
+        static Point2 ExitCarWorldPoint(Train t, int carIndex, ReferenceLayout layout)
+        {
+            var exitDistance = t.RouteDistance - carIndex * layout.Cs;
+            if (exitDistance >= 0)
+                return t.Route.PointAt(exitDistance);
+
+            var offset = -exitDistance;
+            var cells = t.Def.Cells;
+            var index = System.Math.Min(cells.Count - 2, System.Math.Max(0, (int)System.Math.Floor(offset / layout.Cs)));
+            var f = offset / layout.Cs - index;
+            var (ax, ay) = layout.CellCentre(cells[index].X, cells[index].Y);
+            var (bx, by) = layout.CellCentre(cells[index + 1].X, cells[index + 1].Y);
+            return new Point2(ax + (bx - ax) * f, ay + (by - ay) * f);
+        }
+
+        [Test]
+        public void LoopSpacing_TrainsNeverOverlapOnLoopAcrossPlaylistAndRapidPlay()
+        {
+            foreach (var document in TestLevels.ProductionLevels())
+            {
+                var layout = ReferenceLayout.ComputePaired(document.Def);
+                var sim = new Simulation(document.Def, layout);
+                var bot = new ReplayBot(document.SolutionTaps, TapPolicy.Asap);
+                for (var tick = 0; tick < SoftLockProbe.MaxTicks && !sim.Ended; tick++)
+                {
+                    bot.TryTap(sim);
+                    sim.Tick();
+                    AssertNoLoopOverlap(sim, layout, document.Id + " asap");
+                }
+
+                Assert.IsTrue(sim.Won, document.Id + " should win under Asap replay");
+            }
+
+            foreach (var id in new[] { "lvl-0017", "lvl-0020", "lvl-0025", "lvl-0030", "lvl-0036" })
+            {
+                var def = LoadDoc(id).Def;
+                var layout = ReferenceLayout.ComputePaired(def);
+                var sim = new Simulation(def, layout);
+                for (var tick = 0; tick < 3000 && !sim.Ended; tick++)
+                {
+                    if (tick % 3 == 0)
+                    {
+                        foreach (var t in sim.Trains)
+                        {
+                            if (t.State == TrainState.Idle && sim.Probe(t, out _) && sim.Load + t.Carriages <= sim.Cap)
+                            {
+                                sim.Tap(t.Id);
+                                break;
+                            }
+                        }
+                    }
+
+                    sim.Tick();
+                    AssertNoLoopOverlap(sim, layout, id + " rapid");
+                }
+            }
+        }
+
+        static void AssertNoLoopOverlap(Simulation sim, ReferenceLayout layout, string label)
+        {
+            var minDist = 1.05 * layout.Car;
+            for (var a = 0; a < sim.Trains.Count; a++)
+            {
+                var ta = sim.Trains[a];
+                if (ta.State != TrainState.Loop && ta.State != TrainState.Depot)
+                    continue;
+
+                for (var b = a + 1; b < sim.Trains.Count; b++)
+                {
+                    var tb = sim.Trains[b];
+                    if (tb.State != TrainState.Loop && tb.State != TrainState.Depot)
+                        continue;
+
+                    for (var i = 0; i < ta.Length; i++)
+                    {
+                        if (!CarOnLoop(ta, i, layout))
+                            continue;
+                        var sa = CarLoopPosition(ta, i, layout);
+
+                        for (var j = 0; j < tb.Length; j++)
+                        {
+                            if (!CarOnLoop(tb, j, layout))
+                                continue;
+                            var sb = CarLoopPosition(tb, j, layout);
+                            var diff = System.Math.Abs(sa - sb);
+                            var circ = System.Math.Min(diff, layout.P - diff);
+                            Assert.GreaterOrEqual(circ, minDist,
+                                $"{label} tick {sim.Ticks}: train {ta.Id}[{i}] and train {tb.Id}[{j}] overlapped on loop (dist={circ:F2}, min={minDist:F2})");
+                        }
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void YardSpacing_ExitingTrainsNeverOverlapOrDeadlockOnRapidTaps()
+        {
+            foreach (var document in TestLevels.ProductionLevels())
+            {
+                var layout = ReferenceLayout.ComputePaired(document.Def);
+                var sim = new Simulation(document.Def, layout);
+                var exitTick = new Dictionary<int, int>();
+                var minDistSq = (0.70 * layout.Cs) * (0.70 * layout.Cs);
+
+                for (var tick = 0; tick < 3000 && !sim.Ended; tick++)
+                {
+                    if (tick % 3 == 0)
+                    {
+                        foreach (var t in sim.Trains)
+                        {
+                            if (t.State == TrainState.Idle && sim.Probe(t, out _) && sim.Load + t.Carriages <= sim.Cap)
+                            {
+                                if (sim.Tap(t.Id) == TapResult.Departed)
+                                {
+                                    exitTick[t.Id] = sim.Ticks;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    sim.Tick();
+
+                    for (var a = 0; a < sim.Trains.Count; a++)
+                    {
+                        var ta = sim.Trains[a];
+                        if (ta.State != TrainState.Exit || ta.Lifted)
+                            continue;
+
+                        Assert.Less(sim.Ticks - exitTick[ta.Id], 1200,
+                            $"{document.Id} train {ta.Id} stayed in Exit too long (yard deadlock)");
+
+                        for (var b = a + 1; b < sim.Trains.Count; b++)
+                        {
+                            var tb = sim.Trains[b];
+                            if (tb.State != TrainState.Exit || tb.Lifted)
+                                continue;
+
+                            for (var i = 0; i < ta.Length; i++)
+                            {
+                                var pa = ExitCarWorldPoint(ta, i, layout);
+                                if (pa.Y <= layout.InMouth)
+                                    continue;
+
+                                for (var j = 0; j < tb.Length; j++)
+                                {
+                                    var pb = ExitCarWorldPoint(tb, j, layout);
+                                    if (pb.Y <= layout.InMouth)
+                                        continue;
+
+                                    var dx = pa.X - pb.X;
+                                    var dy = pa.Y - pb.Y;
+                                    var distSq = dx * dx + dy * dy;
+                                    Assert.GreaterOrEqual(distSq, minDistSq,
+                                        $"{document.Id} tick {sim.Ticks}: exit trains {ta.Id}[{i}] and {tb.Id}[{j}] too close on yard");
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

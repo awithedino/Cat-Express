@@ -22,11 +22,10 @@ namespace CatExpress.Tests
         internal const int LossLevelIndex = 4;
         internal static readonly (int Tick, int Id, TapResult Result)[] LossTaps =
         {
-            (24, 0, TapResult.CraneLifted),
-            (47, 4, TapResult.Departed),
-            (94, 2, TapResult.Departed),
-            (98, 3, TapResult.NoRoom),
-            (165, 5, TapResult.Departed)
+            (10, 0, TapResult.CraneLifted),
+            (20, 4, TapResult.Departed),
+            (30, 5, TapResult.Departed),
+            (40, 3, TapResult.NoRoom)
         };
 
         [UnityTest]
@@ -166,7 +165,6 @@ namespace CatExpress.Tests
             controller.LoadLevel(LossLevelIndex);
             var sim = controller.CurrentSimulation;
             Assert.That(sim.Level.Id, Is.EqualTo("lvl-0028"));
-            FindButton("ExtraLoop").onClick.Invoke();
             FindButton("Crane").onClick.Invoke();
             var cues = new List<SimEventKind>();
             controller.EventDispatched += cue => cues.Add(cue.Kind);
@@ -187,6 +185,8 @@ namespace CatExpress.Tests
             CollectionAssert.Contains(cues, SimEventKind.OutOfMoves);
             controller.AdvanceFrame(1);
             Assert.That(hud.ResultVisible, Is.True);
+            FindButton("GiveUp").onClick.Invoke();
+            Assert.That(FindButton("Action").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Restart"));
             FindButton("Action").onClick.Invoke();
             Assert.That(controller.LevelIndex, Is.EqualTo(LossLevelIndex));
             Assert.That(controller.CurrentSimulation.Load, Is.Zero);

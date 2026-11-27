@@ -41,18 +41,25 @@ namespace CatExpress.Game
         private Button resultHome;
         [SerializeField, Tooltip("Outcome action button label.")]
         private TMP_Text resultLabel;
+        [SerializeField, Tooltip("Scene instance of the Mochi win, lose and revive overlay.")]
+        private MochiOutcomePanel outcome;
 
         private float levelLabelRight;
         private TMP_Text resultHomeLabel;
+        private int levelNumber;
+        private bool homeAvailable;
 
         public event Action RestartRequested;
         public event Action CraneRequested;
         public event Action ExtraLoopRequested;
         public event Action HintRequested;
         public event Action ResultAccepted;
+        public event Action ReviveRequested;
+        public event Action GiveUpRequested;
         public event Action HomeRequested;
         public event Action SettingsRequested;
-        public bool ResultVisible => result.activeSelf;
+        public bool ResultVisible => result.activeSelf || (outcome != null && outcome.IsOpen);
+        internal bool HasRevivePanel => outcome != null;
         public bool SettingsOpen => popups != null && popups.IsOpen<SandDrop.SettingsPopup>();
 
         private void Awake()
@@ -76,6 +83,12 @@ namespace CatExpress.Game
                 settings.onClick.AddListener(RequestSettings);
             if (resultHome != null)
                 resultHome.onClick.AddListener(OpenHome);
+            if (outcome != null)
+            {
+                outcome.Accepted += Accept;
+                outcome.ReviveRequested += Revive;
+                outcome.GiveUpRequested += GiveUp;
+            }
         }
 
         private void OnDisable()
@@ -92,6 +105,12 @@ namespace CatExpress.Game
                 settings.onClick.RemoveListener(RequestSettings);
             if (resultHome != null)
                 resultHome.onClick.RemoveListener(OpenHome);
+            if (outcome != null)
+            {
+                outcome.Accepted -= Accept;
+                outcome.ReviveRequested -= Revive;
+                outcome.GiveUpRequested -= GiveUp;
+            }
         }
 
         private void Restart() => RestartRequested?.Invoke();
@@ -99,11 +118,14 @@ namespace CatExpress.Game
         private void ExtraLoop() => ExtraLoopRequested?.Invoke();
         private void Hint() => HintRequested?.Invoke();
         private void Accept() => ResultAccepted?.Invoke();
+        private void Revive() => ReviveRequested?.Invoke();
+        private void GiveUp() => GiveUpRequested?.Invoke();
         private void OpenHome() => HomeRequested?.Invoke();
         private void RequestSettings() => SettingsRequested?.Invoke();
 
         public void SetHomeAvailable(bool available)
         {
+            homeAvailable = available;
             if (home != null)
                 home.gameObject.SetActive(available);
             if (home != null && restart != null)
@@ -135,8 +157,9 @@ namespace CatExpress.Game
 
         public void ResetForLevel(int number, int total, string levelName)
         {
+            levelNumber = number;
             levelLabel.text = $"Level {number}";
-            result.SetActive(false);
+            HideResult();
             SetFeedback(string.Empty);
         }
 
@@ -170,10 +193,26 @@ namespace CatExpress.Game
             result.SetActive(true);
         }
 
-        public void HideResult() => result.SetActive(false);
+        public void HideResult()
+        {
+            result.SetActive(false);
+            if (outcome != null)
+                outcome.Hide();
+        }
+
+        internal void ShowRevive() => outcome.ShowRevive();
 
         public void ShowResult(bool won, bool lastLevel, bool needsLives = false)
         {
+            if (outcome != null)
+            {
+                if (won)
+                    outcome.ShowWin(lastLevel ? (homeAvailable ? "Home" : "Play again") : $"Level {levelNumber + 1}");
+                else
+                    outcome.ShowLoss(needsLives);
+                return;
+            }
+
             resultTitle.text = won ? "All passengers home!" : "Out of moves!";
             resultBody.text = won
                 ? (lastLevel ? "You cleared every yard." : "Ready for the next yard?")

@@ -48,6 +48,7 @@ namespace CatExpress.Tests
             yield return OpenScene("Boot");
             yield return WaitForScene("Game");
             Assert.That(save.Load().hasLaunched, Is.True);
+            Assert.That(Application.targetFrameRate, Is.EqualTo(FrameRateLock.TargetFrameRate));
             Assert.That(Object.FindObjectsOfType<TransitionScreen>(), Has.Length.EqualTo(1));
             AssertCoverClear(FindCover());
 
@@ -121,6 +122,62 @@ namespace CatExpress.Tests
         public IEnumerator RetryAfterARealLossRebuildsTheSameSavedLevel()
         {
             var save = new MemorySave();
+            yield return EnterLossLevel(save);
+            var game = Object.FindObjectOfType<GameController>();
+            var sim = PlayLostAttempt(game);
+
+            Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(AppFlow.Economy.MaxHearts));
+            Assert.That(Find<MochiStage>().Current, Is.EqualTo(MochiAction.ReviveCoverMouth));
+            var giveUp = ButtonNamed("GiveUp");
+            giveUp.onClick.Invoke();
+            giveUp.onClick.Invoke();
+            Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(AppFlow.Economy.MaxHearts - 1));
+            Assert.That(Find<MochiStage>().Current, Is.EqualTo(MochiAction.LoseSitAndCry));
+            Assert.That(ButtonNamed("Action").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Restart"));
+            ButtonNamed("Action").onClick.Invoke();
+            yield return WaitForScene("Game");
+            Assert.That(game.CurrentSimulation, Is.Not.SameAs(sim));
+            Assert.That(game.CurrentSimulation.Level.Id, Is.EqualTo("lvl-0028"));
+            Assert.That(save.Load().currentLevelId, Is.EqualTo("lvl-0028"));
+            Assert.That(game.CurrentSimulation.CraneBoosters, Is.Zero);
+            Assert.That(game.CurrentSimulation.ExtraLoopBoosters, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator ReviveKeepsTheBoardAndHeartAndAddsTwoSlotsOnce()
+        {
+            yield return EnterLossLevel(new MemorySave());
+            var game = Find<GameController>();
+            var sim = PlayLostAttempt(game);
+            var capacity = sim.Cap;
+            var load = sim.Load;
+            var ticks = sim.Ticks;
+            var extraBoosters = sim.ExtraLoopBoosters;
+            var panel = Find<MochiOutcomePanel>();
+            var peek = Find<OutcomeBoardPeek>();
+            var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+            peek.OnPointerDown(pointer);
+            Assert.That(Part<CanvasGroup>(panel, "content").alpha, Is.Zero);
+            Assert.That(Part<Image>(panel, "backdrop").raycastTarget, Is.True);
+            Assert.That(game.TapScreenPoint(Vector2.zero), Is.EqualTo(TapResult.Ignored));
+            peek.OnPointerUp(pointer);
+            Assert.That(Part<CanvasGroup>(panel, "content").alpha, Is.EqualTo(1f));
+
+            var revive = ButtonNamed("Revive");
+            revive.onClick.Invoke();
+            revive.onClick.Invoke();
+            Assert.That(game.CurrentSimulation, Is.SameAs(sim));
+            Assert.That(sim.Ended, Is.False);
+            Assert.That(sim.Cap, Is.EqualTo(capacity + 2));
+            Assert.That(sim.Load, Is.EqualTo(load));
+            Assert.That(sim.Ticks, Is.EqualTo(ticks));
+            Assert.That(sim.ExtraLoopBoosters, Is.EqualTo(extraBoosters));
+            Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(AppFlow.Economy.MaxHearts));
+            Assert.That(Find<GameHud>().ResultVisible, Is.False);
+        }
+
+        private static IEnumerator EnterLossLevel(MemorySave save)
+        {
             save.Save(new SaveData { hasLaunched = true, currentLevelId = "lvl-0028" });
             UseSave(save);
             yield return OpenScene("MainMenu");
@@ -128,10 +185,12 @@ namespace CatExpress.Tests
             yield return WaitForScene("MainMenu");
             ButtonNamed("PlayButton").onClick.Invoke();
             yield return WaitForScene("Game");
-            var game = Object.FindObjectOfType<GameController>();
+        }
+
+        private static Simulation PlayLostAttempt(GameController game)
+        {
             var sim = game.CurrentSimulation;
             Assert.That(sim.Level.Id, Is.EqualTo("lvl-0028"));
-            ButtonNamed("ExtraLoop").onClick.Invoke();
             ButtonNamed("Crane").onClick.Invoke();
             foreach (var (tick, id, result) in GreyboxPlayModeTests.LossTaps)
             {
@@ -144,16 +203,13 @@ namespace CatExpress.Tests
                 game.AdvanceFrame(3 * Simulation.Dt);
             Assert.That(sim.Ended, Is.True);
             Assert.That(sim.Won, Is.False);
-            Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(AppFlow.Economy.MaxHearts - 1));
-            game.AdvanceFrame(1);
-            Assert.That(ButtonNamed("Action").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Retry"));
-            ButtonNamed("Action").onClick.Invoke();
-            yield return WaitForScene("Game");
-            Assert.That(game.CurrentSimulation, Is.Not.SameAs(sim));
-            Assert.That(game.CurrentSimulation.Level.Id, Is.EqualTo("lvl-0028"));
-            Assert.That(save.Load().currentLevelId, Is.EqualTo("lvl-0028"));
-            Assert.That(game.CurrentSimulation.CraneBoosters, Is.Zero);
-            Assert.That(game.CurrentSimulation.ExtraLoopBoosters, Is.Zero);
+            var hud = Find<GameHud>();
+            var remaining = 1d - sim.Tuning.StuckGraceTicks * Simulation.Dt;
+            game.AdvanceFrame(remaining - Simulation.Dt);
+            Assert.That(hud.ResultVisible, Is.False, "Revive waits until the loop has been stuck for one second.");
+            game.AdvanceFrame(2 * Simulation.Dt);
+            Assert.That(hud.ResultVisible, Is.True, "Revive opens at the one-second threshold.");
+            return sim;
         }
 
         [UnityTest]

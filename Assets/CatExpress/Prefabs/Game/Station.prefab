@@ -87,6 +87,7 @@ MonoBehaviour:
   usableWidth: 0.92
   usableDepth: 0.88
   cushionColor: {r: 1, g: 1, b: 1, a: 1}
+  seatedCatColor: {r: 0.52, g: 0.54, b: 0.57, a: 1}
   coatBrightness: 0.7
 --- !u!1 &7509831651802901734
 GameObject:

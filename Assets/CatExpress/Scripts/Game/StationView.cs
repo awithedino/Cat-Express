@@ -24,6 +24,8 @@ namespace CatExpress.Game
         private float usableDepth = 1.1f;
         [SerializeField, Tooltip("Colour of the cushions; the paw print takes the platform colour.")]
         private Color cushionColor = Color.white;
+        [SerializeField, Tooltip("Coat of every cat seated on a cushion, whatever the station colour.")]
+        private Color seatedCatColor = new Color(0.52f, 0.54f, 0.57f, 1f);
         [SerializeField, Range(0f, 1f), Tooltip("Reduces the brighter station deck tint to match the train paint under game lighting.")]
         private float coatBrightness = 0.70f;
 
@@ -98,7 +100,7 @@ namespace CatExpress.Game
                 marker.transform.position = spots.TransformPoint(new Vector3(seats[i].x * size, 0, seats[i].y * size));
                 marker.transform.localScale = Vector3.one * size;
                 marker.ShowResting(i < have);
-                marker.Tint(Color.white);
+                marker.Tint(seatedCatColor);
                 marker.TintCushion(cushionColor, deckColor);
             }
         }

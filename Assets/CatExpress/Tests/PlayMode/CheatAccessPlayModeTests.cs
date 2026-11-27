@@ -87,6 +87,43 @@ namespace CatExpress.Tests
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator OutcomePreviewButtonsLeaveTheAttemptIntact()
+        {
+            var game = Object.FindObjectOfType<GameController>();
+            var attempt = game.CurrentSimulation;
+            var capacity = attempt.Cap;
+
+            Preview("PreviewWin", MochiAction.WinPaperPopper);
+            PressOutcome("Action");
+            Assert.That(hud.ResultVisible, Is.False);
+
+            Preview("PreviewRevive", MochiAction.ReviveCoverMouth);
+            PressOutcome("GiveUp");
+            Assert.That(Object.FindObjectOfType<MochiStage>().Current, Is.EqualTo(MochiAction.LoseSitAndCry));
+            PressOutcome("Action");
+
+            Preview("PreviewLose", MochiAction.LoseSitAndCry);
+            PressOutcome("Action");
+            Assert.That(game.CurrentSimulation, Is.SameAs(attempt));
+            Assert.That(attempt.Cap, Is.EqualTo(capacity));
+            Assert.That(attempt.Ended, Is.False);
+            Assert.That(hud.ResultVisible, Is.False);
+            yield return null;
+        }
+
+        private void Preview(string name, MochiAction pose)
+        {
+            panel.Open();
+            Window().GetComponentsInChildren<Button>().Single(button => button.name == name).onClick.Invoke();
+            Assert.That(Window().activeSelf, Is.False);
+            Assert.That(hud.ResultVisible, Is.True);
+            Assert.That(Object.FindObjectOfType<MochiStage>().Current, Is.EqualTo(pose));
+        }
+
+        private static void PressOutcome(string name) => Object.FindObjectOfType<MochiOutcomePanel>()
+            .GetComponentsInChildren<Button>().Single(button => button.name == name).onClick.Invoke();
+
         private GameObject OpenSettingsTitle()
         {
             var gear = hud.GetComponentsInChildren<Button>().Single(button => button.name == "Gear");
