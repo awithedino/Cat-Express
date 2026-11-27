@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace CatExpress.Game
 {
     /// <summary>Dims the screen and passes board input through its spotlight holes.</summary>
     [DisallowMultipleComponent]
-    public sealed class TutorialDimView : MonoBehaviour, ICanvasRaycastFilter
+    public sealed class TutorialDimView : MonoBehaviour, ICanvasRaycastFilter, IPointerClickHandler
     {
         private const int MaxHoles = 8;
         private static readonly int HolesId = Shader.PropertyToID("_Holes");
@@ -27,7 +28,9 @@ namespace CatExpress.Game
         private Material materialInstance;
         private int holeCount;
         private Tween fade;
+        private bool passThrough = true;
 
+        public event Action Tapped;
         public bool IsShowing => backdrop != null && backdrop.isActiveAndEnabled;
 
         private void Awake()
@@ -82,13 +85,27 @@ namespace CatExpress.Game
         public void Hide()
         {
             if (IsShowing)
+            {
+                backdrop.raycastTarget = false;
                 FadeTo(0f, DisableBackdrop);
+            }
+        }
+
+        public void SetPassThrough(bool enabled) => passThrough = enabled;
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (IsRaycastLocationValid(eventData.position, eventData.pressEventCamera))
+                Tapped?.Invoke();
         }
 
         public bool IsRaycastLocationValid(Vector2 screenPoint, Camera eventCamera)
         {
-            if (!isActiveAndEnabled || !IsShowing ||
-                !RectTransformUtility.ScreenPointToLocalPointInRectangle(backdrop.rectTransform, screenPoint, null, out var point))
+            if (!isActiveAndEnabled || !IsShowing || !backdrop.raycastTarget)
+                return false;
+            if (!passThrough)
+                return true;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(backdrop.rectTransform, screenPoint, null, out var point))
                 return false;
 
             for (var i = 0; i < holeCount; i++)

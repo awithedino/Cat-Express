@@ -30,6 +30,9 @@ namespace CatExpress.Game
 
         public event Action Tapped;
         public bool IsVisible { get; private set; }
+        internal bool IsFullyHidden => group.alpha == 0f;
+
+        public void Bind(MochiStage stage) => avatar.Bind(stage);
 
         private void Awake()
         {

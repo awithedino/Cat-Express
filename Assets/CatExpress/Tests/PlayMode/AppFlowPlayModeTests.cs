@@ -43,6 +43,7 @@ namespace CatExpress.Tests
         public IEnumerator FreshBootContinuesInGameAndHomeResumesTheSavedLevel()
         {
             var save = new MemorySave();
+            save.Save(new SaveData { tutorialLevel1Done = true });
             UseSave(save);
             yield return OpenScene("Boot");
             yield return WaitForScene("Game");
@@ -159,6 +160,7 @@ namespace CatExpress.Tests
         public IEnumerator ShopConfirmationsAndSettingsPersistAndPurchasedBoostersReachGame()
         {
             var save = new MemorySave();
+            save.Save(new SaveData { tutorialLevel1Done = true });
             UseSave(save);
             yield return OpenScene("MainMenu");
             yield return null;
@@ -226,7 +228,9 @@ namespace CatExpress.Tests
         [UnityTest]
         public IEnumerator EmptyLivesBlockPlayAndRefillsReturnToTheSavedLevel()
         {
-            UseSave(new MemorySave());
+            var save = new MemorySave();
+            save.Save(new SaveData { tutorialLevel1Done = true });
+            UseSave(save);
             yield return OpenScene("MainMenu");
             yield return null;
             yield return WaitForScene("MainMenu");
@@ -347,6 +351,7 @@ namespace CatExpress.Tests
         public IEnumerator ADebugJumpPlaysAnyLevelWithoutTouchingProgressOrHearts()
         {
             var save = new MemorySave();
+            save.Save(new SaveData { tutorialLevel1Done = true });
             UseSave(save);
             yield return OpenScene("Boot");
             yield return WaitForScene("Game");

@@ -1,5 +1,6 @@
 using System;
 using CatExpress.Core.Bots;
+using CatExpress.Core.Flow;
 using CatExpress.Core.Layout;
 using CatExpress.Core.LevelData;
 using CatExpress.Core.Sim;
@@ -49,16 +50,22 @@ namespace CatExpress.Game
         private bool appSession;
         private bool attemptInteracted;
         private Action pendingExit;
+        private TutorialTaps tapPolicy;
+        private int allowedTrainId = -1;
 
         public Simulation CurrentSimulation { get; private set; }
         public int LevelIndex => levelIndex;
         public int LevelCount => database.Count;
         public bool IsPaused { get; private set; }
+        public bool TutorialHold { get; set; }
+        public bool HoldResult { get; set; }
+        internal bool IsTutorialEligibleAttempt => appSession && autoplay == null;
+        public event Action<Simulation> LevelLoaded;
         public event Action<SimEvent> EventDispatched;
         public event Action<Simulation> TickCompleted;
         public event Action<int, int> AutoplayTapped;
 
-        private bool Frozen => pendingExit != null || IsPaused;
+        private bool Frozen => pendingExit != null || IsPaused || TutorialHold;
         private bool CanOpenSettings => CurrentSimulation != null && !CurrentSimulation.Ended &&
             !Frozen && !AppFlow.IsTransitioning && !hud.ResultVisible && !hud.SettingsOpen;
 
@@ -131,6 +138,9 @@ namespace CatExpress.Game
             attemptInteracted = false;
             pendingExit = null;
             IsPaused = false;
+            TutorialHold = false;
+            HoldResult = false;
+            SetTapPolicy(TutorialTaps.Any, -1);
             var layout = pairedTunnels ? ReferenceLayout.ComputePaired(document.Def) : null;
             if (appSession)
             {
@@ -147,6 +157,13 @@ namespace CatExpress.Game
             displayedCrane = -1;
             RefreshHud();
             hud.SetSettingsAvailable(CanOpenSettings);
+            LevelLoaded?.Invoke(CurrentSimulation);
+        }
+
+        public void SetTapPolicy(TutorialTaps taps, int allowedTrainId)
+        {
+            tapPolicy = taps;
+            this.allowedTrainId = allowedTrainId;
         }
 
         public void SetPaused(bool paused)
@@ -278,10 +295,16 @@ namespace CatExpress.Game
                 || !board.TryCell(point, out var cell))
                 return TapResult.Ignored;
 
+            if (tapPolicy == TutorialTaps.None)
+                return TapResult.Ignored;
+
             foreach (var train in sim.Trains)
             {
                 if (train.State == TrainState.Idle && train.Def.Cells.Contains(cell))
                 {
+                    if (tapPolicy == TutorialTaps.OnlyTrain && train.Id != allowedTrainId)
+                        return TapResult.Ignored;
+
                     attemptInteracted = true;
                     var result = sim.Tap(train.Id);
 #if UNITY_EDITOR
@@ -311,7 +334,13 @@ namespace CatExpress.Game
             if (Frozen || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
-            CurrentSimulation.UseExtraLoop();
+            if (CurrentSimulation.UseExtraLoop())
+            {
+                ShowFeedback("Loop extended by two carriages.");
+                attemptInteracted = true;
+                if (appSession)
+                    AppFlow.SpendBooster(crane: false);
+            }
             DrainEvents();
             RefreshHud();
         }
@@ -400,14 +429,14 @@ namespace CatExpress.Game
             if (sim.Ended)
             {
                 resultRemaining -= seconds;
-                if (resultRemaining <= 0 && !hud.ResultVisible)
+                if (!HoldResult && resultRemaining <= 0 && !hud.ResultVisible)
                     hud.ShowResult(sim.Won, levelIndex + 1 == LevelCount, appSession && AppFlow.Economy.Hearts == 0);
 
                 return;
             }
 
             accumulated += Math.Min(seconds, TicksPerFrame * Simulation.Dt);
-            for (var i = 0; i < TicksPerFrame && accumulated >= Simulation.Dt && !sim.Ended; i++)
+            for (var i = 0; i < TicksPerFrame && accumulated >= Simulation.Dt && !sim.Ended && !TutorialHold; i++)
             {
                 accumulated -= Simulation.Dt;
                 if (autoplay != null)
@@ -446,12 +475,6 @@ namespace CatExpress.Game
                         break;
                     case SimEventKind.StuckHint:
                         ShowFeedback("Stuck! Try a booster below.");
-                        break;
-                    case SimEventKind.LoopExtended:
-                        ShowFeedback("Loop extended by two carriages.");
-                        attemptInteracted = true;
-                        if (appSession && autoplay == null)
-                            AppFlow.SpendBooster(crane: false);
                         break;
                     case SimEventKind.CraneLifted:
                         attemptInteracted = true;
