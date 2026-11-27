@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using CatExpress.Core.Flow;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -46,7 +45,7 @@ namespace CatExpress.Game
         {
             if (IsSessionActive) return;
             var transition = TransitionScreen.Ensure(prefab);
-            ISaveService service = new JsonFileSave(Path.Combine(Application.persistentDataPath, "cat-express-save.json"), economyTuning);
+            ISaveService service = new PlayerPrefsSave(PlayerPrefsSave.DefaultKey, economyTuning);
 #if UNITY_EDITOR
             if (editorSaveOverride != null)
                 service = editorSaveOverride;

@@ -1,8 +1,6 @@
 using System;
 using System.IO;
 using CatExpress.Core.Flow;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 
 namespace CatExpress.Game
 {
@@ -22,42 +20,9 @@ namespace CatExpress.Game
             var text = File.ReadAllText(path);
             try
             {
-                var json = JObject.Parse(text);
-                var version = json["version"];
-                if (version == null || version.Type != JTokenType.Integer) throw new FormatException("Missing save version.");
-                var number = (int)version;
-                if (number > SaveData.CurrentVersion) throw new NotSupportedException("Save was written by a newer version.");
-                if (number < 0) throw new FormatException("Invalid save version.");
-                if (number < 1) json["version"] = 1;
-                if (number < 2)
-                {
-                    json["coins"] = tuning.StartingCoins;
-                    json["hearts"] = tuning.MaxHearts;
-                    json["nextHeartUtc"] = 0;
-                    json["firstRefillFree"] = true;
-                    json["crane"] = tuning.StartingCrane;
-                    json["extraLoop"] = tuning.StartingExtraLoop;
-                    json["soundEnabled"] = true;
-                    json["musicEnabled"] = true;
-                    json["hapticsEnabled"] = true;
-                    json["reducedMotion"] = false;
-                    json["version"] = 2;
-                }
-                if ((json["hasLaunched"] != null && json["hasLaunched"].Type != JTokenType.Boolean) ||
-                    (json["currentLevelId"] != null && json["currentLevelId"].Type != JTokenType.String) ||
-                    (json["playlistCompleted"] != null && json["playlistCompleted"].Type != JTokenType.Boolean))
-                    throw new FormatException("Invalid save fields.");
-                foreach (var key in new[] { "coins", "hearts", "nextHeartUtc", "crane", "extraLoop" })
-                    if (json[key] == null || json[key].Type != JTokenType.Integer) throw new FormatException("Invalid economy field: " + key);
-                foreach (var key in new[] { "firstRefillFree", "soundEnabled", "musicEnabled", "hapticsEnabled", "reducedMotion" })
-                    if (json[key] == null || json[key].Type != JTokenType.Boolean) throw new FormatException("Invalid economy field: " + key);
-                var result = json.ToObject<SaveData>();
-                if (result == null || result.currentLevelId == null || result.coins < 0 || result.hearts < 0 ||
-                    result.nextHeartUtc < 0 || result.crane < 0 || result.extraLoop < 0)
-                    throw new FormatException("Invalid save data.");
-                return result;
+                return SaveJson.Decode(text, tuning);
             }
-            catch (Exception ex) when (ex is JsonException || ex is FormatException || ex is OverflowException || ex is ArgumentException)
+            catch (Exception ex) when (SaveJson.IsCorrupt(ex))
             {
                 File.Copy(path, path + ".corrupt", true);
                 return tuning.NewSave();
@@ -70,7 +35,7 @@ namespace CatExpress.Game
             var directory = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
             var temp = path + ".tmp";
-            File.WriteAllText(temp, JsonConvert.SerializeObject(data));
+            File.WriteAllText(temp, SaveJson.Encode(data));
             if (File.Exists(path)) File.Replace(temp, path, null);
             else File.Move(temp, path);
         }
