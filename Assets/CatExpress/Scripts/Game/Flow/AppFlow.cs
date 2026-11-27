@@ -13,7 +13,6 @@ namespace CatExpress.Game
 {
     public static class AppFlow
     {
-        private const string SplashScene = "Assets/CatExpress/Scenes/Splash.unity";
         private const string MenuScene = "Assets/CatExpress/Scenes/MainMenu.unity";
         private const string GameScene = "Assets/CatExpress/Scenes/Game.unity";
         private static ISaveService saves;
@@ -140,9 +139,7 @@ namespace CatExpress.Game
             return true;
         }
 
-        internal static bool OpenSplash() => LoadScene(SplashScene, false);
         internal static bool EnterGame() => LoadScene(GameScene, true);
-        internal static bool RouteFromSplash() => FlowRules.StartsAtGame(progress) ? EnterGame() : LoadScene(MenuScene, false);
 
         internal static bool OpenFromBoot(float startedAt, float minimumSeconds)
         {
