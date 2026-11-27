@@ -45,13 +45,6 @@ namespace CatExpress.EditorTools
             root.AddComponent<GraphicRaycaster>();
             var panel = root.AddComponent<CheatPanel>();
 
-            var open = Button(res, root.transform, "OpenButton", "DBG", 32, new Color(0.1f, 0.1f, 0.14f, 0.7f));
-            var openRt = (RectTransform)open.transform;
-            openRt.anchorMin = openRt.anchorMax = new Vector2(0f, 0.5f);
-            openRt.pivot = new Vector2(0f, 0.5f);
-            openRt.sizeDelta = new Vector2(120f, 80f);
-            openRt.anchoredPosition = Vector2.zero;
-
             var window = new GameObject("Window", typeof(RectTransform), typeof(Image));
             window.transform.SetParent(root.transform, false);
             window.GetComponent<Image>().color = Dark;
@@ -133,7 +126,6 @@ namespace CatExpress.EditorTools
             var so = new SerializedObject(panel);
             so.FindProperty("window").objectReferenceValue = window;
             so.FindProperty("body").objectReferenceValue = body;
-            so.FindProperty("openButton").objectReferenceValue = open;
             so.FindProperty("closeButton").objectReferenceValue = close;
             so.FindProperty("collapseButton").objectReferenceValue = collapse;
             so.FindProperty("collapseLabel").objectReferenceValue = collapse.GetComponentInChildren<TMP_Text>();

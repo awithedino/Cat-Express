@@ -21,8 +21,6 @@ namespace CatExpress.Game
         private GameObject window;
         [SerializeField, Tooltip("Everything under the title bar; hidden while the window is collapsed.")]
         private GameObject body;
-        [SerializeField, Tooltip("Small button that opens the window.")]
-        private Button openButton;
         [SerializeField, Tooltip("Closes the window.")]
         private Button closeButton;
         [SerializeField, Tooltip("Collapses or expands the body.")]
@@ -66,6 +64,13 @@ namespace CatExpress.Game
         private float refreshSeconds = 0.25f;
 #pragma warning restore 0414, 0649
 
+        public void Open()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            SetOpen(true);
+#endif
+        }
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         private readonly List<string> ids = new List<string>();
         private readonly List<Button> listButtons = new List<Button>();
@@ -77,7 +82,7 @@ namespace CatExpress.Game
         private void Awake()
         {
             Require(game, nameof(game)); Require(window, nameof(window)); Require(body, nameof(body));
-            Require(openButton, nameof(openButton)); Require(closeButton, nameof(closeButton));
+            Require(closeButton, nameof(closeButton));
             Require(collapseButton, nameof(collapseButton)); Require(collapseLabel, nameof(collapseLabel));
             Require(stateText, nameof(stateText)); Require(resultText, nameof(resultText));
             Require(stepBack10, nameof(stepBack10)); Require(stepBack1, nameof(stepBack1));
@@ -87,7 +92,6 @@ namespace CatExpress.Game
             Require(goButton, nameof(goButton)); Require(listContent, nameof(listContent));
             Require(listTemplate, nameof(listTemplate));
 
-            openButton.onClick.AddListener(() => SetOpen(true));
             closeButton.onClick.AddListener(() => SetOpen(false));
             collapseButton.onClick.AddListener(ToggleCollapse);
             stepBack10.onClick.AddListener(() => Step(-10));
@@ -123,7 +127,7 @@ namespace CatExpress.Game
             if (dt > 0f)
                 fps = Mathf.Lerp(fps, 1f / dt, 0.1f);
 
-            if (Input.GetKeyDown(KeyCode.F1) || (Input.touchCount >= 3 && Input.GetTouch(2).phase == TouchPhase.Began))
+            if (Input.GetKeyDown(KeyCode.F1))
                 SetOpen(!IsOpen);
 
             if (IsOpen && Time.unscaledTime >= nextRefresh)
@@ -138,7 +142,6 @@ namespace CatExpress.Game
         private void SetOpen(bool open)
         {
             window.SetActive(open);
-            openButton.gameObject.SetActive(!open);
             nextRefresh = 0f;
         }
 
