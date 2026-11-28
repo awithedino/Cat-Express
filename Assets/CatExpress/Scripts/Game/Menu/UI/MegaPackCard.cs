@@ -17,8 +17,9 @@ namespace SandDrop
         {
             if (counts == null || counts.Length != 3) throw new InvalidOperationException(name + " (MegaPackCard): the field 'counts' needs three labels.");
             UiParts.Need(counts[0], this, nameof(counts) + "[0]").text = $"Crane x{eachCount}";
-            UiParts.Need(counts[1], this, nameof(counts) + "[1]").text = $"+2 Loop x{eachCount}";
-            counts[2].transform.parent.gameObject.SetActive(false);
+            UiParts.Need(counts[1], this, nameof(counts) + "[1]").text = $"Station Bell x{eachCount}";
+            counts[2].transform.parent.gameObject.SetActive(true);
+            UiParts.Need(counts[2], this, nameof(counts) + "[2]").text = $"Treat x{eachCount}";
             UiParts.Need(price, this, nameof(price)).text = coinPrice.ToString();
             var button = UiParts.Need(buyButton, this, nameof(buyButton));
             button.onClick.RemoveAllListeners();

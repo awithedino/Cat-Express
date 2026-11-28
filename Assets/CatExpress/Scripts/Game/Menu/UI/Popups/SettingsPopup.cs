@@ -1,5 +1,6 @@
 using System;
 using CatExpress.Game;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -17,8 +18,12 @@ namespace SandDrop
         ToggleRow musicRow;
         [SerializeField, Tooltip("Reduce motion control.")]
         ToggleRow motionRow;
+        [SerializeField, Tooltip("Optional version label shown at the bottom of the popup.")]
+        TMP_Text versionText;
         [SerializeField, Min(0f), Tooltip("Panel height while Restart or Home is shown and Privacy is hidden, so the buttons sit below the last row.")]
-        float heightWithButtons = 1468f;
+        float heightWithButtons = 920f;
+        [SerializeField, Min(0f), Tooltip("Panel height while only one action button (Restart or Home) is shown.")]
+        float heightWithOneButton = 920f;
 
         float _menuHeight;
 
@@ -28,13 +33,21 @@ namespace SandDrop
             Wire(privacyButton, () => onPrivacy?.Invoke(), nameof(privacyButton));
             Wire(restartButton, () => { Close(); onRestart?.Invoke(); }, nameof(restartButton));
             Wire(homeButton, () => { Close(); onHome?.Invoke(); }, nameof(homeButton));
-            restartButton.gameObject.SetActive(onRestart != null);
-            homeButton.gameObject.SetActive(onHome != null);
+            if (versionText != null)
+                versionText.text = "v" + Application.version;
+            bool showRestart = onRestart != null;
+            bool showHome = onHome != null;
+            restartButton.gameObject.SetActive(showRestart);
+            homeButton.gameObject.SetActive(showHome);
+            if (restartButton.transform.parent != null && restartButton.transform.parent != transform)
+                restartButton.transform.parent.gameObject.SetActive(showRestart || showHome);
             privacyButton.gameObject.SetActive(onPrivacy != null);
             var root = (RectTransform)transform;
             if (_menuHeight <= 0f)
                 _menuHeight = root.rect.height;
-            root.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, onRestart != null || onHome != null ? heightWithButtons : _menuHeight);
+            int actionCount = (showRestart ? 1 : 0) + (showHome ? 1 : 0);
+            float targetHeight = actionCount >= 2 ? heightWithButtons : (actionCount == 1 ? heightWithOneButton : _menuHeight);
+            root.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, targetHeight);
             Need(vibrationRow, nameof(vibrationRow)).Bind(() => AppFlow.HapticsEnabled,
                 on => AppFlow.SetSettings(AppFlow.SoundEnabled, AppFlow.MusicEnabled, on, AppFlow.ReducedMotion));
             Need(soundsRow, nameof(soundsRow)).Bind(() => AppFlow.SoundEnabled,

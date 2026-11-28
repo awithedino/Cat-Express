@@ -61,17 +61,16 @@ namespace SandDrop
             {
                 var pack = packs[i];
                 var tile = UiParts.Need(boosterTiles[i], this, nameof(boosterTiles) + "[" + i + "]");
-                tile.gameObject.SetActive(pack.id != BoosterId.Flare);
-                if (pack.id != BoosterId.Flare)
-                {
-                    var label = pack.id == BoosterId.SelectAny ? "Crane" : "+2 Loop";
-                    tile.Bind(label, pack.count, pack.coinPrice, () => BuyBoosters(pack.coinPrice, pack.count, pack.id));
-                }
+                tile.gameObject.SetActive(true);
+                var label = pack.id == BoosterId.SelectAny ? "Crane"
+                    : pack.id == BoosterId.Swap ? "Station Bell"
+                    : "Treat";
+                tile.Bind(label, pack.count, pack.coinPrice, () => BuyBoosters(pack.coinPrice, pack.count, pack.id));
             }
 
             var mega = config.Mega;
             UiParts.Need(megaCard, this, nameof(megaCard)).Bind(mega.eachCount, mega.coinPrice,
-                () => BuyBoosters(mega.coinPrice, mega.eachCount, BoosterId.SelectAny, BoosterId.Swap));
+                () => BuyBoosters(mega.coinPrice, mega.eachCount, BoosterId.SelectAny, BoosterId.Swap, BoosterId.Flare));
         }
 
         void BuyBoosters(int price, int count, params BoosterId[] ids)

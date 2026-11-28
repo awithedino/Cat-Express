@@ -35,9 +35,11 @@ namespace CatExpress.Game
         private float failPanelDelay = 0.7f;
         [SerializeField, Min(0), Tooltip("Total seconds stuck before the revive offer, including the simulation grace period.")]
         private float reviveAfterStuckSeconds = 1f;
+        [SerializeField, Min(0), Tooltip("Seconds of inactivity before pulsing a free train hint (0 disables).")]
+        private float idleHintSeconds = 10f;
 
         private const int TicksPerFrame = 3;
-        private const int ReviveSlots = 2;
+        private const int MinReviveSlots = 3;
         private LevelDocument document;
         private ReplayBot autoplay;
 #if UNITY_EDITOR
@@ -46,10 +48,17 @@ namespace CatExpress.Game
         private double accumulated;
         private double feedbackRemaining;
         private double resultRemaining;
+        private double idleSeconds;
         private int levelIndex;
+        private int pendingReviveSlots = MinReviveSlots;
         private int displayedCrane = -1;
-        private int displayedExtra = -1;
-        private bool displayedArmed;
+        private int displayedBell = -1;
+        private int displayedTreat = -1;
+        private bool displayedCraneFree;
+        private bool displayedBellFree;
+        private bool displayedTreatFree;
+        private bool displayedCraneArmed;
+        private bool displayedTreatArmed;
         private bool appSession;
         private bool attemptInteracted;
         private bool reviveUsed;
@@ -89,8 +98,8 @@ namespace CatExpress.Game
         {
             hud.RestartRequested += RestartWithTransition;
             hud.CraneRequested += ArmCrane;
-            hud.ExtraLoopRequested += UseExtraLoop;
-            hud.HintRequested += RequestHint;
+            hud.StationBellRequested += UseStationBell;
+            hud.TreatRequested += ArmTreat;
             hud.ResultAccepted += AcceptResult;
             hud.ReviveRequested += ReviveAttempt;
             hud.GiveUpRequested += GiveUp;
@@ -102,8 +111,8 @@ namespace CatExpress.Game
         {
             hud.RestartRequested -= RestartWithTransition;
             hud.CraneRequested -= ArmCrane;
-            hud.ExtraLoopRequested -= UseExtraLoop;
-            hud.HintRequested -= RequestHint;
+            hud.StationBellRequested -= UseStationBell;
+            hud.TreatRequested -= ArmTreat;
             hud.ResultAccepted -= AcceptResult;
             hud.ReviveRequested -= ReviveAttempt;
             hud.GiveUpRequested -= GiveUp;
@@ -147,6 +156,8 @@ namespace CatExpress.Game
             accumulated = 0;
             feedbackRemaining = 0;
             resultRemaining = 0;
+            idleSeconds = 0;
+            pendingReviveSlots = MinReviveSlots;
             autoplay = null;
             attemptInteracted = false;
             reviveUsed = false;
@@ -163,7 +174,8 @@ namespace CatExpress.Game
             {
                 var economy = AppFlow.Economy;
                 CurrentSimulation = new Simulation(document.Def, layout,
-                    craneBoosters: economy.Crane, extraLoopBoosters: economy.ExtraLoop);
+                    craneBoosters: economy.Crane, stationBellBoosters: economy.StationBell, treatBoosters: economy.Treat,
+                    freeCrane: economy.FirstCraneFree, freeStationBell: economy.FirstStationBellFree, freeTreat: economy.FirstTreatFree);
             }
             else
                 CurrentSimulation = new Simulation(document.Def, layout);
@@ -300,13 +312,14 @@ namespace CatExpress.Game
                 CloseOutcomePreview();
                 return;
             }
-            if (!awaitingRevive || AppFlow.IsTransitioning || !CurrentSimulation.TryReviveWithSlots(ReviveSlots))
+            if (!awaitingRevive || AppFlow.IsTransitioning || !CurrentSimulation.TryReviveWithSlots(pendingReviveSlots))
                 return;
 
             // The rewarded action is simulated locally, as with the current lives offer.
             reviveUsed = true;
             awaitingRevive = false;
             accumulated = 0;
+            idleSeconds = 0;
             hud.HideResult();
             DrainEvents();
             RefreshHud();
@@ -367,8 +380,30 @@ namespace CatExpress.Game
         public TapResult TapScreenPoint(Vector2 position)
         {
             var sim = CurrentSimulation;
-            if (sim == null || Frozen || AppFlow.IsTransitioning || autoplay != null || sim.Ended || !boardCamera.TryBoardPoint(position, out var point)
-                || !board.TryCell(point, out var cell))
+            if (sim == null || Frozen || AppFlow.IsTransitioning || autoplay != null || sim.Ended)
+                return TapResult.Ignored;
+
+            if (sim.TreatArmed)
+            {
+                idleSeconds = 0;
+                if (tapPolicy == TutorialTaps.Any && board.TryStation(position, boardCamera, out var stationIndex) &&
+                    sim.UseTreat(stationIndex))
+                {
+                    attemptInteracted = true;
+                    DrainEvents();
+                    RefreshHud();
+                }
+                else
+                {
+                    sim.ArmTreat();
+                    DrainEvents();
+                    RefreshHud();
+                }
+
+                return TapResult.Ignored;
+            }
+
+            if (!boardCamera.TryBoardPoint(position, out var point) || !board.TryCell(point, out var cell))
                 return TapResult.Ignored;
 
             if (tapPolicy == TutorialTaps.None)
@@ -381,6 +416,7 @@ namespace CatExpress.Game
                     if (tapPolicy == TutorialTaps.OnlyTrain && train.Id != allowedTrainId)
                         return TapResult.Ignored;
 
+                    idleSeconds = 0;
                     attemptInteracted = true;
                     var result = sim.Tap(train.Id);
 #if UNITY_EDITOR
@@ -400,35 +436,43 @@ namespace CatExpress.Game
             if (Frozen || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
+            idleSeconds = 0;
             CurrentSimulation.ArmCrane();
             DrainEvents();
             RefreshHud();
         }
 
-        private void UseExtraLoop()
+        private void UseStationBell()
         {
             if (Frozen || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
-            if (CurrentSimulation.UseExtraLoop())
+            idleSeconds = 0;
+            if (CurrentSimulation.UseStationBell())
             {
-                ShowFeedback("Loop extended by two carriages.");
+                ShowFeedback("Stations switched!");
                 attemptInteracted = true;
                 if (appSession)
-                    AppFlow.SpendBooster(crane: false);
+                    AppFlow.SpendBooster(BoosterType.StationBell);
             }
+            else
+            {
+                ShowFeedback("No better station in the timetable.");
+            }
+
             DrainEvents();
             RefreshHud();
         }
 
-        private void RequestHint()
+        private void ArmTreat()
         {
             if (Frozen || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
 
-            if (CurrentSimulation.RequestHint() < 0)
-                ShowFeedback("No train can leave and fit.");
+            idleSeconds = 0;
+            CurrentSimulation.ArmTreat();
             DrainEvents();
+            RefreshHud();
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -497,7 +541,7 @@ namespace CatExpress.Game
                     hud.ShowResult(false, false);
                     break;
                 case MochiAction.ReviveCoverMouth:
-                    hud.ShowRevive();
+                    hud.ShowRevive(CurrentSimulation.RecommendedReviveSlots(MinReviveSlots));
                     break;
                 default:
                     return "Choose Win, Lose or Revive.";
@@ -540,7 +584,7 @@ namespace CatExpress.Game
                 if (!HoldResult && resultRemaining <= 0 && !hud.ResultVisible)
                 {
                     if (awaitingRevive)
-                        hud.ShowRevive();
+                        hud.ShowRevive(pendingReviveSlots);
                     else
                         ShowOutcome();
                 }
@@ -570,8 +614,44 @@ namespace CatExpress.Game
                 TickCompleted?.Invoke(sim);
             }
 
+            UpdateIdleHint(sim, seconds);
             board.Draw(sim);
             RefreshHud();
+        }
+
+        private void UpdateIdleHint(Simulation sim, double seconds)
+        {
+            if (sim.Ended || TutorialHold || tapPolicy != TutorialTaps.Any || autoplay != null || idleHintSeconds <= 0f)
+            {
+                idleSeconds = 0;
+                return;
+            }
+
+            if (sim.Flyers.Count > 0 || sim.CraneArmed || sim.TreatArmed || sim.HintTrainId >= 0 || AnyTrainMoving(sim))
+            {
+                idleSeconds = 0;
+                return;
+            }
+
+            idleSeconds += seconds;
+            if (idleSeconds >= idleHintSeconds)
+            {
+                idleSeconds = 0;
+                sim.RequestHint();
+                DrainEvents();
+            }
+        }
+
+        private static bool AnyTrainMoving(Simulation sim)
+        {
+            for (var i = 0; i < sim.Trains.Count; i++)
+            {
+                var state = sim.Trains[i].State;
+                if (state == TrainState.Exit || state == TrainState.Emerge || state == TrainState.Depot)
+                    return true;
+            }
+
+            return false;
         }
 
         private void DrainEvents()
@@ -583,13 +663,16 @@ namespace CatExpress.Game
                     case SimEventKind.Toot:
                         ShowFeedback("Toot! Another train is in the way.");
                         break;
-                    case SimEventKind.NoRoom:
-                        ShowFeedback("No room on the loop!");
-                        break;
                     case SimEventKind.CraneLifted:
                         attemptInteracted = true;
                         if (appSession && autoplay == null)
-                            AppFlow.SpendBooster(crane: true);
+                            AppFlow.SpendBooster(BoosterType.Crane);
+                        break;
+                    case SimEventKind.TreatUsed:
+                        attemptInteracted = true;
+                        ShowFeedback("Treat served!");
+                        if (appSession && autoplay == null)
+                            AppFlow.SpendBooster(BoosterType.Treat);
                         break;
                     case SimEventKind.Won:
                         resultRemaining = winPanelDelay;
@@ -600,6 +683,7 @@ namespace CatExpress.Game
                         awaitingRevive = hud.HasRevivePanel && !reviveUsed && autoplay == null;
                         if (awaitingRevive)
                         {
+                            pendingReviveSlots = CurrentSimulation.RecommendedReviveSlots(MinReviveSlots);
                             var graceSeconds = CurrentSimulation.Tuning.StuckGraceTicks * Simulation.Dt;
                             resultRemaining = Math.Max(0d, reviveAfterStuckSeconds - graceSeconds);
                         }
@@ -620,12 +704,27 @@ namespace CatExpress.Game
         private void RefreshHud()
         {
             var sim = CurrentSimulation;
-            if (sim.CraneBoosters != displayedCrane || sim.ExtraLoopBoosters != displayedExtra || sim.CraneArmed != displayedArmed)
+            if (sim.CraneBoosters != displayedCrane ||
+                sim.StationBellBoosters != displayedBell ||
+                sim.TreatBoosters != displayedTreat ||
+                sim.FreeCraneAvailable != displayedCraneFree ||
+                sim.FreeStationBellAvailable != displayedBellFree ||
+                sim.FreeTreatAvailable != displayedTreatFree ||
+                sim.CraneArmed != displayedCraneArmed ||
+                sim.TreatArmed != displayedTreatArmed)
             {
-                hud.SetBoosters(sim.CraneBoosters, sim.CraneArmed, sim.ExtraLoopBoosters);
+                hud.SetBoosters(
+                    sim.CraneBoosters, sim.FreeCraneAvailable, sim.CraneArmed,
+                    sim.StationBellBoosters, sim.FreeStationBellAvailable,
+                    sim.TreatBoosters, sim.FreeTreatAvailable, sim.TreatArmed);
                 displayedCrane = sim.CraneBoosters;
-                displayedExtra = sim.ExtraLoopBoosters;
-                displayedArmed = sim.CraneArmed;
+                displayedBell = sim.StationBellBoosters;
+                displayedTreat = sim.TreatBoosters;
+                displayedCraneFree = sim.FreeCraneAvailable;
+                displayedBellFree = sim.FreeStationBellAvailable;
+                displayedTreatFree = sim.FreeTreatAvailable;
+                displayedCraneArmed = sim.CraneArmed;
+                displayedTreatArmed = sim.TreatArmed;
             }
         }
 

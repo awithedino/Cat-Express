@@ -101,9 +101,9 @@ namespace CatExpress.Game
 
         public static bool TryRefillHearts() => Commit(data => EconomyRules.Refill(data, economyTuning, UtcNow()));
         public static bool GrantHeart() => Commit(data => EconomyRules.GrantHeart(data, economyTuning, UtcNow()));
-        public static bool TryBuyBoosters(int price, int crane, int extraLoop) => Commit(data => EconomyRules.Buy(data, price, crane, extraLoop));
-        public static bool GrantDemoPurchase(int coins, int crane, int extraLoop) => Commit(data => EconomyRules.Grant(data, coins, crane, extraLoop));
-        public static bool SpendBooster(bool crane) => Commit(data => EconomyRules.SpendBooster(data, crane));
+        public static bool TryBuyBoosters(int price, int crane, int stationBell, int treat) => Commit(data => EconomyRules.Buy(data, price, crane, stationBell, treat));
+        public static bool GrantDemoPurchase(int coins, int crane, int stationBell, int treat) => Commit(data => EconomyRules.Grant(data, coins, crane, stationBell, treat));
+        public static bool SpendBooster(BoosterType booster) => Commit(data => EconomyRules.SpendBooster(data, booster));
         public static bool LoseHeart() => Commit(data => EconomyRules.LoseHeart(data, economyTuning, UtcNow()));
 
         public static void SetSettings(bool sound, bool music, bool haptics, bool reducedMotion)

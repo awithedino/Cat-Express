@@ -35,6 +35,17 @@ namespace CatExpress.Game
         private Color previousColor;
         private int previousRequired = -1;
         private int previousHave = -1;
+        private bool previousHighlighted;
+
+        public bool ContainsWorldPoint(Vector3 worldPoint, float padding = 0.08f)
+        {
+            if (platform == null)
+                return false;
+
+            var bounds = platform.bounds;
+            return worldPoint.x >= bounds.min.x - padding && worldPoint.x <= bounds.max.x + padding &&
+                   worldPoint.z >= bounds.min.z - padding && worldPoint.z <= bounds.max.z + padding;
+        }
 
         public void SetDepth(float depth)
         {
@@ -69,18 +80,21 @@ namespace CatExpress.Game
             return Mathf.Min(seatSize, byWidth, byDepth);
         }
 
-        public void Draw(Color color, int required, int have)
+        public void Draw(Color color, int required, int have, bool highlighted = false)
         {
-            if (required == previousRequired && have == previousHave && color == previousColor)
+            if (required == previousRequired && have == previousHave && color == previousColor && highlighted == previousHighlighted)
                 return;
 
             previousColor = color;
             previousRequired = required;
             previousHave = have;
+            previousHighlighted = highlighted;
             if (properties == null)
                 properties = new MaterialPropertyBlock();
 
             var deckColor = required > 0 ? color * coatBrightness : color;
+            if (highlighted)
+                deckColor = Color.Lerp(deckColor, Color.white, 0.35f);
             deckColor.a = color.a;
             properties.SetColor(BaseColor, deckColor);
             platform.SetPropertyBlock(properties);

@@ -19,7 +19,7 @@ namespace CatExpress.Game
                 case TrainState.Emerge:
                     return train.Route.PointAt(train.RouteDistance - offset);
                 case TrainState.Depot:
-                    if (train.DepotDistance >= offset)
+                    if (train.SkippedLoopToDepot || train.DepotDistance >= offset)
                         return new Point2(layout.X1 + layout.R + train.DepotDistance - offset, layout.Yc);
                     break;
             }
@@ -29,6 +29,10 @@ namespace CatExpress.Game
                 ? train.Route.PointAt(train.Route.Length - behindJoin)
                 : layout.LoopPointAt(train.HeadS - offset);
         }
+
+        /// <summary>A car of a train being set onto its route at <c>RouteDistance</c>.</summary>
+        internal static Point2 RailPlacedCar(Train train, ReferenceLayout layout, double offset) =>
+            train.Route.PointAt(Math.Max(0, train.RouteDistance - offset));
 
         internal static Point2 Parked(Train train, ReferenceLayout layout, double offset)
         {

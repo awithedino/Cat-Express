@@ -173,20 +173,20 @@ namespace CatExpress.Tests
         }
 
         [Test]
-        public void ExtraLoop_8_AddsTwoCarsOnce()
+        public void StationBell_FlipsMismatchedStationOnce()
         {
-            var sim = CreateSimulation(TinyLevel(cap: 3));
-            Assert.IsTrue(sim.UseExtraLoop());
-            Assert.AreEqual(5, sim.Cap);
-            Assert.IsFalse(sim.UseExtraLoop());
-            Assert.AreEqual(5, sim.Cap);
+            var sim = CreateSimulation(LoadDoc("lvl-0019").Def);
+            var first = sim.Trains.First(t => sim.Probe(t, out _) && sim.Stations.All(s => s.Color != t.Color));
+            sim.Tap(first.Id);
+            Assert.IsTrue(sim.UseStationBell());
+            Assert.AreEqual(0, sim.StationBellBoosters);
         }
 
         // Without boosters a loop with no room ends the attempt once the stuck check runs out (GDD 6.6).
         static Simulation JammedSimulation()
         {
             var level = TinyLevel(cap: 0);
-            var sim = new Simulation(level, ReferenceLayout.ComputePaired(level), craneBoosters: 0, extraLoopBoosters: 0);
+            var sim = new Simulation(level, ReferenceLayout.ComputePaired(level), craneBoosters: 0, stationBellBoosters: 0, treatBoosters: 0);
             for (var i = 0; i < 2000 && !sim.Ended; i++)
                 sim.Tick();
             Assert.IsTrue(sim.Ended && !sim.Won, "a stuck loop with no boosters ends the attempt as lost");

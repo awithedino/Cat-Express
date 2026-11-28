@@ -21,14 +21,16 @@ namespace CatExpress.Game
         private SandDrop.PopupManager popups;
         [SerializeField, Tooltip("Arm or cancel the crane.")]
         private Button crane;
-        [SerializeField, Tooltip("Increase the loop capacity.")]
-        private Button extraLoop;
-        [SerializeField, Tooltip("Show a hint.")]
-        private Button hint;
+        [SerializeField, Tooltip("Flip mismatched open stations using the timetable.")]
+        private Button stationBell;
+        [SerializeField, Tooltip("Arm or cancel the treat booster.")]
+        private Button treat;
         [SerializeField, Tooltip("Crane button text including its state and stock.")]
         private TMP_Text craneLabel;
-        [SerializeField, Tooltip("Extra Loop button text including its stock.")]
-        private TMP_Text extraLoopLabel;
+        [SerializeField, Tooltip("Station Bell button text including its stock.")]
+        private TMP_Text stationBellLabel;
+        [SerializeField, Tooltip("Treat button text including its state and stock.")]
+        private TMP_Text treatLabel;
         [SerializeField, Tooltip("Shared backdrop and popup panel.")]
         private GameObject result;
         [SerializeField, Tooltip("Outcome title and action label.")]
@@ -51,8 +53,8 @@ namespace CatExpress.Game
 
         public event Action RestartRequested;
         public event Action CraneRequested;
-        public event Action ExtraLoopRequested;
-        public event Action HintRequested;
+        public event Action StationBellRequested;
+        public event Action TreatRequested;
         public event Action ResultAccepted;
         public event Action ReviveRequested;
         public event Action GiveUpRequested;
@@ -74,8 +76,8 @@ namespace CatExpress.Game
             if (restart != null)
                 restart.onClick.AddListener(Restart);
             crane.onClick.AddListener(Crane);
-            extraLoop.onClick.AddListener(ExtraLoop);
-            hint.onClick.AddListener(Hint);
+            stationBell.onClick.AddListener(StationBell);
+            treat.onClick.AddListener(Treat);
             resultAction.onClick.AddListener(Accept);
             if (home != null)
                 home.onClick.AddListener(OpenHome);
@@ -96,8 +98,8 @@ namespace CatExpress.Game
             if (restart != null)
                 restart.onClick.RemoveListener(Restart);
             crane.onClick.RemoveListener(Crane);
-            extraLoop.onClick.RemoveListener(ExtraLoop);
-            hint.onClick.RemoveListener(Hint);
+            stationBell.onClick.RemoveListener(StationBell);
+            treat.onClick.RemoveListener(Treat);
             resultAction.onClick.RemoveListener(Accept);
             if (home != null)
                 home.onClick.RemoveListener(OpenHome);
@@ -115,8 +117,8 @@ namespace CatExpress.Game
 
         private void Restart() => RestartRequested?.Invoke();
         private void Crane() => CraneRequested?.Invoke();
-        private void ExtraLoop() => ExtraLoopRequested?.Invoke();
-        private void Hint() => HintRequested?.Invoke();
+        private void StationBell() => StationBellRequested?.Invoke();
+        private void Treat() => TreatRequested?.Invoke();
         private void Accept() => ResultAccepted?.Invoke();
         private void Revive() => ReviveRequested?.Invoke();
         private void GiveUp() => GiveUpRequested?.Invoke();
@@ -163,18 +165,35 @@ namespace CatExpress.Game
             SetFeedback(string.Empty);
         }
 
-        public void SetBoosters(int craneCount, bool armed, int extraCount)
+        public void SetBoosters(int craneCount, bool craneFree, bool craneArmed,
+            int bellCount, bool bellFree, int treatCount, bool treatFree, bool treatArmed)
         {
-            craneLabel.SetText(armed ? "Cancel Crane" : "Crane  x{0:0}", craneCount);
-            extraLoopLabel.SetText("+2 Loop  x{0:0}", extraCount);
-            crane.interactable = craneCount > 0;
-            extraLoop.interactable = extraCount > 0;
+            craneLabel.SetText(craneArmed ? "X" : (craneFree ? "FREE" : "{0:0}"), craneCount);
+            stationBellLabel.SetText(bellFree ? "FREE" : "{0:0}", bellCount);
+            treatLabel.SetText(treatArmed ? "X" : (treatFree ? "FREE" : "{0:0}"), treatCount);
+            crane.interactable = craneCount > 0 || craneFree;
+            stationBell.interactable = bellCount > 0 || bellFree;
+            treat.interactable = treatCount > 0 || treatFree;
+            SetBoosterArmed(crane, craneArmed);
+            SetBoosterArmed(stationBell, false);
+            SetBoosterArmed(treat, treatArmed);
+        }
+
+        private static void SetBoosterArmed(Button button, bool armed)
+        {
+            if (button == null)
+                return;
+
+            button.transform.localScale = armed ? Vector3.one * 1.12f : Vector3.one;
+            if (button.image != null)
+                button.image.color = Color.white;
         }
 
         public void SetBoostersVisible(bool visible)
         {
             crane.gameObject.SetActive(visible);
-            extraLoop.gameObject.SetActive(visible);
+            stationBell.gameObject.SetActive(visible);
+            treat.gameObject.SetActive(visible);
         }
 
         public void SetFeedback(string message)
@@ -200,7 +219,7 @@ namespace CatExpress.Game
                 outcome.Hide();
         }
 
-        internal void ShowRevive() => outcome.ShowRevive();
+        internal void ShowRevive(int extraSlots = 3) => outcome.ShowRevive(extraSlots);
 
         public void ShowResult(bool won, bool lastLevel, bool needsLives = false)
         {

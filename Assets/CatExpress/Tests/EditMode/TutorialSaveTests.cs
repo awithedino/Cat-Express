@@ -35,7 +35,7 @@ namespace CatExpress.Tests
 
             var loaded = new PlayerPrefsSave(key).Load();
 
-            Assert.That(loaded.version, Is.EqualTo(2));
+            Assert.That(loaded.version, Is.EqualTo(3));
             Assert.That(loaded.tutorialLevel1Done, Is.False);
             Assert.That(loaded.hasLaunched, Is.True);
             Assert.That(loaded.currentLevelId, Is.EqualTo("lvl-0017"));

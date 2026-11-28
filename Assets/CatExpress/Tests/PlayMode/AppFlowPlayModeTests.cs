@@ -139,12 +139,14 @@ namespace CatExpress.Tests
             Assert.That(game.CurrentSimulation, Is.Not.SameAs(sim));
             Assert.That(game.CurrentSimulation.Level.Id, Is.EqualTo("lvl-0028"));
             Assert.That(save.Load().currentLevelId, Is.EqualTo("lvl-0028"));
-            Assert.That(game.CurrentSimulation.CraneBoosters, Is.Zero);
-            Assert.That(game.CurrentSimulation.ExtraLoopBoosters, Is.EqualTo(1));
+            Assert.That(game.CurrentSimulation.FreeCraneAvailable, Is.False);
+            Assert.That(game.CurrentSimulation.CraneBoosters, Is.EqualTo(1));
+            Assert.That(game.CurrentSimulation.StationBellBoosters, Is.EqualTo(1));
+            Assert.That(game.CurrentSimulation.TreatBoosters, Is.EqualTo(1));
         }
 
         [UnityTest]
-        public IEnumerator ReviveKeepsTheBoardAndHeartAndAddsTwoSlotsOnce()
+        public IEnumerator ReviveKeepsTheBoardAndHeartAndAddsAtLeastThreeSlotsOnce()
         {
             yield return EnterLossLevel(new MemorySave());
             var game = Find<GameController>();
@@ -152,8 +154,12 @@ namespace CatExpress.Tests
             var capacity = sim.Cap;
             var load = sim.Load;
             var ticks = sim.Ticks;
-            var extraBoosters = sim.ExtraLoopBoosters;
+            var bellBoosters = sim.StationBellBoosters;
+            var treatBoosters = sim.TreatBoosters;
+            var expectedSlots = sim.RecommendedReviveSlots(3);
+            Assert.That(expectedSlots, Is.GreaterThanOrEqualTo(3));
             var panel = Find<MochiOutcomePanel>();
+            Assert.That(Part<TMP_Text>(panel, "explanation").text, Does.Contain(expectedSlots.ToString()));
             var peek = Find<OutcomeBoardPeek>();
             var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
             peek.OnPointerDown(pointer);
@@ -168,10 +174,11 @@ namespace CatExpress.Tests
             revive.onClick.Invoke();
             Assert.That(game.CurrentSimulation, Is.SameAs(sim));
             Assert.That(sim.Ended, Is.False);
-            Assert.That(sim.Cap, Is.EqualTo(capacity + 2));
+            Assert.That(sim.Cap, Is.EqualTo(capacity + expectedSlots));
             Assert.That(sim.Load, Is.EqualTo(load));
             Assert.That(sim.Ticks, Is.EqualTo(ticks));
-            Assert.That(sim.ExtraLoopBoosters, Is.EqualTo(extraBoosters));
+            Assert.That(sim.StationBellBoosters, Is.EqualTo(bellBoosters));
+            Assert.That(sim.TreatBoosters, Is.EqualTo(treatBoosters));
             Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(AppFlow.Economy.MaxHearts));
             Assert.That(Find<GameHud>().ResultVisible, Is.False);
         }
@@ -245,14 +252,20 @@ namespace CatExpress.Tests
             Press(Find<ConfirmPurchasePopup>(), "confirmButton");
             yield return CloseAnimations();
             var craneIndex = System.Array.FindIndex(config.BoosterPacks, pack => pack.id == BoosterId.SelectAny);
+            var bellIndex = System.Array.FindIndex(config.BoosterPacks, pack => pack.id == BoosterId.Swap);
+            var treatIndex = System.Array.FindIndex(config.BoosterPacks, pack => pack.id == BoosterId.Flare);
+            Assert.That(Part<BoosterPackTile>(shop, "boosterTiles", bellIndex).gameObject.activeSelf, Is.True);
+            Assert.That(Part<BoosterPackTile>(shop, "boosterTiles", treatIndex).gameObject.activeSelf, Is.True);
             var cranePack = config.BoosterPacks[craneIndex];
             var bundle = config.Bundles[0];
             Press(Part<BoosterPackTile>(shop, "boosterTiles", craneIndex), "buyButton");
             Assert.That(AppFlow.Economy.Coins, Is.EqualTo(initial.Coins + 500 + bundle.coins - cranePack.coinPrice));
             var expectedCrane = initial.Crane + bundle.selectAny + cranePack.count;
-            var expectedLoop = initial.ExtraLoop + bundle.swap;
+            var expectedBell = initial.StationBell + bundle.swap;
+            var expectedTreat = initial.Treat + bundle.flare;
             Assert.That(AppFlow.Economy.Crane, Is.EqualTo(expectedCrane));
-            Assert.That(AppFlow.Economy.ExtraLoop, Is.EqualTo(expectedLoop));
+            Assert.That(AppFlow.Economy.StationBell, Is.EqualTo(expectedBell));
+            Assert.That(AppFlow.Economy.Treat, Is.EqualTo(expectedTreat));
 
             Press(Find<TopbarView>(), "gearButton");
             var settings = Find<SettingsPopup>();
@@ -278,7 +291,19 @@ namespace CatExpress.Tests
             yield return WaitForScene("Game");
             var game = Object.FindObjectOfType<GameController>();
             Assert.That(game.CurrentSimulation.CraneBoosters, Is.EqualTo(expectedCrane));
-            Assert.That(game.CurrentSimulation.ExtraLoopBoosters, Is.EqualTo(expectedLoop));
+            Assert.That(game.CurrentSimulation.StationBellBoosters, Is.EqualTo(expectedBell));
+            Assert.That(game.CurrentSimulation.TreatBoosters, Is.EqualTo(expectedTreat));
+            Assert.That(game.CurrentSimulation.FreeCraneAvailable, Is.True);
+
+            // First booster use in app session consumes the free flag without spending stock.
+            ButtonNamed("Crane").onClick.Invoke();
+            var sim = game.CurrentSimulation;
+            var carriage = sim.Trains[0].Def.Cells[sim.Level.EngineCells];
+            var center = sim.Layout.CellCentre(carriage.X, carriage.Y);
+            var point = Camera.main.WorldToScreenPoint(Find<BoardView>().YardPoint(center.X, center.Y));
+            Assert.That(game.TapScreenPoint(point), Is.EqualTo(TapResult.CraneLifted));
+            Assert.That(AppFlow.Economy.FirstCraneFree, Is.False);
+            Assert.That(AppFlow.Economy.Crane, Is.EqualTo(expectedCrane));
         }
 
         [UnityTest]

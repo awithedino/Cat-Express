@@ -78,6 +78,9 @@ namespace CatExpress.Core.Sim
         LoopExtended = 17,
         CraneArmed = 18,
         Hint = 19,
+        StationBellUsed = 20,
+        TreatArmed = 21,
+        TreatUsed = 22,
     }
 
     /// <summary>One event. The meaning of <see cref="Other"/> and <see cref="Value"/> depends on the kind.</summary>
@@ -129,6 +132,12 @@ namespace CatExpress.Core.Sim
 
         /// <summary>Loop cars the +2 loop booster adds.</summary>
         public int ExtraLoopCars = 2;
+
+        /// <summary>Seconds for Treat to lift a blocked emptied train onto the yard rail.</summary>
+        public double TreatRailPlaceSeconds = 0.45;
+
+        /// <summary>Speed multiplier for Treat-emptied trains escaping along clear tracks.</summary>
+        public double TreatEscapeSpeedMultiplier = 1.8;
     }
 
     /// <summary>A train in play. Read it; only <see cref="Simulation"/> changes it.</summary>
@@ -142,6 +151,7 @@ namespace CatExpress.Core.Sim
             Length = def.Cells.Count;
             EngineCells = engineCells;
             Carriages = def.Carriages(engineCells);
+            LoopCost = Carriages;
             Pass = Carriages;
             CarHasCat = new bool[Length];
             for (var j = EngineCells; j < Length; j++)
@@ -167,6 +177,9 @@ namespace CatExpress.Core.Sim
         /// <summary>Passenger carriages. Only these count toward loop capacity.</summary>
         public int Carriages { get; }
 
+        /// <summary>Effective loop-capacity cost; reduced by Treat cat extractions.</summary>
+        public int LoopCost { get; internal set; }
+
         public TrainState State { get; internal set; }
 
         /// <summary>Carriages that still hold a cat.</summary>
@@ -176,6 +189,15 @@ namespace CatExpress.Core.Sim
         internal bool[] CarHasCat { get; }
 
         public bool Lifted { get; internal set; }
+
+        /// <summary>True while a blocked Treat-emptied yard train arcs from its parked cells onto the yard rail.</summary>
+        public bool PlacingOnRail { get; internal set; }
+
+        /// <summary>True when this train was emptied by Treat and escapes swiftly with zero loop cost.</summary>
+        public bool TreatEscaping { get; internal set; }
+
+        /// <summary>True when a Treat-emptied train bypassed a physically full loop straight into the depot.</summary>
+        public bool SkippedLoopToDepot { get; internal set; }
 
         /// <summary>Crane lift progress, 0 to 1.</summary>
         public double Lift { get; internal set; }

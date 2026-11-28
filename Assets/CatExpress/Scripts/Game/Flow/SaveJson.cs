@@ -24,24 +24,37 @@ namespace CatExpress.Game
                 json["nextHeartUtc"] = 0;
                 json["firstRefillFree"] = true;
                 json["crane"] = tuning.StartingCrane;
-                json["extraLoop"] = tuning.StartingExtraLoop;
+                json["extraLoop"] = tuning.StartingStationBell;
                 json["soundEnabled"] = true;
                 json["musicEnabled"] = true;
                 json["hapticsEnabled"] = true;
                 json["reducedMotion"] = false;
                 json["version"] = 2;
             }
+            if (number < 3)
+            {
+                var legacyLoop = json["extraLoop"];
+                if (legacyLoop != null && legacyLoop.Type != JTokenType.Integer)
+                    throw new FormatException("Invalid economy field: extraLoop");
+                json["stationBell"] = legacyLoop ?? tuning.StartingStationBell;
+                json.Remove("extraLoop");
+                json["treat"] = tuning.StartingTreat;
+                json["firstCraneFree"] = true;
+                json["firstStationBellFree"] = true;
+                json["firstTreatFree"] = true;
+                json["version"] = 3;
+            }
             if ((json["hasLaunched"] != null && json["hasLaunched"].Type != JTokenType.Boolean) ||
                 (json["currentLevelId"] != null && json["currentLevelId"].Type != JTokenType.String) ||
                 (json["playlistCompleted"] != null && json["playlistCompleted"].Type != JTokenType.Boolean))
                 throw new FormatException("Invalid save fields.");
-            foreach (var key in new[] { "coins", "hearts", "nextHeartUtc", "crane", "extraLoop" })
+            foreach (var key in new[] { "coins", "hearts", "nextHeartUtc", "crane", "stationBell", "treat" })
                 if (json[key] == null || json[key].Type != JTokenType.Integer) throw new FormatException("Invalid economy field: " + key);
-            foreach (var key in new[] { "firstRefillFree", "soundEnabled", "musicEnabled", "hapticsEnabled", "reducedMotion" })
+            foreach (var key in new[] { "firstRefillFree", "firstCraneFree", "firstStationBellFree", "firstTreatFree", "soundEnabled", "musicEnabled", "hapticsEnabled", "reducedMotion" })
                 if (json[key] == null || json[key].Type != JTokenType.Boolean) throw new FormatException("Invalid economy field: " + key);
             var result = json.ToObject<SaveData>();
             if (result == null || result.currentLevelId == null || result.coins < 0 || result.hearts < 0 ||
-                result.nextHeartUtc < 0 || result.crane < 0 || result.extraLoop < 0)
+                result.nextHeartUtc < 0 || result.crane < 0 || result.stationBell < 0 || result.treat < 0)
                 throw new FormatException("Invalid save data.");
             return result;
         }

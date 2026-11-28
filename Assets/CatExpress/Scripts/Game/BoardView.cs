@@ -227,6 +227,30 @@ namespace CatExpress.Game
             return false;
         }
 
+        public bool TryStation(Vector2 screenPoint, BoardCamera boardCamera, out int stationIndex)
+        {
+            stationIndex = -1;
+            if (stations == null || stations.Length == 0 || boardCamera == null || boardCamera.Camera == null)
+                return false;
+
+            var ray = boardCamera.Camera.ScreenPointToRay(screenPoint);
+            var plane = new Plane(Vector3.up, stations[0].transform.position);
+            if (!plane.Raycast(ray, out var distance))
+                return false;
+
+            var hit = ray.GetPoint(distance);
+            for (var i = 0; i < stations.Length; i++)
+            {
+                if (stations[i].ContainsWorldPoint(hit))
+                {
+                    stationIndex = i;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public int StationCount => stations != null ? stations.Length : 0;
 
         public bool TryGetStation(int index, out StationView station)
@@ -336,19 +360,21 @@ namespace CatExpress.Game
         public void Draw(Simulation simulation)
         {
             foreach (var train in simulation.Trains)
-                DrawTrain(train, simulation.HintTrainId == train.Id);
+                DrawTrain(train);
 
             foreach (var station in simulation.Stations)
             {
                 var closed = station.State == StationState.Closed;
                 var color = closed ? surfaceColors[2] : palette[station.Color];
-                stations[station.Index].Draw(color, closed ? 0 : station.Required, station.Have);
+                var highlighted = simulation.TreatArmed && station.State == StationState.Open && station.Need > 0;
+                stations[station.Index].Draw(color, closed ? 0 : station.Required, station.Have, highlighted);
             }
 
+            CaptureHops(simulation);
             DrawPassengers(simulation);
         }
 
-        private void DrawTrain(Train train, bool hinted)
+        private void DrawTrain(Train train)
         {
             var hidden = train.State == TrainState.Tunnel || train.State == TrainState.Gone;
             var parked = train.State == TrainState.Idle || (train.State == TrainState.Exit && train.Lifted);
@@ -358,6 +384,10 @@ namespace CatExpress.Game
             var fadeOffset = spacing * (tunnelInteriorCars - interiorCars) * 0.5;
             var (_, views, links, _, opacities) = rollingStock[train.Id];
             drawZone = train.State == TrainState.Idle || train.State == TrainState.Exit ? yardZone : loopZone;
+            var placingOnRail = train.State == TrainState.Exit && train.Lifted && train.PlacingOnRail;
+            var placeProgress = Mathf.Clamp01((float)train.Lift);
+            var placeEase = Mathf.SmoothStep(0f, 1f, placeProgress);
+            var placeArcHeight = 0.06f + Mathf.Sin(placeProgress * Mathf.PI) * 0.85f;
             for (var i = 0; i < views.Length; i++)
             {
                 var view = views[i];
@@ -375,9 +405,14 @@ namespace CatExpress.Game
                     else if (train.State == TrainState.Emerge ||
                         (train.State == TrainState.Loop && offset > train.LoopDistance))
                         opacity = TunnelOpacity(point.Y, layout.OutMouth + fadeOffset, spacing, interiorCars);
-                    else if (train.State == TrainState.Depot && point.X > layout.HouseIn)
+                    else if (train.State == TrainState.Depot &&
+                        (point.X > layout.HouseIn || (train.SkippedLoopToDepot && offset > train.DepotDistance)))
                         opacity = 0f;
                 }
+
+                // An empty carriage turns into a muted translucent shell so the filled ones stand out.
+                if (opacity > 0f && i > 0 && !train.HasCat(slot))
+                    opacity *= view.EmptyOpacity;
 
                 opacities[i] = opacity;
                 var visible = opacity > 0f;
@@ -386,12 +421,39 @@ namespace CatExpress.Game
                     continue;
 
                 var reach = centreSlots > 0 ? centreSlots * spacing : spacing * 0.22;
-                var front = SampleCar(train, parked, Math.Max(0, offset - reach));
-                var back = SampleCar(train, parked, offset + reach);
-                var direction = Project(front.X, front.Y) - Project(back.X, back.Y);
-                var height = parked && train.Lifted ? (float)train.Lift * 0.70f : 0.06f;
-                view.Draw(Project(point.X, point.Y, height), direction,
-                    Px(spacing), i == 0, train.HasCat(slot), hinted && i == 0);
+                var frontOffset = Math.Max(0, offset - reach);
+                var backOffset = offset + reach;
+                Vector3 position;
+                Vector3 direction;
+                if (placingOnRail)
+                {
+                    // The train arcs from its parked cells onto the rail, turning from the yard heading to the rail heading.
+                    var startPoint = TrainPath.Parked(train, layout, offset);
+                    var endPoint = TrainPath.RailPlacedCar(train, layout, offset);
+                    position = Project(startPoint.X + (endPoint.X - startPoint.X) * placeEase,
+                        startPoint.Y + (endPoint.Y - startPoint.Y) * placeEase, placeArcHeight);
+
+                    var startFront = TrainPath.Parked(train, layout, frontOffset);
+                    var startBack = TrainPath.Parked(train, layout, backOffset);
+                    var endFront = TrainPath.RailPlacedCar(train, layout, frontOffset);
+                    var endBack = TrainPath.RailPlacedCar(train, layout, backOffset);
+                    var startDirection = (Project(startFront.X, startFront.Y) - Project(startBack.X, startBack.Y)).normalized;
+                    var endDirection = (Project(endFront.X, endFront.Y) - Project(endBack.X, endBack.Y)).normalized;
+                    direction = Vector3.Lerp(startDirection, endDirection, placeEase);
+                    if (direction.sqrMagnitude < 0.0001f)
+                        direction = endDirection;
+                }
+                else
+                {
+                    var front = SampleCar(train, parked, frontOffset);
+                    var back = SampleCar(train, parked, backOffset);
+                    direction = Project(front.X, front.Y) - Project(back.X, back.Y);
+                    var height = parked && train.Lifted ? (float)train.Lift * 0.70f : 0.06f;
+                    position = Project(point.X, point.Y, height);
+                }
+
+                view.Draw(position, direction,
+                    Px(spacing), i == 0, train.HasCat(slot));
                 view.ApplyOpacity(trainOpacity, opacity);
             }
 
@@ -434,8 +496,35 @@ namespace CatExpress.Game
                     continue;
 
                 var train = rollingStock[flyer.FromTrain].Train;
-                var point = layout.LoopPointAt(train.HeadS - flyer.FromCar * layout.Car);
-                drawZone = loopZone;
+                Point2 point;
+                switch (train.State)
+                {
+                    case TrainState.Idle:
+                    case TrainState.Gone:
+                        drawZone = yardZone;
+                        point = TrainPath.Parked(train, layout, flyer.FromCar * layout.Cs);
+                        break;
+                    case TrainState.Exit:
+                        drawZone = yardZone;
+                        // A train being set onto the rail is still parked in the yard cells.
+                        point = train.PlacingOnRail
+                            ? TrainPath.Parked(train, layout, flyer.FromCar * layout.Cs)
+                            : TrainPath.Car(train, layout, flyer.FromCar * layout.Cs);
+                        break;
+                    case TrainState.Tunnel:
+                        drawZone = loopZone;
+                        point = new Point2(layout.LoopPortalX(train.Portal), layout.OutMouth);
+                        break;
+                    case TrainState.Emerge:
+                        drawZone = loopZone;
+                        point = TrainPath.Car(train, layout, flyer.FromCar * layout.Car);
+                        break;
+                    default:
+                        drawZone = loopZone;
+                        point = layout.LoopPointAt(train.HeadS - flyer.FromCar * layout.Car);
+                        break;
+                }
+
                 hopOrigins.Add(flyer, Project(point.X, point.Y, 0.20f));
             }
         }

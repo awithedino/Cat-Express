@@ -12,6 +12,8 @@ namespace SandDrop
         [SerializeField] TMP_Text timerLabel;
         [SerializeField] Button refillButton;
         [SerializeField] TMP_Text refillLabel;
+        [SerializeField, Tooltip("Optional coin icon shown beside the refill cost when not free.")]
+        GameObject refillCoinIcon;
         [SerializeField] Button closeButton;
         [SerializeField, Tooltip("Simulated rewarded refill button.")]
         Button demoRefillButton;
@@ -57,6 +59,8 @@ namespace SandDrop
             SetText(timerLabel, UiFormat.Duration(TimeSpan.FromSeconds(lives.SecondsToHeart)), nameof(timerLabel));
             var cost = AppFlow.RefillPrice;
             SetText(refillLabel, cost == 0 ? "Free Refill" : cost.ToString(), nameof(refillLabel));
+            if (refillCoinIcon != null)
+                refillCoinIcon.SetActive(cost > 0);
         }
     }
 }

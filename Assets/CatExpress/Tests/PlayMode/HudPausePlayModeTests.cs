@@ -50,9 +50,8 @@ namespace CatExpress.Tests
             var centre = sim.Layout.CellCentre(cell.X, cell.Y);
             var board = Object.FindObjectOfType<BoardView>();
             var screen = Camera.main.WorldToScreenPoint(board.YardPoint(centre.X, centre.Y));
-            var extraLoop = Object.FindObjectsOfType<Button>().Single(button => button.gameObject.name == "ExtraLoop");
-            var capacity = sim.Cap;
-            var stock = sim.ExtraLoopBoosters;
+            var treat = Object.FindObjectsOfType<Button>().Single(button => button.gameObject.name == "Treat");
+            var stock = sim.TreatBoosters;
             Assert.That(stock, Is.Positive);
 
             controller.SetPaused(true);
@@ -61,16 +60,16 @@ namespace CatExpress.Tests
             Assert.That(sim.Ticks, Is.Zero);
             Assert.That(controller.TapScreenPoint(screen), Is.EqualTo(TapResult.Ignored));
             Assert.That(train.State, Is.EqualTo(TrainState.Idle));
-            extraLoop.onClick.Invoke();
-            Assert.That(sim.Cap, Is.EqualTo(capacity));
-            Assert.That(sim.ExtraLoopBoosters, Is.EqualTo(stock));
+            treat.onClick.Invoke();
+            Assert.That(sim.TreatArmed, Is.False);
+            Assert.That(sim.TreatBoosters, Is.EqualTo(stock));
 
             controller.SetPaused(false);
             controller.AdvanceFrame(Simulation.Dt);
             Assert.That(sim.Ticks, Is.EqualTo(1), "Paused time must not accumulate.");
             Assert.That(controller.TapScreenPoint(screen), Is.Not.EqualTo(TapResult.Ignored));
-            extraLoop.onClick.Invoke();
-            Assert.That(sim.ExtraLoopBoosters, Is.EqualTo(stock - 1));
+            treat.onClick.Invoke();
+            Assert.That(sim.TreatArmed, Is.True);
 
             controller.SetPaused(true);
             controller.LoadLevel(2);

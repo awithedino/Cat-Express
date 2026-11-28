@@ -9,14 +9,15 @@ namespace CatExpress.Tests
         public void GrantSlotsRaisesCapacityAndReportsItWithoutSpendingABooster()
         {
             var level = TestLevels.SampleLevel();
-            var sim = new Simulation(level, extraLoopBoosters: 2);
+            var sim = new Simulation(level, stationBellBoosters: 2, treatBoosters: 3);
             var originalCap = sim.Cap;
             var layout = sim.Layout;
 
             sim.GrantSlots(3);
 
             Assert.That(sim.Cap, Is.EqualTo(originalCap + 3));
-            Assert.That(sim.ExtraLoopBoosters, Is.EqualTo(2));
+            Assert.That(sim.StationBellBoosters, Is.EqualTo(2));
+            Assert.That(sim.TreatBoosters, Is.EqualTo(3));
             Assert.That(level.Cap, Is.EqualTo(originalCap));
             Assert.That(sim.Layout, Is.SameAs(layout));
             Assert.That(sim.PendingEvents, Is.EqualTo(1));
@@ -31,12 +32,13 @@ namespace CatExpress.Tests
         public void GrantSlotsIgnoresNonpositiveAmounts(int cars)
         {
             var level = TestLevels.SampleLevel();
-            var sim = new Simulation(level, extraLoopBoosters: 2);
+            var sim = new Simulation(level, stationBellBoosters: 2, treatBoosters: 3);
 
             sim.GrantSlots(cars);
 
             Assert.That(sim.Cap, Is.EqualTo(level.Cap));
-            Assert.That(sim.ExtraLoopBoosters, Is.EqualTo(2));
+            Assert.That(sim.StationBellBoosters, Is.EqualTo(2));
+            Assert.That(sim.TreatBoosters, Is.EqualTo(3));
             Assert.That(sim.PendingEvents, Is.Zero);
         }
     }

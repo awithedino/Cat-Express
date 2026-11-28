@@ -303,7 +303,7 @@ This section is the exact behaviour the Unity build must reproduce. It matches t
 
 Checks run in this order:
 
-1. **Loop space:** if `load + carriages(train) > cap`, refuse. The train wiggles, a red "No room!" bubble shows, the loop meter flashes red, the brake sound plays. *Not counted as a toot; no other effect.*
+1. **Loop space:** if `load + carriages(train) > cap`, refuse. The train wiggles, the loop count sign emphasizes (red highlight, pop and vibration), the loop track flashes red, and the brake sound plays. *Not counted as a toot; no other effect.*
 2. **Crane armed:** if the Crane booster is armed, the train is lifted off regardless of blockers (8.1).
 3. **Path:** if the line ahead of the engine is blocked, the train wiggles with "Toot!", the first blocking train wiggles with "!", the brake sound plays. *Counted as a toot* (used for the perfect-run bonus, 17.1).
 4. Otherwise the train **departs**: whistle, steam burst, and it starts its exit route (5.6). Its carriages count toward the load immediately.
@@ -365,7 +365,7 @@ The revive must always get the player unstuck in one go, so nobody has to watch 
 
 | Revive | Effect | Price |
 | --- | --- | --- |
-| **Extra track** | Loop capacity +3 for the rest of the attempt, plus one free Crane | Rewarded ad or coins (**TBD**, suggestion 150) |
+| **Extra track** | Malleable loop capacity: `+3` minimum slots, scaling up so at least one free parked train fits immediately | Rewarded ad or coins (**TBD**, suggestion 150) |
 
 - Revive limit: **1 per attempt via ad**, more with coins only (**TBD**).
 - After a revive, the stuck check restarts from zero.
@@ -381,16 +381,17 @@ The revive must always get the player unstuck in one go, so nobody has to watch 
 
 ## 8. Boosters
 
-In the prototype, boosters sit in a bar under the yard and each level starts with **Crane ×1** and **+2 loop ×1**, plus an unlimited **Hint**. In production, boosters are an **inventory that carries across levels**, bought with coins or earned (17).
+In production, boosters are an **inventory that carries across levels**, bought with coins or earned (17), and each booster starts with **1 stock + 1 free first-time use**.
 
 | Booster | Effect | Rules |
 | --- | --- | --- |
-| **Crane** | Lifts any parked train straight off the yard, even a blocked one, and drops it into the tunnel queue | Tap Crane to arm it (button glows, yard outlined in gold), then tap a train. Still needs loop space; a "No room!" tap disarms it without using it. Tap Crane again to cancel. |
-| **+2 loop** | Adds 2 carriage spaces to the loop for the rest of the attempt | Instant. Toast: "Loop extended: +2 cars". |
-| **Hint** | Highlights one train that can leave and fits, preferring one whose colour an open station wants | Pulsing gold ring on the engine for 2.2 s. Free and unlimited *(proto)*; production limit **TBD** (suggestion: free, 10 s cooldown) |
+| **Crane** | Lifts any parked train straight off the yard, even a blocked one, and drops it into the tunnel queue | Tap Crane to arm it (button toggles), then tap a train. Still needs loop space; a "No room!" tap disarms it without using it. Tap Crane again to cancel. |
+| **Station Bell** | Swaps mismatched open stations with queued timetable colours matching committed loop or free yard trains | Instant 1-tap. Pushes each replaced station's remaining demand back into the timetable queue. Refuses without spending a charge if no better match is queued. |
+| **Treat** | Completes an open station by pulling matching cats directly from loop trains, then blocked yard trains, then free yard trains | Tap Treat to arm it (auto-fires immediately if only 1 station is open), then tap an open station. Emptied carriages turn grey and muted; emptied yard trains enter the rails (free trains drive onto the ring, blocked trains lift and place onto the ring) and escape swiftly with `0` loop load (bypassing straight to the cat house if the loop is physically full). Emptied committed trains drop out of loop load immediately, and partially emptied yard trains count only their remaining cats toward loop capacity. |
 
+- **Hint** is removed from the booster bar and runs automatically as a passive **10 s idle nudge** (section 10).
 - **At 0:** the badge turns into a green `AD`; tapping plays a rewarded ad and grants +1.
-- **Unlocks:** Hint from level 1; Crane at level 6; +2 loop at level 9 (each given free once, with a pointing hand). **TBD** after playtests.
+- **Unlocks:** Station Bell at level 5–6; Crane at level 8–9; Treat at level 12–14 (each with a free first-time use). **TBD** after playtests.
 - **Pre-level boosters (proposed, TBD):**
   - *Long loop:* start with +2 loop space.
   - *Extra platform:* a 4th station opens for this level.
@@ -498,7 +499,6 @@ Introduce one new element at a time, on an easier level, then push it a level or
 | --- | --- | --- |
 | "Toot!" | Blocked tap, on the tapped train | Dark text |
 | "!" | On the first blocker | Red text |
-| "No room!" | Not enough loop space | Red text |
 | Padlock | Locked train tapped (9.2) | Icon |
 
 The bubble art is `ui_bubble.png`, sliced so its rounded ends and tail keep their shape while the middle stretches.
@@ -513,7 +513,7 @@ The bubble art is `ui_bubble.png`, sliced so its rounded ends and tail keep thei
 | --- | --- | --- |
 | Departure | Steam burst (3 puffs), train pulls out | `whistle` (two-blast steam whistle) |
 | Blocked tap | Train wiggles, "Toot!", blocker "!" | `brake` |
-| No room | Train wiggles, "No room!", meter and loop flash red | `brake` |
+| No room | Train wiggles; loop sign pops, vibrates and highlights red; loop track flashes red | `brake` |
 | Moving engines | Steam puff every 0.26–0.34 s, drifting up and fading; none inside portals or the cat house | — |
 | Emerging from the output portal | Train comes out of the dark arch | `chuff` (four chuffs speeding up) |
 | Joining the loop | — | `clack` (rail clicks) |
@@ -737,9 +737,9 @@ All amounts are **TBD**. Principle: a winning player should afford roughly one b
 
 | Booster | Coins |
 | --- | --- |
+| Station Bell | 100 |
 | Crane | 120 |
-| +2 loop | 100 |
-| Hint | Free (cooldown) |
+| Treat | 160 |
 | Revive (Extra track) | 150 |
 
 ### 17.5 Market test

@@ -14,18 +14,24 @@ namespace SandDrop
         [SerializeField] Sprite toggleOn, toggleOff;
         [Tooltip("Canvas units from the middle of the track to either end of it: the knob sits at +this when ON and -this when OFF.")]
         [SerializeField] float knobShift = 64f;
+        [SerializeField] Image icon;
+        [SerializeField] Color iconOnColor = Color.white;
+        [SerializeField] Color iconOffColor = new Color(0.86f, 0.88f, 0.94f, 0.85f);
 
         public void Bind(Func<bool> read, Action<bool> write)
         {
             UiParts.Need(button, this, nameof(button));
             UiParts.Need(knob, this, nameof(knob));
-            UiParts.Need(knobLabel, this, nameof(knobLabel));
             void Refresh()
             {
                 bool on = read();
                 knob.sprite = on ? toggleOn : toggleOff;
-                knobLabel.text = on ? "ON" : "OFF";
-                knob.rectTransform.anchoredPosition = new Vector2(on ? knobShift : -knobShift, 0f);
+                if (knobLabel != null)
+                    knobLabel.text = on ? "ON" : "OFF";
+                if (!Mathf.Approximately(knobShift, 0f))
+                    knob.rectTransform.anchoredPosition = new Vector2(on ? knobShift : -knobShift, 0f);
+                if (icon != null)
+                    icon.color = on ? iconOnColor : iconOffColor;
             }
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() => { write(!read()); Refresh(); });

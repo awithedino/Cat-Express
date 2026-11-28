@@ -37,13 +37,14 @@ namespace CatExpress.Tests
         }
 
         [Test]
-        public void Gdd12_1_NoRoom_BrakeWiggleBubbleMeterAndLoopFlashWarning()
+        public void Gdd12_1_NoRoom_BrakeWiggleMeterAndLoopFlashWarning()
         {
             var r = Map(SimEventKind.NoRoom, subject: 2);
             Assert.AreEqual(CueKeys.Brake, r.SoundKey);
             Assert.AreEqual(
-                FeedbackVisuals.WiggleTrain | FeedbackVisuals.BubbleNoRoom | FeedbackVisuals.FlashMeterRed | FeedbackVisuals.FlashLoopRed,
+                FeedbackVisuals.WiggleTrain | FeedbackVisuals.FlashMeterRed | FeedbackVisuals.FlashLoopRed,
                 r.Visuals);
+            Assert.AreEqual(0, (int)(r.Visuals & FeedbackVisuals.BubbleNoRoom));
             Assert.AreEqual(HapticMoment.Warning, r.Haptic);
             Assert.AreEqual(2, r.TrainId);
             Assert.AreEqual(-1, r.BlockerId);
@@ -66,6 +67,15 @@ namespace CatExpress.Tests
             Assert.AreEqual(CueKeys.Bell, r.SoundKey);
             Assert.AreEqual(FeedbackVisuals.None, r.Visuals);
             Assert.AreEqual(HapticMoment.None, r.Haptic);
+        }
+
+        [Test]
+        public void StationBellUsed_PlaysTheBellWithLightHaptic()
+        {
+            var r = Map(SimEventKind.StationBellUsed, subject: 2);
+            Assert.AreEqual(CueKeys.Bell, r.SoundKey);
+            Assert.AreEqual(FeedbackVisuals.None, r.Visuals);
+            Assert.AreEqual(HapticMoment.LightClick, r.Haptic);
         }
 
         [Test]
@@ -158,7 +168,7 @@ namespace CatExpress.Tests
             foreach (var kind in new[]
             {
                 SimEventKind.TrainInTunnel, SimEventKind.StationOpened, SimEventKind.StationClosed, SimEventKind.TrainGone,
-                SimEventKind.StuckHint, SimEventKind.CraneArmed, SimEventKind.Hint,
+                SimEventKind.StuckHint, SimEventKind.CraneArmed, SimEventKind.Hint, SimEventKind.TreatArmed, SimEventKind.TreatUsed,
             })
             {
                 Assert.IsFalse(FeedbackMapper.TryMap(new SimEvent(kind, 0, 0), out _), kind + " has no feedback");

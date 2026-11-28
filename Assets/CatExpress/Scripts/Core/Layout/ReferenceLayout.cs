@@ -247,6 +247,39 @@ namespace CatExpress.Core.Layout
         public double MergeAt(Route exitRoute, int trainCells) =>
             exitRoute.Length - (LaneTop - (InMouth - (trainCells + 0.8) * Cs));
 
+        /// <summary>
+        /// Perimeter ring route into <paramref name="portal"/> for blocked trains lifted onto the yard rail by Treat,
+        /// plus the distance along that route where the train lands.
+        /// </summary>
+        public Route RailEscapeRoute(TrainDef train, int portal, double staggerOffset, out double landingDistance)
+        {
+            var portalX = YardPortalX(portal);
+            var (hx, hy) = CellCentre(train.Cells[0].X, train.Cells[0].Y);
+            var nearSide = (PairedTunnels ? portal == 0 : hx < InX) ? LaneLeft : LaneRight;
+            var farSide = nearSide == LaneLeft ? LaneRight : LaneLeft;
+            var pts = new List<Point2>
+            {
+                new Point2(farSide, LaneTop),
+                new Point2(farSide, LaneBottom),
+                new Point2(nearSide, LaneBottom),
+                new Point2(nearSide, LaneTop),
+            };
+            if (!PairedTunnels || Math.Abs(nearSide - portalX) > 1e-6)
+                pts.Add(new Point2(portalX, LaneTop));
+            var tailInTunnel = LaneTop - (InMouth - (train.Cells.Count + 0.8) * Cs);
+            pts.Add(new Point2(portalX, InMouth - (train.Cells.Count + 0.8) * Cs));
+            var route = Route.Make(pts, Cs * 0.75);
+
+            var clampedHy = Math.Max(LaneTop + Cs * 0.6, Math.Min(LaneBottom - Cs * 0.4, hy));
+            var topLeg = Math.Abs(portalX - nearSide);
+            var nearTopDist = route.Length - tailInTunnel - topLeg;
+            var desired = nearTopDist - (clampedHy - LaneTop) - Math.Max(0.0, staggerOffset);
+            var minDist = (train.Cells.Count - 1) * Cs;
+            var maxDist = Math.Max(minDist, route.Length - tailInTunnel - Cs * 0.5);
+            landingDistance = Math.Max(minDist, Math.Min(maxDist, desired));
+            return route;
+        }
+
         /// <summary>The route from the output portal down onto the loop's top straight (prototype emergeRoute).</summary>
         public Route EmergeRoute(int trainCells, int portal = 0)
         {
@@ -311,12 +344,16 @@ namespace CatExpress.Core.Layout
             var matB = Math.Min(34.0, topH * 0.14);
 
             var cellCounts = new List<int>(level.Trains.Count);
+            var maxCarriages = 0;
             for (var i = 0; i < level.Trains.Count; i++)
             {
-                cellCounts.Add(level.Trains[i].Cells.Count);
+                var cells = level.Trains[i].Cells.Count;
+                cellCounts.Add(cells);
+                maxCarriages = Math.Max(maxCarriages, TrainDef.CountCarriages(cells, level.EngineCells));
             }
 
-            var physMax = LoopSizing.MaxPhysicalLength(cellCounts, level.Cap + 2, level.EngineCells);
+            var reviveBuffer = pairedTunnels ? Math.Max(3, maxCarriages) : 2;
+            var physMax = LoopSizing.MaxPhysicalLength(cellCounts, level.Cap + reviveBuffer, level.EngineCells);
             var lc = 30.0;
             for (var k = 0; k < SizingPasses; k++)
             {

@@ -46,14 +46,29 @@ namespace CatExpress.Tests
             PlayerPrefs.SetString(key, "{\"version\":1,\"hasLaunched\":true,\"currentLevelId\":\"lvl-0026\",\"playlistCompleted\":true}");
             var store = new PlayerPrefsSave(key);
             var loaded = store.Load();
-            Assert.That(loaded.version, Is.EqualTo(2));
+            Assert.That(loaded.version, Is.EqualTo(3));
             Assert.That(loaded.currentLevelId, Is.EqualTo("lvl-0026"));
             Assert.That(loaded.playlistCompleted && loaded.hasLaunched, Is.True);
-            Assert.That((loaded.coins, loaded.hearts, loaded.crane, loaded.extraLoop), Is.EqualTo((1000, 5, 1, 1)));
-            Assert.That(loaded.firstRefillFree && loaded.soundEnabled && loaded.musicEnabled && loaded.hapticsEnabled, Is.True);
+            Assert.That((loaded.coins, loaded.hearts, loaded.crane, loaded.stationBell, loaded.treat), Is.EqualTo((1000, 5, 1, 1, 1)));
+            Assert.That(loaded.firstRefillFree && loaded.firstCraneFree && loaded.firstStationBellFree && loaded.firstTreatFree, Is.True);
+            Assert.That(loaded.soundEnabled && loaded.musicEnabled && loaded.hapticsEnabled, Is.True);
             Assert.That(loaded.reducedMotion, Is.False);
             store.Save(loaded);
             Assert.That(store.Load().currentLevelId, Is.EqualTo("lvl-0026"));
+        }
+
+        [Test]
+        public void VersionTwoMigratesExtraLoopToStationBellAndAddsTreat()
+        {
+            PlayerPrefs.SetString(key,
+                "{\"version\":2,\"hasLaunched\":true,\"currentLevelId\":\"lvl-0020\",\"playlistCompleted\":false," +
+                "\"coins\":550,\"hearts\":4,\"nextHeartUtc\":0,\"firstRefillFree\":false,\"crane\":3,\"extraLoop\":7," +
+                "\"soundEnabled\":true,\"musicEnabled\":false,\"hapticsEnabled\":true,\"reducedMotion\":true}");
+            var loaded = new PlayerPrefsSave(key).Load();
+            Assert.That(loaded.version, Is.EqualTo(3));
+            Assert.That((loaded.coins, loaded.hearts, loaded.crane, loaded.stationBell, loaded.treat), Is.EqualTo((550, 4, 3, 7, 1)));
+            Assert.That(loaded.firstCraneFree && loaded.firstStationBellFree && loaded.firstTreatFree, Is.True);
+            Assert.That((loaded.musicEnabled, loaded.reducedMotion), Is.EqualTo((false, true)));
         }
     }
 }

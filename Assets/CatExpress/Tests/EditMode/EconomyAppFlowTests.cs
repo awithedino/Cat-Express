@@ -61,7 +61,7 @@ namespace CatExpress.Tests
         {
             Install(new FailingSave());
             LogAssert.Expect(LogType.Error, "Could not save progress: simulated failure");
-            Assert.That(AppFlow.TryBuyBoosters(100, 1, 0), Is.False);
+            Assert.That(AppFlow.TryBuyBoosters(100, 1, 0, 0), Is.False);
             Assert.That((AppFlow.Economy.Coins, AppFlow.Economy.Crane), Is.EqualTo((1000, 1)));
             LogAssert.Expect(LogType.Error, "Could not save progress: simulated failure");
             AppFlow.RecordWin(database, 0);

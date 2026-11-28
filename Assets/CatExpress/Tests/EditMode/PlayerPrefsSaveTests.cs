@@ -10,7 +10,7 @@ namespace CatExpress.Tests
     {
         private static readonly EconomyTuning Tuning = new EconomyTuning(
             maxHearts: 7, refillSeconds: 1800, refillPrice: 300, startingCoins: 250,
-            startingCrane: 2, startingExtraLoop: 3, winCoins: 20, perfectCoins: 10);
+            startingCrane: 2, startingStationBell: 3, startingTreat: 4, winCoins: 20, perfectCoins: 10);
 
         private string key;
         private string CorruptKey => key + ".corrupt";
@@ -48,7 +48,11 @@ namespace CatExpress.Tests
                 nextHeartUtc = 1_795_000_000_000L,
                 firstRefillFree = false,
                 crane = 4,
-                extraLoop = 5,
+                stationBell = 5,
+                treat = 6,
+                firstCraneFree = false,
+                firstStationBellFree = false,
+                firstTreatFree = true,
                 soundEnabled = false,
                 musicEnabled = false,
                 hapticsEnabled = false,
@@ -70,7 +74,11 @@ namespace CatExpress.Tests
             Assert.That(loaded.nextHeartUtc, Is.EqualTo(expected.nextHeartUtc));
             Assert.That(loaded.firstRefillFree, Is.EqualTo(expected.firstRefillFree));
             Assert.That(loaded.crane, Is.EqualTo(expected.crane));
-            Assert.That(loaded.extraLoop, Is.EqualTo(expected.extraLoop));
+            Assert.That(loaded.stationBell, Is.EqualTo(expected.stationBell));
+            Assert.That(loaded.treat, Is.EqualTo(expected.treat));
+            Assert.That(loaded.firstCraneFree, Is.EqualTo(expected.firstCraneFree));
+            Assert.That(loaded.firstStationBellFree, Is.EqualTo(expected.firstStationBellFree));
+            Assert.That(loaded.firstTreatFree, Is.EqualTo(expected.firstTreatFree));
             Assert.That(loaded.soundEnabled, Is.EqualTo(expected.soundEnabled));
             Assert.That(loaded.musicEnabled, Is.EqualTo(expected.musicEnabled));
             Assert.That(loaded.hapticsEnabled, Is.EqualTo(expected.hapticsEnabled));
@@ -84,7 +92,7 @@ namespace CatExpress.Tests
 
             var loaded = new PlayerPrefsSave(key, Tuning).Load();
 
-            Assert.That(loaded.version, Is.EqualTo(2));
+            Assert.That(loaded.version, Is.EqualTo(3));
             Assert.That(loaded.currentLevelId, Is.EqualTo("lvl-0026"));
             Assert.That(loaded.hasLaunched, Is.True);
             Assert.That(loaded.playlistCompleted, Is.True);
@@ -93,7 +101,7 @@ namespace CatExpress.Tests
         }
 
         [TestCase("not json")]
-        [TestCase("{\"version\":2,\"coins\":\"invalid\"}")]
+        [TestCase("{\"version\":3,\"coins\":\"invalid\"}")]
         public void CorruptValueIsPreservedAndFreshProgressIsReturned(string raw)
         {
             PlayerPrefs.SetString(key, raw);
@@ -110,7 +118,7 @@ namespace CatExpress.Tests
         [Test]
         public void NewerVersionIsRejectedWithoutBeingTreatedAsCorrupt()
         {
-            const string newer = "{\"version\":3}";
+            const string newer = "{\"version\":4}";
             PlayerPrefs.SetString(key, newer);
 
             Assert.Throws<NotSupportedException>(() => new PlayerPrefsSave(key).Load());
@@ -154,7 +162,11 @@ namespace CatExpress.Tests
             Assert.That(loaded.nextHeartUtc, Is.Zero);
             Assert.That(loaded.firstRefillFree, Is.True);
             Assert.That(loaded.crane, Is.EqualTo(Tuning.StartingCrane));
-            Assert.That(loaded.extraLoop, Is.EqualTo(Tuning.StartingExtraLoop));
+            Assert.That(loaded.stationBell, Is.EqualTo(Tuning.StartingStationBell));
+            Assert.That(loaded.treat, Is.EqualTo(Tuning.StartingTreat));
+            Assert.That(loaded.firstCraneFree, Is.True);
+            Assert.That(loaded.firstStationBellFree, Is.True);
+            Assert.That(loaded.firstTreatFree, Is.True);
             Assert.That(loaded.soundEnabled, Is.True);
             Assert.That(loaded.musicEnabled, Is.True);
             Assert.That(loaded.hapticsEnabled, Is.True);

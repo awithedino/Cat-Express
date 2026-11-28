@@ -44,25 +44,46 @@ namespace CatExpress.Core.Flow
             return true;
         }
 
-        public static bool Buy(SaveData save, int price, int crane, int extraLoop)
+        public static bool Buy(SaveData save, int price, int crane, int stationBell, int treat)
         {
-            if (price < 0 || crane < 0 || extraLoop < 0 || (crane == 0 && extraLoop == 0) || save.coins < price ||
-                crane > int.MaxValue - save.crane || extraLoop > int.MaxValue - save.extraLoop) return false;
-            save.coins -= price; save.crane += crane; save.extraLoop += extraLoop; return true;
+            if (price < 0 || crane < 0 || stationBell < 0 || treat < 0 ||
+                (crane == 0 && stationBell == 0 && treat == 0) || save.coins < price ||
+                crane > int.MaxValue - save.crane || stationBell > int.MaxValue - save.stationBell ||
+                treat > int.MaxValue - save.treat) return false;
+            save.coins -= price; save.crane += crane; save.stationBell += stationBell; save.treat += treat; return true;
         }
 
-        public static bool Grant(SaveData save, int coins, int crane, int extraLoop)
+        public static bool Grant(SaveData save, int coins, int crane, int stationBell, int treat)
         {
-            if (coins < 0 || crane < 0 || extraLoop < 0 || (coins == 0 && crane == 0 && extraLoop == 0) ||
-                coins > int.MaxValue - save.coins || crane > int.MaxValue - save.crane || extraLoop > int.MaxValue - save.extraLoop) return false;
-            save.coins += coins; save.crane += crane; save.extraLoop += extraLoop; return true;
+            if (coins < 0 || crane < 0 || stationBell < 0 || treat < 0 ||
+                (coins == 0 && crane == 0 && stationBell == 0 && treat == 0) ||
+                coins > int.MaxValue - save.coins || crane > int.MaxValue - save.crane ||
+                stationBell > int.MaxValue - save.stationBell || treat > int.MaxValue - save.treat) return false;
+            save.coins += coins; save.crane += crane; save.stationBell += stationBell; save.treat += treat; return true;
         }
 
-        public static bool SpendBooster(SaveData save, bool crane)
+        public static bool SpendBooster(SaveData save, BoosterType booster)
         {
-            if (crane) { if (save.crane <= 0) return false; save.crane--; }
-            else { if (save.extraLoop <= 0) return false; save.extraLoop--; }
-            return true;
+            switch (booster)
+            {
+                case BoosterType.Crane:
+                    if (save.firstCraneFree) { save.firstCraneFree = false; return true; }
+                    if (save.crane <= 0) return false;
+                    save.crane--;
+                    return true;
+                case BoosterType.StationBell:
+                    if (save.firstStationBellFree) { save.firstStationBellFree = false; return true; }
+                    if (save.stationBell <= 0) return false;
+                    save.stationBell--;
+                    return true;
+                case BoosterType.Treat:
+                    if (save.firstTreatFree) { save.firstTreatFree = false; return true; }
+                    if (save.treat <= 0) return false;
+                    save.treat--;
+                    return true;
+                default:
+                    return false;
+            }
         }
     }
 }

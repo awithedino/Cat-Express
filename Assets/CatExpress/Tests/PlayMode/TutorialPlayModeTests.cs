@@ -85,8 +85,12 @@ namespace CatExpress.Tests
             Assert.That(TutorialTargets.TryLoopSignRect(Find<BoardView>(), Find<BoardCamera>(), out var loopRect), Is.True);
             Assert.That(dim.IsRaycastLocationValid(loopRect.center, null), Is.True, "The sign's hole should accept continue taps.");
             var expectedCap = sim.Cap + TutorialFlow.SlotsNeeded(sim.Load, sim.Cap, lastTrain.Carriages);
-            var boosterStock = AppFlow.Economy.ExtraLoop;
-            var simStock = sim.ExtraLoopBoosters;
+            var craneStock = AppFlow.Economy.Crane;
+            var bellStock = AppFlow.Economy.StationBell;
+            var treatStock = AppFlow.Economy.Treat;
+            var simCrane = sim.CraneBoosters;
+            var simBell = sim.StationBellBoosters;
+            var simTreat = sim.TreatBoosters;
             Click(dim, loopRect.center);
             Assert.That(tutorial.Step, Is.EqualTo(TutorialStep.TapLastTrain));
             Assert.That(game.TutorialHold, Is.False);
@@ -94,8 +98,12 @@ namespace CatExpress.Tests
             Assert.That(sim.Cap - sim.Load, Is.GreaterThanOrEqualTo(lastTrain.Carriages));
             Assert.That(game.TapScreenPoint(TrainPoint(sim, lastTrain)), Is.EqualTo(TapResult.Departed));
             Assert.That(handVisual.gameObject.activeInHierarchy, Is.False);
-            Assert.That(AppFlow.Economy.ExtraLoop, Is.EqualTo(boosterStock));
-            Assert.That(sim.ExtraLoopBoosters, Is.EqualTo(simStock));
+            Assert.That(AppFlow.Economy.Crane, Is.EqualTo(craneStock));
+            Assert.That(AppFlow.Economy.StationBell, Is.EqualTo(bellStock));
+            Assert.That(AppFlow.Economy.Treat, Is.EqualTo(treatStock));
+            Assert.That(sim.CraneBoosters, Is.EqualTo(simCrane));
+            Assert.That(sim.StationBellBoosters, Is.EqualTo(simBell));
+            Assert.That(sim.TreatBoosters, Is.EqualTo(simTreat));
 
             yield return WaitForStep(tutorial, TutorialStep.GoodJob);
             Assert.That(Find<MochiStage>().Current, Is.EqualTo(MochiAction.ToastProudHands));
@@ -211,7 +219,8 @@ namespace CatExpress.Tests
         private static void AssertBoosters(GameHud hud, bool visible)
         {
             Assert.That(Part<Button>(hud, "crane").gameObject.activeSelf, Is.EqualTo(visible));
-            Assert.That(Part<Button>(hud, "extraLoop").gameObject.activeSelf, Is.EqualTo(visible));
+            Assert.That(Part<Button>(hud, "stationBell").gameObject.activeSelf, Is.EqualTo(visible));
+            Assert.That(Part<Button>(hud, "treat").gameObject.activeSelf, Is.EqualTo(visible));
         }
 
         private static Vector2 TrainPoint(Simulation sim, Train train)

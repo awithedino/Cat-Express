@@ -83,7 +83,11 @@ namespace CatExpress.Game
             action.image.sprite = loseButton;
         }
 
-        public void ShowRevive() => Show("No Available Moves!", MochiAction.ReviveCoverMouth, true);
+        public void ShowRevive(int extraSlots = 3)
+        {
+            Show("No Available Moves!", MochiAction.ReviveCoverMouth, true);
+            explanation.text = $"Adding {extraSlots} slots might help you out!";
+        }
 
         public void Hide() => gameObject.SetActive(false);
 

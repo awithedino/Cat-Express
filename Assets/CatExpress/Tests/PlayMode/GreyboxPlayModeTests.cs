@@ -191,7 +191,8 @@ namespace CatExpress.Tests
             Assert.That(controller.LevelIndex, Is.EqualTo(LossLevelIndex));
             Assert.That(controller.CurrentSimulation.Load, Is.Zero);
             Assert.That(controller.CurrentSimulation.CraneBoosters, Is.EqualTo(1));
-            Assert.That(controller.CurrentSimulation.ExtraLoopBoosters, Is.EqualTo(1));
+            Assert.That(controller.CurrentSimulation.StationBellBoosters, Is.EqualTo(1));
+            Assert.That(controller.CurrentSimulation.TreatBoosters, Is.EqualTo(1));
             Assert.That(hud.ResultVisible, Is.False);
         }
 
@@ -206,17 +207,26 @@ namespace CatExpress.Tests
             var train = sim.Trains.First(t => !sim.Probe(t, out _));
 
             Canvas.ForceUpdateCanvases();
-            foreach (var name in new[] { "Crane", "ExtraLoop", "Hint" })
+            foreach (var name in new[] { "Crane", "StationBell", "Treat" })
             {
                 var label = FindButton(name).GetComponentInChildren<TMP_Text>();
                 Assert.That(label.fontSize, Is.GreaterThan(0), $"{name} needs a visible label.");
             }
 
             Assert.That(TapCarriage(controller, train), Is.EqualTo(TapResult.Blocked));
-            FindButton("Hint").onClick.Invoke();
-            Assert.That(sim.HintTrainId, Is.GreaterThanOrEqualTo(0));
-            FindButton("ExtraLoop").onClick.Invoke();
-            Assert.That(sim.Cap, Is.EqualTo(sim.Level.Cap + 2));
+            FindButton("StationBell").onClick.Invoke();
+            Assert.That(sim.StationBellBoosters, Is.Zero);
+            Assert.That(sim.Stations.Any(s => s.Color == 2), Is.True);
+
+            FindButton("Treat").onClick.Invoke();
+            Assert.That(sim.TreatArmed, Is.True);
+            var treatStationIndex = sim.Stations.First(s => s.State == StationState.Open && s.Color != train.Color).Index;
+            Assert.That(Object.FindObjectOfType<BoardView>().TryGetStation(treatStationIndex, out var treatStation), Is.True);
+            var stationPos = Camera.main.WorldToScreenPoint(treatStation.transform.position);
+            controller.TapScreenPoint(stationPos);
+            Assert.That(sim.TreatArmed, Is.False);
+            Assert.That(sim.TreatBoosters, Is.Zero);
+
             FindButton("Crane").onClick.Invoke();
             Assert.That(TapCarriage(controller, train), Is.EqualTo(TapResult.CraneLifted));
             Assert.That(sim.CraneBoosters, Is.Zero);
@@ -229,6 +239,10 @@ namespace CatExpress.Tests
             yield return HudPausePlayModeTests.WaitForSettingsToClose(hud);
             Assert.That(controller.CurrentSimulation, Is.Not.SameAs(sim));
             AssertFresh(controller, expectedLevel: 2);
+
+            // Passive idle nudge triggers HintTrainId without a Hint button.
+            controller.AdvanceFrame(10.5);
+            Assert.That(controller.CurrentSimulation.HintTrainId, Is.GreaterThanOrEqualTo(0));
 
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
@@ -244,7 +258,8 @@ namespace CatExpress.Tests
             Assert.That(sim.Cap, Is.EqualTo(sim.Level.Cap));
             Assert.That(sim.Trains.All(train => train.State == TrainState.Idle), Is.True);
             Assert.That(sim.CraneBoosters, Is.EqualTo(1));
-            Assert.That(sim.ExtraLoopBoosters, Is.EqualTo(1));
+            Assert.That(sim.StationBellBoosters, Is.EqualTo(1));
+            Assert.That(sim.TreatBoosters, Is.EqualTo(1));
         }
 
         private static TapResult TapCarriage(GameController controller, Train train)

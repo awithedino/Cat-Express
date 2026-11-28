@@ -22,8 +22,9 @@ namespace SandDrop
             UiParts.Need(price, this, nameof(price)).text = bundle.price;
             if (boosterCounts == null || boosterCounts.Length != 3) throw new InvalidOperationException(name + " (BundleCard): the field 'boosterCounts' needs three labels.");
             SetCount(0, "Crane", bundle.selectAny);
-            SetCount(1, "+2 Loop", bundle.swap);
-            boosterCounts[2].transform.parent.gameObject.SetActive(false);
+            SetCount(1, "Station Bell", bundle.swap);
+            boosterCounts[2].transform.parent.gameObject.SetActive(true);
+            SetCount(2, "Treat", bundle.flare);
             var button = UiParts.Need(buyButton, this, nameof(buyButton));
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() => onBuy());

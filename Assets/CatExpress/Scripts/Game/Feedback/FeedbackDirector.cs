@@ -144,8 +144,13 @@ namespace CatExpress.Game.Feedback
             if (motion && (visuals & FeedbackVisuals.FlashLoopRed) != 0)
                 loopFlash.Trigger(strength);
 
-            if (motion && (visuals & FeedbackVisuals.FlashMeterRed) != 0)
-                meterFlash.Trigger(strength);
+            if ((visuals & FeedbackVisuals.FlashMeterRed) != 0)
+            {
+                if (motion)
+                    meterFlash.Trigger(strength);
+                if (board.LoopSign != null)
+                    board.LoopSign.Emphasize(motion);
+            }
 
             if (motion && (visuals & FeedbackVisuals.SparklesLanding) != 0 && board.TryGetStation(request.StationIndex, out var landing))
                 sparkles.Emit(landing.Spot(request.Source.Value, current.Stations[request.StationIndex].Required), config.LandingSparkles);
@@ -173,6 +178,8 @@ namespace CatExpress.Game.Feedback
         {
             loopFlash.Clear();
             meterFlash.Clear();
+            if (board != null && board.LoopSign != null)
+                board.LoopSign.StopEmphasis();
             audioPlayer.Stop();
             hapticPlayer.Stop();
             steam.Clear();

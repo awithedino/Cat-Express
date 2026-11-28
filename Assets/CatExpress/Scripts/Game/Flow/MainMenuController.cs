@@ -19,16 +19,24 @@ namespace CatExpress.Game
             [SerializeField] private string title;
             [SerializeField, Min(0)] private int coins;
             [SerializeField, Min(0)] private int crane;
-            [SerializeField, Min(0)] private int extraLoop;
+            [UnityEngine.Serialization.FormerlySerializedAs("extraLoop")]
+            [SerializeField, Min(0)] private int stationBell;
+            [SerializeField, Min(0)] private int treat;
             [SerializeField, Min(0)] private int coinPrice;
             [SerializeField] private string demoPrice;
 
-            public Offer(string title, int coins, int crane, int extraLoop, int coinPrice, string demoPrice = null)
+            public Offer(string title, int coins, int crane, int stationBell, int coinPrice, string demoPrice = null)
+                : this(title, coins, crane, stationBell, 0, coinPrice, demoPrice)
+            {
+            }
+
+            public Offer(string title, int coins, int crane, int stationBell, int treat, int coinPrice, string demoPrice = null)
             {
                 this.title = title;
                 this.coins = coins;
                 this.crane = crane;
-                this.extraLoop = extraLoop;
+                this.stationBell = stationBell;
+                this.treat = treat;
                 this.coinPrice = coinPrice;
                 this.demoPrice = demoPrice;
             }
@@ -36,7 +44,8 @@ namespace CatExpress.Game
             public string Title => title;
             public int Coins => coins;
             public int Crane => crane;
-            public int ExtraLoop => extraLoop;
+            public int StationBell => stationBell;
+            public int Treat => treat;
             public int CoinPrice => coinPrice;
             public bool IsDemoPurchase => !string.IsNullOrEmpty(demoPrice);
             public string PriceLabel => IsDemoPurchase ? $"Demo · {demoPrice}" : $"{coinPrice:N0} coins";
@@ -45,10 +54,11 @@ namespace CatExpress.Game
             {
                 get
                 {
-                    var items = new List<string>(3);
+                    var items = new List<string>(4);
                     if (coins > 0) items.Add($"{coins:N0} coins");
                     if (crane > 0) items.Add($"Crane ×{crane}");
-                    if (extraLoop > 0) items.Add($"+2 Loop ×{extraLoop}");
+                    if (stationBell > 0) items.Add($"Station Bell ×{stationBell}");
+                    if (treat > 0) items.Add($"Treat ×{treat}");
                     return string.Join(" · ", items);
                 }
             }
@@ -328,7 +338,7 @@ namespace CatExpress.Game
                 return;
             }
 
-            if (AppFlow.TryBuyBoosters(offer.CoinPrice, offer.Crane, offer.ExtraLoop))
+            if (AppFlow.TryBuyBoosters(offer.CoinPrice, offer.Crane, offer.StationBell, offer.Treat))
                 Say($"Added {offer.Contents}");
             else
             {
@@ -341,7 +351,7 @@ namespace CatExpress.Game
         private void ConfirmDemo(Offer offer)
         {
             ClosePopup();
-            Say(AppFlow.GrantDemoPurchase(offer.Coins, offer.Crane, offer.ExtraLoop) ? $"Added {offer.Contents}" : "Purchase could not be saved");
+            Say(AppFlow.GrantDemoPurchase(offer.Coins, offer.Crane, offer.StationBell, offer.Treat) ? $"Added {offer.Contents}" : "Purchase could not be saved");
             Refresh();
         }
 

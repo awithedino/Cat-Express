@@ -23,12 +23,15 @@ namespace CatExpress.Game.Feedback
                     request = Make(e, CueKeys.Whistle, FeedbackVisuals.None, HapticMoment.None, e.Subject);
                     return true;
                 case SimEventKind.LoopExtended:
-                    // The prototype plays the bell for the +2 loop booster.
+                    // The prototype plays the bell for the loop capacity extension.
                     request = Make(e, CueKeys.Bell, FeedbackVisuals.None, HapticMoment.None, -1);
+                    return true;
+                case SimEventKind.StationBellUsed:
+                    request = Make(e, CueKeys.Bell, FeedbackVisuals.None, HapticMoment.LightClick, -1);
                     return true;
                 case SimEventKind.NoRoom:
                     request = Make(e, CueKeys.Brake,
-                        FeedbackVisuals.WiggleTrain | FeedbackVisuals.BubbleNoRoom | FeedbackVisuals.FlashMeterRed | FeedbackVisuals.FlashLoopRed,
+                        FeedbackVisuals.WiggleTrain | FeedbackVisuals.FlashMeterRed | FeedbackVisuals.FlashLoopRed,
                         HapticMoment.Warning, e.Subject);
                     return true;
                 case SimEventKind.TrainEmerged:

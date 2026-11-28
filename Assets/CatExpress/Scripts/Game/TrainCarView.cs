@@ -22,12 +22,12 @@ namespace CatExpress.Game
         private Material[] emblemMaterials;
         [SerializeField, Tooltip("Paint of a carriage whose cat has hopped off. The roof emblem is hidden with it.")]
         private Color emptyColor = new Color(0.61f, 0.61f, 0.65f);
+        [SerializeField, Range(0.2f, 1f), Tooltip("Opacity of a carriage whose cat has left so remaining filled carriages stand out.")]
+        private float emptyOpacity = 0.58f;
         [SerializeField, Min(0f), Tooltip("Distance from the middle of the engine model to its front and rear coupling ends, in the model's own units.")]
         private float engineHitch = 0.46f;
         [SerializeField, Min(0f), Tooltip("Distance from the middle of the carriage model to its front and rear coupling ends, in the model's own units.")]
         private float carriageHitch = 0.44f;
-        [SerializeField, Tooltip("Highlight shown by Hint.")]
-        private GameObject highlight;
         [SerializeField, Tooltip("Optional point the steam leaves from, such as the chimney of a long engine. Empty: the car's own position.")]
         private Transform steamAnchor;
 
@@ -40,6 +40,7 @@ namespace CatExpress.Game
         private Color coatColor;
         private bool coatSet;
         private bool shownEmpty;
+        private bool paintDirty;
         private bool isEngine;
 
         private void Awake()
@@ -57,7 +58,6 @@ namespace CatExpress.Game
             Require(carriageRoof, nameof(carriageRoof));
             Require(cab, nameof(cab));
             Require(carriage, nameof(carriage));
-            Require(highlight, nameof(highlight));
             RequireAll(enginePaint, nameof(enginePaint));
             RequireAll(emblems, nameof(emblems));
             RequireAll(emblemMaterials, nameof(emblemMaterials));
@@ -68,8 +68,20 @@ namespace CatExpress.Game
         internal void ApplyOpacity(RollingStockOpacity opacity, float alpha)
         {
             EnsureInitialised();
-            if (alpha == lastOpacity)
+            if (!paintDirty && alpha == lastOpacity)
                 return;
+
+            // Paint changed while faded: restore the opaque state first so the fade captures the new paint cleanly.
+            if (paintDirty)
+            {
+                foreach (var renderer in meshRenderers)
+                    opacity.Set(renderer, 1f);
+
+                if (coatSet)
+                    ApplyPaint(shownEmpty);
+
+                paintDirty = false;
+            }
 
             lastOpacity = alpha;
             foreach (var renderer in meshRenderers)
@@ -79,6 +91,9 @@ namespace CatExpress.Game
             if (alpha >= 1f && coatSet)
                 ApplyPaint(shownEmpty);
         }
+
+        /// <summary>Opacity multiplier for a carriage whose cat has hopped off.</summary>
+        public float EmptyOpacity => emptyOpacity;
 
         /// <summary>True while this carriage is drawn grey because its cat has hopped off.</summary>
         public bool ShowsEmpty
@@ -140,6 +155,9 @@ namespace CatExpress.Game
         private void ApplyPaint(bool empty)
         {
             shownEmpty = empty;
+            if (lastOpacity < 1f)
+                paintDirty = true;
+
             paint.Clear();
             paint.SetColor(BaseColor, empty ? emptyColor : coatColor);
             body.SetPropertyBlock(paint, PaintSlot);
@@ -155,7 +173,7 @@ namespace CatExpress.Game
         }
 
         /// <summary>An engine always wears its coat; a carriage turns grey once its cat has hopped off.</summary>
-        public void Draw(Vector3 position, Vector3 direction, float size, bool engine, bool hasCat, bool isHinted)
+        public void Draw(Vector3 position, Vector3 direction, float size, bool engine, bool hasCat)
         {
             EnsureInitialised();
             transform.localPosition = position;
@@ -166,7 +184,6 @@ namespace CatExpress.Game
             isEngine = engine;
             cab.SetActive(engine);
             carriage.SetActive(!engine);
-            highlight.SetActive(isHinted);
             var empty = !engine && !hasCat;
             if (coatSet && empty != shownEmpty)
                 ApplyPaint(empty);
