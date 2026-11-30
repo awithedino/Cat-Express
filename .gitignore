@@ -112,3 +112,8 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Local scratch archive and local tool folders
+/[Ll]ocal[Ss]cratch/
+/.agents/
+/.vscode/

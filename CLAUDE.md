@@ -39,8 +39,8 @@ These are the foundational rules for how you interact with the user and approach
 
 * Validate before presenting work as done. In Unity that normally means:
   - the Editor recompiles with **no new Console errors or warnings**;
-  - EditMode/PlayMode tests pass (add tests for new pure logic);
-  - a **Play-mode check** of the feature, including a scene reload and re-entering Play mode;
+  - EditMode tests pass (add tests for new pure logic); run PlayMode tests only after a big change that might conflict with the current structure of the game (skip for small/local tweaks and note it in the report);
+  - a **Play-mode check** of the feature when relevant, including a scene reload and re-entering Play mode;
   - `git diff --stat` shows only the files you meant to change.
 * If the request doesn't say how to verify the result, ask before starting:
 

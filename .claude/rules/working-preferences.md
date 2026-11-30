@@ -9,4 +9,5 @@ Adopted by Ari on 2026-11-20 from the older games' preferences (`PROJECT.md` D14
 - **Numeric nudges** ("10% more"): apply the number literally, state the resulting value, and say if a side effect prevented it.
 - **A screenshot with a complaint:** find the cause first and say it in two or three sentences, then ask only what is needed. Do not change what the screenshot does not complain about.
 - **A numbered open-point list answered "keep all"** counts as the go for those decisions; record them in the note or `PROJECT.md`.
+- **PlayMode tests:** run only after a big change that might conflict with the current structure of the game; skip for small/local tweaks and note that in the report.
 - Temp files, renders and scratch output go to the scratchpad, not the repo. A failed MCP call right after a script edit usually means the Editor is still compiling.
