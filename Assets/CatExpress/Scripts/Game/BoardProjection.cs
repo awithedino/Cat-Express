@@ -68,5 +68,31 @@ namespace CatExpress.Game
             return Rect.MinMaxRect(Mathf.Max(safe.xMin, inset) / size.x, safe.yMin / size.y,
                 Mathf.Min(safe.xMax, size.x - inset) / size.x, safe.yMax / size.y);
         }
+
+        /// <summary>Target vertical center and uniform scale for the bottom booster bar inside the safe column.</summary>
+        public readonly struct BoosterBarLayout
+        {
+            public BoosterBarLayout(float centerY, float scale)
+            {
+                CenterY = centerY;
+                Scale = scale;
+            }
+
+            public float CenterY { get; }
+            public float Scale { get; }
+        }
+
+        /// <summary>Centers and scales the booster bar inside the bottom camera band of the safe play column.</summary>
+        public static BoosterBarLayout FitBoosterBar(float safeHeight, float safeWidth, float bottomViewport,
+            float referenceBandHeight, float barWidth, float minScale, float maxScale,
+            float minCenterAtUnitScale = 84f)
+        {
+            var bandHeight = safeHeight * bottomViewport;
+            var heightScale = bandHeight / referenceBandHeight;
+            var widthScale = barWidth > 0f ? safeWidth / barWidth : maxScale;
+            var scale = Mathf.Clamp(Mathf.Min(heightScale, widthScale), minScale, maxScale);
+            var centerY = Mathf.Max(bandHeight * 0.5f, minCenterAtUnitScale * scale);
+            return new BoosterBarLayout(centerY, scale);
+        }
     }
 }

@@ -26,6 +26,7 @@ namespace SandDrop
             AppFlow.ConfigureEconomy(UiParts.Need(economyConfig, this, nameof(economyConfig)));
             AppFlow.BeginSession(UiParts.Need(transitionPrefab, this, nameof(transitionPrefab)));
             UiParts.Need(levelDatabase, this, nameof(levelDatabase));
+            AppFlow.EnsureBoostersUnlocked(levelDatabase);
             UiParts.Need(shopView, this, nameof(shopView));
             UiParts.Need(shopTab, this, nameof(shopTab)).Hide();
             UiParts.Need(homeTab, this, nameof(homeTab));
@@ -73,7 +74,7 @@ namespace SandDrop
         ShopTabView Shop()
         {
             if (_shopReady) return shopView;
-            shopView.Setup(UiParts.Need(popups, this, nameof(popups)));
+            shopView.Setup(UiParts.Need(popups, this, nameof(popups)), AppFlow.UnlockedLevelNumber(levelDatabase));
             _shopReady = true;
             return shopView;
         }

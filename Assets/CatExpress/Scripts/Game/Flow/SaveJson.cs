@@ -44,13 +44,25 @@ namespace CatExpress.Game
                 json["firstTreatFree"] = true;
                 json["version"] = 3;
             }
+            if (number < 4)
+            {
+                json["craneUnlocked"] = false;
+                json["stationBellUnlocked"] = false;
+                json["treatUnlocked"] = false;
+                json["tutorialCraneDone"] = false;
+                json["tutorialStationBellDone"] = false;
+                json["tutorialTreatDone"] = false;
+                json["version"] = 4;
+            }
             if ((json["hasLaunched"] != null && json["hasLaunched"].Type != JTokenType.Boolean) ||
                 (json["currentLevelId"] != null && json["currentLevelId"].Type != JTokenType.String) ||
                 (json["playlistCompleted"] != null && json["playlistCompleted"].Type != JTokenType.Boolean))
                 throw new FormatException("Invalid save fields.");
             foreach (var key in new[] { "coins", "hearts", "nextHeartUtc", "crane", "stationBell", "treat" })
                 if (json[key] == null || json[key].Type != JTokenType.Integer) throw new FormatException("Invalid economy field: " + key);
-            foreach (var key in new[] { "firstRefillFree", "firstCraneFree", "firstStationBellFree", "firstTreatFree", "soundEnabled", "musicEnabled", "hapticsEnabled", "reducedMotion" })
+            foreach (var key in new[] { "firstRefillFree", "firstCraneFree", "firstStationBellFree", "firstTreatFree",
+                "craneUnlocked", "stationBellUnlocked", "treatUnlocked", "tutorialCraneDone", "tutorialStationBellDone", "tutorialTreatDone",
+                "soundEnabled", "musicEnabled", "hapticsEnabled", "reducedMotion" })
                 if (json[key] == null || json[key].Type != JTokenType.Boolean) throw new FormatException("Invalid economy field: " + key);
             var result = json.ToObject<SaveData>();
             if (result == null || result.currentLevelId == null || result.coins < 0 || result.hearts < 0 ||

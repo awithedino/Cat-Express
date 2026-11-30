@@ -5,7 +5,7 @@ namespace CatExpress.Core.Flow
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
         public int version = CurrentVersion;
         public bool hasLaunched;
         public string currentLevelId = "";
@@ -15,12 +15,18 @@ namespace CatExpress.Core.Flow
         public int hearts = 5;
         public long nextHeartUtc;
         public bool firstRefillFree = true;
-        public int crane = 1;
-        public int stationBell = 1;
-        public int treat = 1;
-        public bool firstCraneFree = true;
-        public bool firstStationBellFree = true;
-        public bool firstTreatFree = true;
+        public int crane = 0;
+        public int stationBell = 0;
+        public int treat = 0;
+        public bool firstCraneFree = false;
+        public bool firstStationBellFree = false;
+        public bool firstTreatFree = false;
+        public bool craneUnlocked = false;
+        public bool stationBellUnlocked = false;
+        public bool treatUnlocked = false;
+        public bool tutorialCraneDone = false;
+        public bool tutorialStationBellDone = false;
+        public bool tutorialTreatDone = false;
         public bool soundEnabled = true;
         public bool musicEnabled = true;
         public bool hapticsEnabled = true;
@@ -33,6 +39,8 @@ namespace CatExpress.Core.Flow
             coins = coins, hearts = hearts, nextHeartUtc = nextHeartUtc, firstRefillFree = firstRefillFree,
             crane = crane, stationBell = stationBell, treat = treat,
             firstCraneFree = firstCraneFree, firstStationBellFree = firstStationBellFree, firstTreatFree = firstTreatFree,
+            craneUnlocked = craneUnlocked, stationBellUnlocked = stationBellUnlocked, treatUnlocked = treatUnlocked,
+            tutorialCraneDone = tutorialCraneDone, tutorialStationBellDone = tutorialStationBellDone, tutorialTreatDone = tutorialTreatDone,
             soundEnabled = soundEnabled, musicEnabled = musicEnabled,
             hapticsEnabled = hapticsEnabled, reducedMotion = reducedMotion
         };

@@ -1,4 +1,5 @@
 using System;
+using CatExpress.Core.Flow;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,6 +8,26 @@ namespace CatExpress.Game
 {
     public sealed class GameHud : MonoBehaviour
     {
+        public readonly struct BoosterSlotView
+        {
+            public BoosterSlotView(bool unlocked, int unlockLevel, int count, bool free, bool armed, bool canBuy)
+            {
+                Unlocked = unlocked;
+                UnlockLevel = unlockLevel;
+                Count = count;
+                Free = free;
+                Armed = armed;
+                CanBuy = canBuy;
+            }
+
+            public bool Unlocked { get; }
+            public int UnlockLevel { get; }
+            public int Count { get; }
+            public bool Free { get; }
+            public bool Armed { get; }
+            public bool CanBuy { get; }
+        }
+
         [SerializeField, Tooltip("Level number on the HUD pill.")]
         private TMP_Text levelLabel;
         [SerializeField, Tooltip("Short feedback for taps and boosters.")]
@@ -17,7 +38,9 @@ namespace CatExpress.Game
         private Button home;
         [SerializeField, Tooltip("Open the in-game settings popup.")]
         private Button settings;
-        [SerializeField, Tooltip("Popup manager hosting the in-game settings popup.")]
+        [SerializeField, Tooltip("Top-right coin counter pill during gameplay.")]
+        private SandDrop.CoinPill coinPill;
+        [SerializeField, Tooltip("Popup manager hosting the in-game settings and purchase popups.")]
         private SandDrop.PopupManager popups;
         [SerializeField, Tooltip("Arm or cancel the crane.")]
         private Button crane;
@@ -31,6 +54,18 @@ namespace CatExpress.Game
         private TMP_Text stationBellLabel;
         [SerializeField, Tooltip("Treat button text including its state and stock.")]
         private TMP_Text treatLabel;
+        [SerializeField, Tooltip("Padlock overlay shown while Crane is locked.")]
+        private GameObject craneLock;
+        [SerializeField, Tooltip("Padlock overlay shown while Station Bell is locked.")]
+        private GameObject stationBellLock;
+        [SerializeField, Tooltip("Padlock overlay shown while Treat is locked.")]
+        private GameObject treatLock;
+        [SerializeField, Tooltip("Icon image on the Crane button for locked tinting.")]
+        private Image craneIcon;
+        [SerializeField, Tooltip("Icon image on the Station Bell button for locked tinting.")]
+        private Image stationBellIcon;
+        [SerializeField, Tooltip("Icon image on the Treat button for locked tinting.")]
+        private Image treatIcon;
         [SerializeField, Tooltip("Shared backdrop and popup panel.")]
         private GameObject result;
         [SerializeField, Tooltip("Outcome title and action label.")]
@@ -60,9 +95,22 @@ namespace CatExpress.Game
         public event Action GiveUpRequested;
         public event Action HomeRequested;
         public event Action SettingsRequested;
+        public event Action CoinShopRequested;
         public bool ResultVisible => result.activeSelf || (outcome != null && outcome.IsOpen);
         internal bool HasRevivePanel => outcome != null;
         public bool SettingsOpen => popups != null && popups.IsOpen<SandDrop.SettingsPopup>();
+        public bool HasOpenPopup => popups != null && popups.AnyOpen;
+
+        public RectTransform GetBoosterRect(BoosterType booster)
+        {
+            switch (booster)
+            {
+                case BoosterType.Crane: return crane != null ? crane.GetComponent<RectTransform>() : null;
+                case BoosterType.StationBell: return stationBell != null ? stationBell.GetComponent<RectTransform>() : null;
+                case BoosterType.Treat: return treat != null ? treat.GetComponent<RectTransform>() : null;
+                default: return null;
+            }
+        }
 
         private void Awake()
         {
@@ -83,6 +131,8 @@ namespace CatExpress.Game
                 home.onClick.AddListener(OpenHome);
             if (settings != null)
                 settings.onClick.AddListener(RequestSettings);
+            if (coinPill != null)
+                coinPill.Clicked += RequestCoinShop;
             if (resultHome != null)
                 resultHome.onClick.AddListener(OpenHome);
             if (outcome != null)
@@ -105,6 +155,8 @@ namespace CatExpress.Game
                 home.onClick.RemoveListener(OpenHome);
             if (settings != null)
                 settings.onClick.RemoveListener(RequestSettings);
+            if (coinPill != null)
+                coinPill.Clicked -= RequestCoinShop;
             if (resultHome != null)
                 resultHome.onClick.RemoveListener(OpenHome);
             if (outcome != null)
@@ -124,6 +176,7 @@ namespace CatExpress.Game
         private void GiveUp() => GiveUpRequested?.Invoke();
         private void OpenHome() => HomeRequested?.Invoke();
         private void RequestSettings() => SettingsRequested?.Invoke();
+        private void RequestCoinShop() => CoinShopRequested?.Invoke();
 
         public void SetHomeAvailable(bool available)
         {
@@ -157,6 +210,30 @@ namespace CatExpress.Game
             return true;
         }
 
+        public bool OpenShop(int unlockedLevel, bool scrollToCoins, Action onClosed)
+        {
+            if (popups == null)
+                return false;
+
+            var popup = popups.Open<SandDrop.ShopOverlayPopup>(p => p.Setup(popups, unlockedLevel, scrollToCoins));
+            if (onClosed != null)
+                popup.Closed += onClosed;
+            return true;
+        }
+
+        public bool OpenBoosterPurchase(BoosterType booster, int coinPrice,
+            Action onBuyWithCoins, Action onFreeAd, Action onNotEnoughCoins, Action onClosed)
+        {
+            if (popups == null)
+                return false;
+
+            var popup = popups.Open<SandDrop.BoosterPurchasePopup>(p => p.Setup(
+                booster, coinPrice, onBuyWithCoins, onFreeAd, onNotEnoughCoins));
+            if (onClosed != null)
+                popup.Closed += onClosed;
+            return true;
+        }
+
         public void ResetForLevel(int number, int total, string levelName)
         {
             levelNumber = number;
@@ -168,25 +245,61 @@ namespace CatExpress.Game
         public void SetBoosters(int craneCount, bool craneFree, bool craneArmed,
             int bellCount, bool bellFree, int treatCount, bool treatFree, bool treatArmed)
         {
-            craneLabel.SetText(craneArmed ? "X" : (craneFree ? "FREE" : "{0:0}"), craneCount);
-            stationBellLabel.SetText(bellFree ? "FREE" : "{0:0}", bellCount);
-            treatLabel.SetText(treatArmed ? "X" : (treatFree ? "FREE" : "{0:0}"), treatCount);
-            crane.interactable = craneCount > 0 || craneFree;
-            stationBell.interactable = bellCount > 0 || bellFree;
-            treat.interactable = treatCount > 0 || treatFree;
-            SetBoosterArmed(crane, craneArmed);
-            SetBoosterArmed(stationBell, false);
-            SetBoosterArmed(treat, treatArmed);
+            SetBoosters(
+                new BoosterSlotView(true, 1, craneCount, craneFree, craneArmed, false),
+                new BoosterSlotView(true, 1, bellCount, bellFree, false, false),
+                new BoosterSlotView(true, 1, treatCount, treatFree, treatArmed, false));
         }
 
-        private static void SetBoosterArmed(Button button, bool armed)
+        public void SetBoosters(BoosterSlotView craneView, BoosterSlotView bellView, BoosterSlotView treatView)
         {
-            if (button == null)
-                return;
+            ApplyBoosterSlot(crane, craneIcon, craneLock, craneLabel, craneView);
+            ApplyBoosterSlot(stationBell, stationBellIcon, stationBellLock, stationBellLabel, bellView);
+            ApplyBoosterSlot(treat, treatIcon, treatLock, treatLabel, treatView);
+        }
 
-            button.transform.localScale = armed ? Vector3.one * 1.12f : Vector3.one;
-            if (button.image != null)
-                button.image.color = Color.white;
+        private static void ApplyBoosterSlot(Button button, Image icon, GameObject lockObj, TMP_Text label, BoosterSlotView view)
+        {
+            if (lockObj != null)
+                lockObj.SetActive(!view.Unlocked);
+
+            if (!view.Unlocked)
+            {
+                if (label != null)
+                    label.text = $"Lv.{view.UnlockLevel}";
+                if (button != null)
+                {
+                    button.interactable = true;
+                    button.transform.localScale = Vector3.one;
+                    if (button.image != null)
+                        button.image.color = new Color(0.6f, 0.62f, 0.68f, 1f);
+                }
+                if (icon != null)
+                    icon.color = new Color(0.38f, 0.38f, 0.45f, 0.75f);
+                return;
+            }
+
+            if (label != null)
+            {
+                if (view.Armed)
+                    label.text = "X";
+                else if (view.Free)
+                    label.text = "FREE";
+                else if (view.Count > 0)
+                    label.SetText("{0:0}", view.Count);
+                else
+                    label.text = "+";
+            }
+
+            if (button != null)
+            {
+                button.interactable = view.Count > 0 || view.Free || view.CanBuy;
+                button.transform.localScale = view.Armed ? Vector3.one * 1.12f : Vector3.one;
+                if (button.image != null)
+                    button.image.color = Color.white;
+            }
+            if (icon != null)
+                icon.color = Color.white;
         }
 
         public void SetBoostersVisible(bool visible)

@@ -673,6 +673,7 @@ MonoBehaviour:
   closeSeconds: 0.12
   product: {fileID: 5953110198435005388}
   price: {fileID: 4582334982509263371}
+  message: {fileID: 1350250784014071768}
   closeButton: {fileID: 411799481104104398}
   cancelButton: {fileID: 7037913828754426660}
   confirmButton: {fileID: 3032280069861234526}

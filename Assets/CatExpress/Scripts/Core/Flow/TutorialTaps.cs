@@ -5,6 +5,7 @@ namespace CatExpress.Core.Flow
     {
         Any = 0,
         OnlyTrain = 1,
-        None = 2
+        None = 2,
+        OnlyStation = 3
     }
 }

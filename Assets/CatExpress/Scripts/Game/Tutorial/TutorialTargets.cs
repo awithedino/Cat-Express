@@ -58,6 +58,40 @@ namespace CatExpress.Game
             return TryMakeRect(min, max, out screenRect);
         }
 
+        public static bool TryStationRect(BoardView board, BoardCamera cam, int stationIndex, out Rect screenRect)
+        {
+            screenRect = default;
+            if (board == null || cam == null || cam.Camera == null || !board.TryGetStation(stationIndex, out var station) || station == null)
+                return false;
+
+            var min = Vector2.positiveInfinity;
+            var max = Vector2.negativeInfinity;
+            IncludeRenderers(station.transform, cam, ref min, ref max);
+            return TryMakeRect(min, max, out screenRect);
+        }
+
+        public static bool TryRectTransformRect(RectTransform rect, out Rect screenRect)
+        {
+            screenRect = default;
+            if (rect == null || !rect.gameObject.activeInHierarchy)
+                return false;
+
+            var canvas = rect.GetComponentInParent<Canvas>();
+            var rootCanvas = canvas != null ? canvas.rootCanvas : null;
+            var uiCamera = rootCanvas != null && rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? rootCanvas.worldCamera
+                : null;
+
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            var min = Vector2.positiveInfinity;
+            var max = Vector2.negativeInfinity;
+            for (var i = 0; i < corners.Length; i++)
+                Include(RectTransformUtility.WorldToScreenPoint(uiCamera, corners[i]), ref min, ref max);
+
+            return TryMakeRect(min, max, out screenRect);
+        }
+
         private static Vector3 YardCenter(BoardView board, Simulation sim, int x, int y)
         {
             var center = sim.Layout.CellCentre(x, y);

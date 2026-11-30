@@ -39,14 +39,14 @@ MonoBehaviour:
     price: 39.99 USD
   boosterPacks:
   - id: 0
-    count: 10
-    coinPrice: 50
+    count: 5
+    coinPrice: 400
   - id: 2
     count: 5
-    coinPrice: 200
+    coinPrice: 600
   - id: 1
     count: 5
-    coinPrice: 1000
+    coinPrice: 800
   megaPack:
-    eachCount: 8
-    coinPrice: 5000
+    eachCount: 5
+    coinPrice: 1500

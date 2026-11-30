@@ -44,12 +44,12 @@ namespace SandDrop
         [SerializeField]
         BoosterPack[] boosterPacks =
         {
-            new BoosterPack { id = BoosterId.SelectAny, count = 10, coinPrice = 50 },
-            new BoosterPack { id = BoosterId.Swap, count = 5, coinPrice = 200 },
-            new BoosterPack { id = BoosterId.Flare, count = 5, coinPrice = 1000 },
+            new BoosterPack { id = BoosterId.SelectAny, count = 5, coinPrice = 400 },
+            new BoosterPack { id = BoosterId.Swap, count = 5, coinPrice = 600 },
+            new BoosterPack { id = BoosterId.Flare, count = 5, coinPrice = 800 },
         };
 
-        [SerializeField] MegaPack megaPack = new MegaPack { eachCount = 8, coinPrice = 5000 };
+        [SerializeField] MegaPack megaPack = new MegaPack { eachCount = 5, coinPrice = 1500 };
 
         public Bundle[] Bundles => bundles;
         public BoosterPack[] BoosterPacks => boosterPacks;

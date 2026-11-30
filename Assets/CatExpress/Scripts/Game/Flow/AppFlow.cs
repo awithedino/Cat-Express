@@ -83,6 +83,7 @@ namespace CatExpress.Game
                 if (updated.currentLevelId == beforeId && updated.playlistCompleted == beforeCompleted) return false;
                 var reward = (long)economyTuning.WinCoins + (toots == 0 ? economyTuning.PerfectCoins : 0);
                 updated.coins = (int)Math.Min(int.MaxValue, (long)updated.coins + reward);
+                BoosterRules.EnsureUnlockedForLevel(updated, BoosterRules.UnlockedLevelNumber(updated, ids), economyTuning);
                 return true;
             });
         }
@@ -132,6 +133,45 @@ namespace CatExpress.Game
         public static bool HasCompletedPlaylist(LevelDatabase database) =>
             IsSessionActive && FlowRules.IsPlaylistComplete(progress, LevelIds(database));
 
+        public static int UnlockedLevelNumber(LevelDatabase database)
+        {
+            if (!IsSessionActive || database == null || database.Count == 0) return 1;
+            return BoosterRules.UnlockedLevelNumber(progress, LevelIds(database));
+        }
+
+        public static int BoosterUnlockLevel(BoosterType booster) => BoosterRules.UnlockLevel(booster, economyTuning);
+
+        public static int BoosterSinglePrice(BoosterType booster) => BoosterRules.SinglePrice(booster, economyTuning);
+
+        public static bool IsBoosterUnlocked(BoosterType booster, int levelNumber) =>
+            BoosterRules.IsUnlocked(progress, booster, levelNumber, economyTuning);
+
+        public static bool EnsureBoostersUnlocked(LevelDatabase database, int levelNumber = 0)
+        {
+            if (!IsSessionActive) return false;
+            var target = levelNumber;
+            if (database != null && database.Count > 0)
+                target = Math.Max(target, BoosterRules.UnlockedLevelNumber(progress, LevelIds(database)));
+            return Commit(data => BoosterRules.EnsureUnlockedForLevel(data, target, economyTuning));
+        }
+
+        public static bool TryBuySingleBooster(BoosterType booster)
+        {
+            var price = BoosterSinglePrice(booster);
+            var crane = booster == BoosterType.Crane ? 1 : 0;
+            var bell = booster == BoosterType.StationBell ? 1 : 0;
+            var treat = booster == BoosterType.Treat ? 1 : 0;
+            return TryBuyBoosters(price, crane, bell, treat);
+        }
+
+        public static bool GrantFreeBooster(BoosterType booster)
+        {
+            var crane = booster == BoosterType.Crane ? 1 : 0;
+            var bell = booster == BoosterType.StationBell ? 1 : 0;
+            var treat = booster == BoosterType.Treat ? 1 : 0;
+            return GrantDemoPurchase(0, crane, bell, treat);
+        }
+
         public static bool TutorialPending(int levelIndex) =>
             TutorialRules.ShouldRun(IsSessionActive, levelIndex, progress != null && progress.tutorialLevel1Done);
 
@@ -141,6 +181,12 @@ namespace CatExpress.Game
             data.tutorialLevel1Done = true;
             return true;
         });
+
+        public static bool BoosterTutorialPending(int levelNumber, out BoosterType booster) =>
+            TutorialRules.TryPendingBooster(IsSessionActive, levelNumber, economyTuning, progress, out booster);
+
+        internal static bool CompleteBoosterTutorial(BoosterType booster) =>
+            Commit(data => BoosterRules.MarkTutorialDone(data, booster));
 
         public static bool GoHome() => IsSessionActive && LoadScene(MenuScene, false);
 

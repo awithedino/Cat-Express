@@ -141,8 +141,8 @@ namespace CatExpress.Tests
             Assert.That(save.Load().currentLevelId, Is.EqualTo("lvl-0028"));
             Assert.That(game.CurrentSimulation.FreeCraneAvailable, Is.False);
             Assert.That(game.CurrentSimulation.CraneBoosters, Is.EqualTo(1));
-            Assert.That(game.CurrentSimulation.StationBellBoosters, Is.EqualTo(1));
-            Assert.That(game.CurrentSimulation.TreatBoosters, Is.EqualTo(1));
+            Assert.That(game.CurrentSimulation.StationBellBoosters, Is.EqualTo(0));
+            Assert.That(game.CurrentSimulation.TreatBoosters, Is.EqualTo(0));
         }
 
         [UnityTest]
@@ -223,7 +223,13 @@ namespace CatExpress.Tests
         public IEnumerator ShopConfirmationsAndSettingsPersistAndPurchasedBoostersReachGame()
         {
             var save = new MemorySave();
-            save.Save(new SaveData { tutorialLevel1Done = true });
+            save.Save(new SaveData
+            {
+                hasLaunched = true,
+                currentLevelId = "lvl-0027",
+                tutorialLevel1Done = true,
+                tutorialCraneDone = true
+            });
             UseSave(save);
             yield return OpenScene("MainMenu");
             yield return null;
@@ -291,8 +297,8 @@ namespace CatExpress.Tests
             yield return WaitForScene("Game");
             var game = Object.FindObjectOfType<GameController>();
             Assert.That(game.CurrentSimulation.CraneBoosters, Is.EqualTo(expectedCrane));
-            Assert.That(game.CurrentSimulation.StationBellBoosters, Is.EqualTo(expectedBell));
-            Assert.That(game.CurrentSimulation.TreatBoosters, Is.EqualTo(expectedTreat));
+            Assert.That(game.CurrentSimulation.StationBellBoosters, Is.EqualTo(0));
+            Assert.That(game.CurrentSimulation.TreatBoosters, Is.EqualTo(0));
             Assert.That(game.CurrentSimulation.FreeCraneAvailable, Is.True);
 
             // First booster use in app session consumes the free flag without spending stock.
@@ -304,6 +310,121 @@ namespace CatExpress.Tests
             Assert.That(game.TapScreenPoint(point), Is.EqualTo(TapResult.CraneLifted));
             Assert.That(AppFlow.Economy.FirstCraneFree, Is.False);
             Assert.That(AppFlow.Economy.Crane, Is.EqualTo(expectedCrane));
+        }
+
+        [UnityTest]
+        public IEnumerator BoostersLockBeforeUnlockLevelsTutorialRunsAtLevel4AndZeroStockBuysWithCoins()
+        {
+            var save = new MemorySave();
+            save.Save(new SaveData { hasLaunched = true, currentLevelId = "lvl-0017", tutorialLevel1Done = true });
+            UseSave(save);
+            yield return OpenScene("MainMenu");
+            yield return null;
+            yield return WaitForScene("MainMenu");
+
+            var nav = Find<NavBar>();
+            nav.Select(NavTab.Shop);
+            var shop = Find<ShopTabView>();
+            var config = Part<ShopConfig>(shop, "config");
+            var craneIdx = System.Array.FindIndex(config.BoosterPacks, pack => pack.id == BoosterId.SelectAny);
+            var craneTile = Part<BoosterPackTile>(shop, "boosterTiles", craneIdx);
+            Assert.That(Part<GameObject>(craneTile, "lockOverlay").activeSelf, Is.True);
+            var coinsBefore = AppFlow.Economy.Coins;
+            Press(craneTile, "buyButton");
+            Assert.That(AppFlow.Economy.Coins, Is.EqualTo(coinsBefore), "Locked booster tile must not spend coins.");
+
+            nav.Select(NavTab.Home);
+            Press(Find<HomeTabView>(), "playButton");
+            yield return WaitForScene("Game");
+            var hud = Find<GameHud>();
+            Assert.That(Part<GameObject>(hud, "craneLock").activeSelf, Is.True);
+            Assert.That(Part<GameObject>(hud, "stationBellLock").activeSelf, Is.True);
+            Assert.That(Part<GameObject>(hud, "treatLock").activeSelf, Is.True);
+            Assert.That(Part<TMP_Text>(hud, "craneLabel").text, Is.EqualTo("Lv.4"));
+            ButtonNamed("Crane").onClick.Invoke();
+            Assert.That(Part<TMP_Text>(hud, "feedback").text, Is.EqualTo("Crane unlocks at Level 4!"));
+
+            // Advance to Level 4 (lvl-0027): Crane unlocks, runs hands-on tutorial, then hitting 0 stock allows coin purchase.
+            var l4Save = new MemorySave();
+            l4Save.Save(new SaveData { hasLaunched = true, currentLevelId = "lvl-0027", tutorialLevel1Done = true });
+            UseSave(l4Save);
+            yield return OpenScene("MainMenu");
+            yield return null;
+            yield return WaitForScene("MainMenu");
+            Press(Find<HomeTabView>(), "playButton");
+            yield return WaitForScene("Game");
+
+            var game = Find<GameController>();
+            var tutorial = Find<TutorialDirector>();
+            var deadline = Time.realtimeSinceStartup + SceneTimeout;
+            while (tutorial.BoosterStep != BoosterTutorialStep.Intro && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(tutorial.BoosterStep, Is.EqualTo(BoosterTutorialStep.Intro));
+            Assert.That(game.CurrentSimulation.FreeCraneAvailable, Is.True);
+            Assert.That(game.CurrentSimulation.CraneBoosters, Is.EqualTo(1));
+
+            Part<TutorialDimView>(tutorial, "dim").OnPointerClick(new PointerEventData(EventSystem.current));
+            Assert.That(tutorial.BoosterStep, Is.EqualTo(BoosterTutorialStep.TapBooster));
+            ButtonNamed("Crane").onClick.Invoke();
+            Assert.That(tutorial.BoosterStep, Is.EqualTo(BoosterTutorialStep.TapTarget));
+
+            var targetId = BoosterTutorialTargets.FindCraneTargetTrainId(game.CurrentSimulation);
+            var targetTrain = game.CurrentSimulation.Trains.First(t => t.Id == targetId);
+            var targetCell = targetTrain.Def.Cells[game.CurrentSimulation.Level.EngineCells];
+            var targetCenter = game.CurrentSimulation.Layout.CellCentre(targetCell.X, targetCell.Y);
+            var targetPoint = Camera.main.WorldToScreenPoint(Find<BoardView>().YardPoint(targetCenter.X, targetCenter.Y));
+            Assert.That(game.TapScreenPoint(targetPoint), Is.EqualTo(TapResult.CraneLifted));
+            Assert.That(tutorial.BoosterStep, Is.EqualTo(BoosterTutorialStep.Celebrate));
+
+            var bubble = Part<MochiBubbleView>(tutorial, "bubble");
+            bubble.OnPointerClick(new PointerEventData(EventSystem.current));
+            deadline = Time.realtimeSinceStartup + SceneTimeout;
+            while (tutorial.BoosterStep != BoosterTutorialStep.Done && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(l4Save.Load().tutorialCraneDone, Is.True);
+            Assert.That(AppFlow.Economy.FirstCraneFree, Is.False);
+            Assert.That(AppFlow.Economy.Crane, Is.EqualTo(1));
+
+            // Use the remaining 1 bonus stock so Crane drops to 0 and shows '+'.
+            Train secondTrain = null;
+            while (secondTrain == null)
+            {
+                for (var i = 0; i < game.CurrentSimulation.Trains.Count; i++)
+                {
+                    var candidate = game.CurrentSimulation.Trains[i];
+                    if (candidate.State == TrainState.Idle && game.CurrentSimulation.Load + candidate.LoopCost <= game.CurrentSimulation.Cap)
+                    {
+                        secondTrain = candidate;
+                        break;
+                    }
+                }
+                if (secondTrain == null)
+                {
+                    game.AdvanceFrame(0.2);
+                    yield return null;
+                }
+            }
+
+            ButtonNamed("Crane").onClick.Invoke();
+            var secondCell = secondTrain.Def.Cells[game.CurrentSimulation.Level.EngineCells];
+            var secondCenter = game.CurrentSimulation.Layout.CellCentre(secondCell.X, secondCell.Y);
+            var secondPoint = Camera.main.WorldToScreenPoint(Find<BoardView>().YardPoint(secondCenter.X, secondCenter.Y));
+            Assert.That(game.TapScreenPoint(secondPoint), Is.EqualTo(TapResult.CraneLifted));
+            Assert.That(AppFlow.Economy.Crane, Is.EqualTo(0));
+            var hud2 = Find<GameHud>();
+            Assert.That(Part<TMP_Text>(hud2, "craneLabel").text, Is.EqualTo("+"));
+
+            // Tapping 0-stock Crane opens BoosterPurchasePopup and buys +1 with coins.
+            var coinsBeforeBuy = AppFlow.Economy.Coins;
+            ButtonNamed("Crane").onClick.Invoke();
+            yield return null;
+            var popup = Find<BoosterPurchasePopup>();
+            Press(popup, "buyButton");
+            yield return null;
+            Assert.That(AppFlow.Economy.Coins, Is.EqualTo(coinsBeforeBuy - AppFlow.BoosterSinglePrice(BoosterType.Crane)));
+            Assert.That(AppFlow.Economy.Crane, Is.EqualTo(1));
+            Assert.That(game.CurrentSimulation.CraneBoosters, Is.EqualTo(1));
+            Assert.That(Part<TMP_Text>(hud2, "craneLabel").text, Is.EqualTo("1"));
         }
 
         [UnityTest]

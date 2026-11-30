@@ -45,28 +45,34 @@ namespace CatExpress.Tests
         public void PurchasesGrantsAndSpendingUseFreeFirstUseThenStock()
         {
             var save = tuning.NewSave();
+            Assert.That((save.crane, save.stationBell, save.treat), Is.EqualTo((0, 0, 0)));
+            Assert.That(save.firstCraneFree || save.firstStationBellFree || save.firstTreatFree, Is.False);
             Assert.That(EconomyRules.Buy(save, 200, 2, 1, 3), Is.True);
-            Assert.That((save.coins, save.crane, save.stationBell, save.treat), Is.EqualTo((800, 3, 2, 4)));
+            Assert.That((save.coins, save.crane, save.stationBell, save.treat), Is.EqualTo((800, 2, 1, 3)));
             Assert.That(EconomyRules.Buy(save, -1, 1, 0, 0), Is.False);
             Assert.That(EconomyRules.Buy(save, 801, 1, 0, 0), Is.False);
             Assert.That(EconomyRules.Grant(save, 100, 0, 1, 2), Is.True);
-            Assert.That((save.coins, save.crane, save.stationBell, save.treat), Is.EqualTo((900, 3, 3, 6)));
+            Assert.That((save.coins, save.crane, save.stationBell, save.treat), Is.EqualTo((900, 2, 2, 5)));
+
+            save.firstCraneFree = true;
+            save.firstStationBellFree = true;
+            save.firstTreatFree = true;
 
             // First spend of each booster consumes the free flag without reducing stock.
             Assert.That(EconomyRules.SpendBooster(save, BoosterType.Crane), Is.True);
-            Assert.That((save.firstCraneFree, save.crane), Is.EqualTo((false, 3)));
+            Assert.That((save.firstCraneFree, save.crane), Is.EqualTo((false, 2)));
             Assert.That(EconomyRules.SpendBooster(save, BoosterType.Crane), Is.True);
-            Assert.That(save.crane, Is.EqualTo(2));
+            Assert.That(save.crane, Is.EqualTo(1));
 
             Assert.That(EconomyRules.SpendBooster(save, BoosterType.StationBell), Is.True);
-            Assert.That((save.firstStationBellFree, save.stationBell), Is.EqualTo((false, 3)));
+            Assert.That((save.firstStationBellFree, save.stationBell), Is.EqualTo((false, 2)));
             Assert.That(EconomyRules.SpendBooster(save, BoosterType.StationBell), Is.True);
-            Assert.That(save.stationBell, Is.EqualTo(2));
+            Assert.That(save.stationBell, Is.EqualTo(1));
 
             Assert.That(EconomyRules.SpendBooster(save, BoosterType.Treat), Is.True);
-            Assert.That((save.firstTreatFree, save.treat), Is.EqualTo((false, 6)));
+            Assert.That((save.firstTreatFree, save.treat), Is.EqualTo((false, 5)));
             Assert.That(EconomyRules.SpendBooster(save, BoosterType.Treat), Is.True);
-            Assert.That(save.treat, Is.EqualTo(5));
+            Assert.That(save.treat, Is.EqualTo(4));
 
             save.crane = 0;
             Assert.That(EconomyRules.SpendBooster(save, BoosterType.Crane), Is.False);
@@ -82,6 +88,14 @@ namespace CatExpress.Tests
             Assert.That(EconomyRules.LoseHeart(save, tuning, 100), Is.False);
             Assert.That(EconomyRules.GrantHeart(save, tuning, 100), Is.True);
             Assert.That(save.hearts, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void BoosterDescriptionsAreNonEmptyForAllBoosters()
+        {
+            Assert.That(BoosterRules.Description(BoosterType.Crane), Is.Not.Empty);
+            Assert.That(BoosterRules.Description(BoosterType.StationBell), Is.Not.Empty);
+            Assert.That(BoosterRules.Description(BoosterType.Treat), Is.Not.Empty);
         }
     }
 }

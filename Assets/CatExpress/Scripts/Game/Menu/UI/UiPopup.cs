@@ -30,6 +30,8 @@ namespace SandDrop
 
         public virtual bool DismissOnBack => true;
 
+        protected virtual bool AutoFit => true;
+
         public bool IsClosing => _closing;
 
         protected virtual void Awake()
@@ -41,7 +43,7 @@ namespace SandDrop
         /// <summary>Shrinks (never enlarges) and nudges the popup so all visible parts fit inside host; safe to repeat.</summary>
         public void FitInto(RectTransform host, float margin = 24f)
         {
-            if (host == null) return;
+            if (!AutoFit || host == null) return;
             var hostSize = host.rect.size;
             if (hostSize.x < 1f || hostSize.y < 1f) return;
             Canvas.ForceUpdateCanvases();     // layout groups have not run yet on a freshly shown popup (a plain root has no layout controller to rebuild by itself)
@@ -78,7 +80,7 @@ namespace SandDrop
         public void Show(RectTransform fitHost = null)
         {
             gameObject.SetActive(true);
-            FitInto(fitHost);                      // only possible once active: hidden parts are told apart from visible ones by their active state
+            if (AutoFit) FitInto(fitHost);         // only possible once active: hidden parts are told apart from visible ones by their active state
             _group.alpha = 0f;
             _group.interactable = true;
             transform.localScale = Vector3.one * (0.85f * _fitScale);

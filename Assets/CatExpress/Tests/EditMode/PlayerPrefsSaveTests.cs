@@ -92,7 +92,7 @@ namespace CatExpress.Tests
 
             var loaded = new PlayerPrefsSave(key, Tuning).Load();
 
-            Assert.That(loaded.version, Is.EqualTo(3));
+            Assert.That(loaded.version, Is.EqualTo(4));
             Assert.That(loaded.currentLevelId, Is.EqualTo("lvl-0026"));
             Assert.That(loaded.hasLaunched, Is.True);
             Assert.That(loaded.playlistCompleted, Is.True);
@@ -101,7 +101,7 @@ namespace CatExpress.Tests
         }
 
         [TestCase("not json")]
-        [TestCase("{\"version\":3,\"coins\":\"invalid\"}")]
+        [TestCase("{\"version\":4,\"coins\":\"invalid\"}")]
         public void CorruptValueIsPreservedAndFreshProgressIsReturned(string raw)
         {
             PlayerPrefs.SetString(key, raw);
@@ -118,7 +118,7 @@ namespace CatExpress.Tests
         [Test]
         public void NewerVersionIsRejectedWithoutBeingTreatedAsCorrupt()
         {
-            const string newer = "{\"version\":4}";
+            const string newer = "{\"version\":5}";
             PlayerPrefs.SetString(key, newer);
 
             Assert.Throws<NotSupportedException>(() => new PlayerPrefsSave(key).Load());

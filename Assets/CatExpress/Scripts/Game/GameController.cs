@@ -59,6 +59,13 @@ namespace CatExpress.Game
         private bool displayedTreatFree;
         private bool displayedCraneArmed;
         private bool displayedTreatArmed;
+        private bool displayedCraneUnlocked = true;
+        private bool displayedBellUnlocked = true;
+        private bool displayedTreatUnlocked = true;
+        private bool displayedCanBuy;
+        private bool craneUnlocked = true;
+        private bool bellUnlocked = true;
+        private bool treatUnlocked = true;
         private bool appSession;
         private bool attemptInteracted;
         private bool reviveUsed;
@@ -68,6 +75,8 @@ namespace CatExpress.Game
         private Action pendingExit;
         private TutorialTaps tapPolicy;
         private int allowedTrainId = -1;
+        private int allowedStationIndex = -1;
+        private BoosterType? allowedTutorialBooster;
 
         public Simulation CurrentSimulation { get; private set; }
         public int LevelIndex => levelIndex;
@@ -79,11 +88,12 @@ namespace CatExpress.Game
         public event Action<Simulation> LevelLoaded;
         public event Action<SimEvent> EventDispatched;
         public event Action<Simulation> TickCompleted;
+        public event Action<BoosterType, bool> BoosterArmedChanged;
         public event Action<int, int> AutoplayTapped;
 
         private bool Frozen => pendingExit != null || IsPaused || TutorialHold || previewingOutcome;
         private bool CanOpenSettings => CurrentSimulation != null && !CurrentSimulation.Ended &&
-            !Frozen && !AppFlow.IsTransitioning && !hud.ResultVisible && !hud.SettingsOpen;
+            !Frozen && !AppFlow.IsTransitioning && !hud.ResultVisible && !hud.SettingsOpen && !hud.HasOpenPopup;
 
         private void Awake()
         {
@@ -105,6 +115,7 @@ namespace CatExpress.Game
             hud.GiveUpRequested += GiveUp;
             hud.HomeRequested += GoHome;
             hud.SettingsRequested += OpenSettings;
+            hud.CoinShopRequested += OpenCoinShop;
         }
 
         private void OnDisable()
@@ -118,6 +129,7 @@ namespace CatExpress.Game
             hud.GiveUpRequested -= GiveUp;
             hud.HomeRequested -= GoHome;
             hud.SettingsRequested -= OpenSettings;
+            hud.CoinShopRequested -= OpenCoinShop;
         }
 
         private void Start()
@@ -168,17 +180,32 @@ namespace CatExpress.Game
             IsPaused = false;
             TutorialHold = false;
             HoldResult = false;
-            SetTapPolicy(TutorialTaps.Any, -1);
+            allowedTutorialBooster = null;
+            SetTapPolicy(TutorialTaps.Any, -1, -1);
             var layout = pairedTunnels ? ReferenceLayout.ComputePaired(document.Def) : null;
             if (appSession)
             {
+                var levelNum = index + 1;
+                AppFlow.EnsureBoostersUnlocked(database, levelNum);
+                craneUnlocked = AppFlow.IsBoosterUnlocked(BoosterType.Crane, levelNum);
+                bellUnlocked = AppFlow.IsBoosterUnlocked(BoosterType.StationBell, levelNum);
+                treatUnlocked = AppFlow.IsBoosterUnlocked(BoosterType.Treat, levelNum);
                 var economy = AppFlow.Economy;
                 CurrentSimulation = new Simulation(document.Def, layout,
-                    craneBoosters: economy.Crane, stationBellBoosters: economy.StationBell, treatBoosters: economy.Treat,
-                    freeCrane: economy.FirstCraneFree, freeStationBell: economy.FirstStationBellFree, freeTreat: economy.FirstTreatFree);
+                    craneBoosters: craneUnlocked ? economy.Crane : 0,
+                    stationBellBoosters: bellUnlocked ? economy.StationBell : 0,
+                    treatBoosters: treatUnlocked ? economy.Treat : 0,
+                    freeCrane: craneUnlocked && economy.FirstCraneFree,
+                    freeStationBell: bellUnlocked && economy.FirstStationBellFree,
+                    freeTreat: treatUnlocked && economy.FirstTreatFree);
             }
             else
+            {
+                craneUnlocked = true;
+                bellUnlocked = true;
+                treatUnlocked = true;
                 CurrentSimulation = new Simulation(document.Def, layout);
+            }
             board.Build(CurrentSimulation);
             boardCamera.FrameBottom(board.FrameAnchor);
             hud.ResetForLevel(index + 1, LevelCount, document.Name);
@@ -190,11 +217,14 @@ namespace CatExpress.Game
             LevelLoaded?.Invoke(CurrentSimulation);
         }
 
-        public void SetTapPolicy(TutorialTaps taps, int allowedTrainId)
+        public void SetTapPolicy(TutorialTaps taps, int allowedTrainId, int allowedStationIndex = -1)
         {
             tapPolicy = taps;
             this.allowedTrainId = allowedTrainId;
+            this.allowedStationIndex = allowedStationIndex;
         }
+
+        public void SetAllowedTutorialBooster(BoosterType? booster) => allowedTutorialBooster = booster;
 
         public void SetPaused(bool paused)
         {
@@ -386,16 +416,23 @@ namespace CatExpress.Game
             if (sim.TreatArmed)
             {
                 idleSeconds = 0;
-                if (tapPolicy == TutorialTaps.Any && board.TryStation(position, boardCamera, out var stationIndex) &&
-                    sim.UseTreat(stationIndex))
+                var stationAllowed = tapPolicy == TutorialTaps.Any || tapPolicy == TutorialTaps.OnlyStation;
+                if (stationAllowed && board.TryStation(position, boardCamera, out var stationIndex))
                 {
-                    attemptInteracted = true;
-                    DrainEvents();
-                    RefreshHud();
+                    if (tapPolicy == TutorialTaps.OnlyStation && stationIndex != allowedStationIndex)
+                        return TapResult.Ignored;
+
+                    if (sim.UseTreat(stationIndex))
+                    {
+                        attemptInteracted = true;
+                        DrainEvents();
+                        RefreshHud();
+                    }
                 }
-                else
+                else if (tapPolicy == TutorialTaps.Any)
                 {
                     sim.ArmTreat();
+                    BoosterArmedChanged?.Invoke(BoosterType.Treat, sim.TreatArmed);
                     DrainEvents();
                     RefreshHud();
                 }
@@ -435,17 +472,47 @@ namespace CatExpress.Game
         {
             if (Frozen || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
+            if (allowedTutorialBooster.HasValue && allowedTutorialBooster.Value != BoosterType.Crane)
+                return;
+            if (!craneUnlocked)
+            {
+                ShowFeedback($"{BoosterRules.DisplayName(BoosterType.Crane)} unlocks at Level {AppFlow.BoosterUnlockLevel(BoosterType.Crane)}!");
+                return;
+            }
+            if (!CurrentSimulation.CanUseCrane && !CurrentSimulation.CraneArmed)
+            {
+                if (appSession) OpenBoosterPurchase(BoosterType.Crane);
+                return;
+            }
 
             idleSeconds = 0;
+            var wasCraneArmed = CurrentSimulation.CraneArmed;
+            var wasTreatArmed = CurrentSimulation.TreatArmed;
             CurrentSimulation.ArmCrane();
             DrainEvents();
             RefreshHud();
+            if (wasTreatArmed != CurrentSimulation.TreatArmed)
+                BoosterArmedChanged?.Invoke(BoosterType.Treat, CurrentSimulation.TreatArmed);
+            if (wasCraneArmed != CurrentSimulation.CraneArmed)
+                BoosterArmedChanged?.Invoke(BoosterType.Crane, CurrentSimulation.CraneArmed);
         }
 
         private void UseStationBell()
         {
             if (Frozen || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
+            if (allowedTutorialBooster.HasValue && allowedTutorialBooster.Value != BoosterType.StationBell)
+                return;
+            if (!bellUnlocked)
+            {
+                ShowFeedback($"{BoosterRules.DisplayName(BoosterType.StationBell)} unlocks at Level {AppFlow.BoosterUnlockLevel(BoosterType.StationBell)}!");
+                return;
+            }
+            if (!CurrentSimulation.CanUseStationBell)
+            {
+                if (appSession) OpenBoosterPurchase(BoosterType.StationBell);
+                return;
+            }
 
             idleSeconds = 0;
             if (CurrentSimulation.UseStationBell())
@@ -468,11 +535,116 @@ namespace CatExpress.Game
         {
             if (Frozen || AppFlow.IsTransitioning || autoplay != null || CurrentSimulation.Ended)
                 return;
+            if (allowedTutorialBooster.HasValue && allowedTutorialBooster.Value != BoosterType.Treat)
+                return;
+            if (!treatUnlocked)
+            {
+                ShowFeedback($"{BoosterRules.DisplayName(BoosterType.Treat)} unlocks at Level {AppFlow.BoosterUnlockLevel(BoosterType.Treat)}!");
+                return;
+            }
+            if (!CurrentSimulation.CanUseTreat && !CurrentSimulation.TreatArmed)
+            {
+                if (appSession) OpenBoosterPurchase(BoosterType.Treat);
+                return;
+            }
 
             idleSeconds = 0;
+            var wasCraneArmed = CurrentSimulation.CraneArmed;
+            var wasTreatArmed = CurrentSimulation.TreatArmed;
             CurrentSimulation.ArmTreat();
             DrainEvents();
             RefreshHud();
+            if (wasCraneArmed != CurrentSimulation.CraneArmed)
+                BoosterArmedChanged?.Invoke(BoosterType.Crane, CurrentSimulation.CraneArmed);
+            if (wasTreatArmed != CurrentSimulation.TreatArmed)
+                BoosterArmedChanged?.Invoke(BoosterType.Treat, CurrentSimulation.TreatArmed);
+        }
+
+        private void OpenCoinShop()
+        {
+            if (!appSession || !CanOpenSettings)
+                return;
+
+            OpenShopOverlay(scrollToCoins: false, managePause: true);
+        }
+
+        private void OpenShopOverlay(bool scrollToCoins, bool managePause)
+        {
+            var before = AppFlow.Economy;
+            if (managePause)
+                SetPaused(true);
+            var opened = false;
+            try
+            {
+                opened = hud.OpenShop(AppFlow.UnlockedLevelNumber(database), scrollToCoins, onClosed: () =>
+                {
+                    SyncAddedBoosters(before);
+                    if (managePause && !hud.HasOpenPopup)
+                        SetPaused(false);
+                });
+            }
+            finally
+            {
+                if (managePause && !opened)
+                    SetPaused(false);
+            }
+        }
+
+        private void SyncAddedBoosters(EconomySnapshot before)
+        {
+            if (CurrentSimulation == null)
+                return;
+
+            var after = AppFlow.Economy;
+            var addCrane = Math.Max(0, after.Crane - before.Crane);
+            var addBell = Math.Max(0, after.StationBell - before.StationBell);
+            var addTreat = Math.Max(0, after.Treat - before.Treat);
+            if (addCrane == 0 && addBell == 0 && addTreat == 0)
+                return;
+
+            CurrentSimulation.AddBoosters(addCrane, addBell, addTreat);
+            RefreshHud();
+        }
+
+        private void OpenBoosterPurchase(BoosterType booster)
+        {
+            if (!appSession || hud.HasOpenPopup)
+                return;
+
+            var price = AppFlow.BoosterSinglePrice(booster);
+            var productName = BoosterRules.DisplayName(booster);
+            SetPaused(true);
+            var opened = false;
+            try
+            {
+                opened = hud.OpenBoosterPurchase(booster, price,
+                    onBuyWithCoins: () => GrantPurchasedBooster(booster, productName, AppFlow.TryBuySingleBooster),
+                    onFreeAd: () => GrantPurchasedBooster(booster, productName, AppFlow.GrantFreeBooster),
+                    onNotEnoughCoins: () => OpenShopOverlay(scrollToCoins: true, managePause: false),
+                    onClosed: () =>
+                    {
+                        if (!hud.HasOpenPopup)
+                            SetPaused(false);
+                    });
+            }
+            finally
+            {
+                if (!opened)
+                    SetPaused(false);
+            }
+        }
+
+        private void GrantPurchasedBooster(BoosterType booster, string productName, Func<BoosterType, bool> commit)
+        {
+            if (!commit(booster) || CurrentSimulation == null)
+                return;
+
+            CurrentSimulation.AddBoosters(
+                booster == BoosterType.Crane ? 1 : 0,
+                booster == BoosterType.StationBell ? 1 : 0,
+                booster == BoosterType.Treat ? 1 : 0);
+            RefreshHud();
+            ShowFeedback($"{productName} +1!");
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -711,12 +883,19 @@ namespace CatExpress.Game
                 sim.FreeStationBellAvailable != displayedBellFree ||
                 sim.FreeTreatAvailable != displayedTreatFree ||
                 sim.CraneArmed != displayedCraneArmed ||
-                sim.TreatArmed != displayedTreatArmed)
+                sim.TreatArmed != displayedTreatArmed ||
+                craneUnlocked != displayedCraneUnlocked ||
+                bellUnlocked != displayedBellUnlocked ||
+                treatUnlocked != displayedTreatUnlocked ||
+                appSession != displayedCanBuy)
             {
                 hud.SetBoosters(
-                    sim.CraneBoosters, sim.FreeCraneAvailable, sim.CraneArmed,
-                    sim.StationBellBoosters, sim.FreeStationBellAvailable,
-                    sim.TreatBoosters, sim.FreeTreatAvailable, sim.TreatArmed);
+                    new GameHud.BoosterSlotView(craneUnlocked, AppFlow.BoosterUnlockLevel(BoosterType.Crane),
+                        sim.CraneBoosters, sim.FreeCraneAvailable, sim.CraneArmed, appSession),
+                    new GameHud.BoosterSlotView(bellUnlocked, AppFlow.BoosterUnlockLevel(BoosterType.StationBell),
+                        sim.StationBellBoosters, sim.FreeStationBellAvailable, false, appSession),
+                    new GameHud.BoosterSlotView(treatUnlocked, AppFlow.BoosterUnlockLevel(BoosterType.Treat),
+                        sim.TreatBoosters, sim.FreeTreatAvailable, sim.TreatArmed, appSession));
                 displayedCrane = sim.CraneBoosters;
                 displayedBell = sim.StationBellBoosters;
                 displayedTreat = sim.TreatBoosters;
@@ -725,6 +904,10 @@ namespace CatExpress.Game
                 displayedTreatFree = sim.FreeTreatAvailable;
                 displayedCraneArmed = sim.CraneArmed;
                 displayedTreatArmed = sim.TreatArmed;
+                displayedCraneUnlocked = craneUnlocked;
+                displayedBellUnlocked = bellUnlocked;
+                displayedTreatUnlocked = treatUnlocked;
+                displayedCanBuy = appSession;
             }
         }
 

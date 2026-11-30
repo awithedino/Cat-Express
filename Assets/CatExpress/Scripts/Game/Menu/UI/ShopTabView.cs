@@ -1,4 +1,6 @@
 using System.Collections;
+using CatExpress.Core.Flow;
+using CatExpress.Game;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
@@ -28,7 +30,7 @@ namespace SandDrop
         Coroutine _toast;
         Tween _scrollTween;
 
-        public void Setup(PopupManager popups)
+        public void Setup(PopupManager popups, int unlockedLevel = int.MaxValue)
         {
             _popups = popups;
             UiParts.Need(config, this, nameof(config));
@@ -60,17 +62,38 @@ namespace SandDrop
             for (int i = 0; i < packs.Length; i++)
             {
                 var pack = packs[i];
+                var boosterType = ToBoosterType(pack.id);
+                var requiredLevel = AppFlow.BoosterUnlockLevel(boosterType);
+                var unlocked = AppFlow.IsBoosterUnlocked(boosterType, unlockedLevel);
                 var tile = UiParts.Need(boosterTiles[i], this, nameof(boosterTiles) + "[" + i + "]");
                 tile.gameObject.SetActive(true);
-                var label = pack.id == BoosterId.SelectAny ? "Crane"
-                    : pack.id == BoosterId.Swap ? "Station Bell"
-                    : "Treat";
-                tile.Bind(label, pack.count, pack.coinPrice, () => BuyBoosters(pack.coinPrice, pack.count, pack.id));
+                tile.Bind(pack.count, pack.coinPrice,
+                    () =>
+                    {
+                        if (!unlocked)
+                        {
+                            Say($"{BoosterRules.DisplayName(boosterType)} unlocks at Level {requiredLevel}!");
+                            return;
+                        }
+                        BuyBoosters(pack.coinPrice, pack.count, pack.id);
+                    },
+                    unlocked, requiredLevel);
             }
 
             var mega = config.Mega;
             UiParts.Need(megaCard, this, nameof(megaCard)).Bind(mega.eachCount, mega.coinPrice,
                 () => BuyBoosters(mega.coinPrice, mega.eachCount, BoosterId.SelectAny, BoosterId.Swap, BoosterId.Flare));
+        }
+
+        static BoosterType ToBoosterType(BoosterId id)
+        {
+            switch (id)
+            {
+                case BoosterId.SelectAny: return BoosterType.Crane;
+                case BoosterId.Swap: return BoosterType.StationBell;
+                case BoosterId.Flare: return BoosterType.Treat;
+                default: return BoosterType.Crane;
+            }
         }
 
         void BuyBoosters(int price, int count, params BoosterId[] ids)

@@ -21,15 +21,15 @@ namespace SandDrop
             UiParts.Need(coins, this, nameof(coins)).text = bundle.coins.ToString();
             UiParts.Need(price, this, nameof(price)).text = bundle.price;
             if (boosterCounts == null || boosterCounts.Length != 3) throw new InvalidOperationException(name + " (BundleCard): the field 'boosterCounts' needs three labels.");
-            SetCount(0, "Crane", bundle.selectAny);
-            SetCount(1, "Station Bell", bundle.swap);
+            SetCount(0, bundle.selectAny);
+            SetCount(1, bundle.swap);
             boosterCounts[2].transform.parent.gameObject.SetActive(true);
-            SetCount(2, "Treat", bundle.flare);
+            SetCount(2, bundle.flare);
             var button = UiParts.Need(buyButton, this, nameof(buyButton));
             button.onClick.RemoveAllListeners();
             button.onClick.AddListener(() => onBuy());
         }
 
-        void SetCount(int i, string label, int count) => UiParts.Need(boosterCounts[i], this, nameof(boosterCounts) + "[" + i + "]").text = $"{label} x{count}";
+        void SetCount(int i, int count) => UiParts.Need(boosterCounts[i], this, nameof(boosterCounts) + "[" + i + "]").text = $"x{count}";
     }
 }

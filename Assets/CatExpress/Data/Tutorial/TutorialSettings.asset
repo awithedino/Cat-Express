@@ -25,6 +25,20 @@ MonoBehaviour:
   loopLimitBubbleCenterY: 0.56
   tapLastTrainBubbleCenterY: 0.46
   goodJobBubbleCenterY: 0.56
+  craneIntroText: Need to move a blocked train? Try the Crane!
+  craneTapBoosterText: Tap the Crane below to pick it up!
+  craneTapTrainText: Now tap this train to lift it straight out!
+  bellIntroText: Trains waiting with no matching station? Ring Station Bell!
+  bellTapBoosterText: Tap Station Bell to swap in a matching station!
+  treatIntroText: Want to fill a station right away? Serve a Treat!
+  treatTapBoosterText: Tap Treat below to serve matching cats!
+  treatTapStationText: Now tap the highlighted station to complete it!
+  boosterCelebrateText: Nice! You also got +1 bonus stock!
+  boosterIntroBubbleCenterY: 0.56
+  boosterTapBoosterBubbleCenterY: 0.56
+  craneTapTargetBubbleCenterY: 0.7
+  treatTapTargetBubbleCenterY: 0.34
+  boosterCelebrateBubbleCenterY: 0.56
   dimColor: {r: 0, g: 0, b: 0, a: 0.85}
   dimFadeSeconds: 0.25
   holePadding: 12

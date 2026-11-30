@@ -16,8 +16,15 @@ MonoBehaviour:
   heartRefillSeconds: 1800
   fullRefillPrice: 300
   startingCoins: 1000
-  startingCrane: 1
-  startingStationBell: 1
-  startingTreat: 1
+  startingCrane: 0
+  startingStationBell: 0
+  startingTreat: 0
   winCoins: 20
   perfectCoins: 10
+  craneUnlockLevel: 4
+  stationBellUnlockLevel: 9
+  treatUnlockLevel: 16
+  cranePrice: 100
+  stationBellPrice: 150
+  treatPrice: 200
+  unlockGrantStock: 1
