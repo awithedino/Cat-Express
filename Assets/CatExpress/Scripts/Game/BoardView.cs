@@ -63,6 +63,25 @@ namespace CatExpress.Game
         private float couplerWidthShare = 0.07f;
         [SerializeField, Range(0.02f, 0.3f), Tooltip("Drawbar height as a share of the car spacing.")]
         private float couplerHeightShare = 0.07f;
+        [Header("Booster Highlighting")]
+        [SerializeField, Tooltip("Primary outline colour for Crane-qualified trains and Treat-qualified stations.")]
+        private Color boosterHighlightColor = Color.white;
+        [SerializeField, Tooltip("Peak pulse outline colour when a booster is armed.")]
+        private Color boosterHighlightPulseColor = new Color(0.95f, 0.98f, 1f, 1f);
+        [SerializeField, Range(0.005f, 0.08f), Tooltip("Outline extrusion width on qualified trains while Crane is armed.")]
+        private float trainOutlineHighlightWidth = 0.028f;
+        [SerializeField, Range(0.005f, 0.08f), Tooltip("Outline extrusion width on qualified stations while Treat is armed.")]
+        private float stationOutlineHighlightWidth = 0.030f;
+        [SerializeField, Min(0f), Tooltip("Pulse speed in radians per second for booster target outlines.")]
+        private float boosterHighlightPulseSpeed = 4.5f;
+        [SerializeField, Tooltip("Screen-space dim tint applied behind qualified booster targets.")]
+        private Color boosterDimColor = new Color(0.003f, 0.004f, 0.014f, 0.91f);
+        [SerializeField, Tooltip("Stencil write material (CatExpress/UI/BoosterHighlightMask) for qualified bodies.")]
+        private Material highlightBodyMaskMaterial;
+        [SerializeField, Tooltip("Stencil write material (CatExpress/UI/BoosterOutlineMask) for qualified outlines.")]
+        private Material highlightOutlineMaskMaterial;
+        [SerializeField, Tooltip("Stencil-tested dim scrim material (CatExpress/UI/BoosterHighlightDim).")]
+        private Material highlightDimMaterial;
         [SerializeField, Tooltip("Size of the raised grass plateau under the station loop.")]
         private PlateauSettings plateauSettings = new PlateauSettings();
         [SerializeField, Tooltip("Trees, bushes, rocks, grass and flowers around the board.")]
@@ -129,6 +148,10 @@ namespace CatExpress.Game
         private Mesh tunnelInteriorMesh;
         private Mesh tunnelPlugMesh;
         private Material tunnelInteriorMaterial;
+        private Simulation lastSimulation;
+        private Mesh dimQuadMesh;
+        private MaterialPropertyBlock dimBlock;
+        private readonly Dictionary<Renderer, MeshFilter> linkFilters = new Dictionary<Renderer, MeshFilter>();
         private float InteriorDepthInCars => layout.PairedTunnels
             ? tunnelInteriorCars * PairedTunnelDepthShare : tunnelInteriorCars;
         private float YardTunnelLengthShare => layout.PairedTunnels ? PairedYardTunnelLengthShare : 1f;
@@ -151,6 +174,14 @@ namespace CatExpress.Game
                 ObjectDiscard.Of(tunnelPlugMesh);
             if (tunnelInteriorMaterial != null)
                 ObjectDiscard.Of(tunnelInteriorMaterial);
+            if (dimQuadMesh != null)
+                ObjectDiscard.Of(dimQuadMesh);
+        }
+
+        private void LateUpdate()
+        {
+            if (lastSimulation != null && !lastSimulation.Ended && (lastSimulation.CraneArmed || lastSimulation.TreatArmed))
+                SubmitBoosterHighlightOverlay(null);
         }
 
         /// <summary>Builds the board for a level outside Play mode. Every object of the tree is flagged so it is never saved.</summary>
@@ -167,6 +198,8 @@ namespace CatExpress.Game
         /// <summary>Removes every built tree, including one left over from before a recompile.</summary>
         public void ClearBuilt()
         {
+            lastSimulation = null;
+            linkFilters.Clear();
             trainOpacity?.Dispose();
             trainOpacity = null;
             ClearTerrain();
@@ -359,23 +392,128 @@ namespace CatExpress.Game
 
         public void Draw(Simulation simulation)
         {
+            lastSimulation = simulation;
+            var pulse = ComputeHighlightPulse();
+            var outlineColor = Color.Lerp(boosterHighlightColor, boosterHighlightPulseColor, pulse);
+            var pulseScale = Mathf.Lerp(0.92f, 1.12f, pulse);
+            var trainWidth = trainOutlineHighlightWidth * pulseScale;
+            var stationWidth = stationOutlineHighlightWidth * pulseScale;
+
             foreach (var train in simulation.Trains)
-                DrawTrain(train);
+                DrawTrain(train, simulation, outlineColor, trainWidth);
 
             foreach (var station in simulation.Stations)
             {
                 var closed = station.State == StationState.Closed;
                 var color = closed ? surfaceColors[2] : palette[station.Color];
-                var highlighted = simulation.TreatArmed && station.State == StationState.Open && station.Need > 0;
-                stations[station.Index].Draw(color, closed ? 0 : station.Required, station.Have, highlighted);
+                var qualified = simulation.TreatArmed && simulation.CanTreatStation(station.Index);
+                stations[station.Index].Draw(color, closed ? 0 : station.Required, station.Have,
+                    qualified, outlineColor, stationWidth, false);
             }
 
             CaptureHops(simulation);
             DrawPassengers(simulation);
         }
 
-        private void DrawTrain(Train train)
+        /// <summary>Submits stencil masks for qualified targets and the screen-space dim scrim into targetCamera.</summary>
+        public void SubmitBoosterHighlightOverlay(Camera targetCamera)
         {
+            if (lastSimulation == null || lastSimulation.Ended || (!lastSimulation.CraneArmed && !lastSimulation.TreatArmed))
+                return;
+            if (highlightBodyMaskMaterial == null || highlightOutlineMaskMaterial == null || highlightDimMaterial == null)
+                return;
+
+            var cam = targetCamera != null ? targetCamera : Camera.main;
+            if (cam == null)
+                return;
+
+            var pulseScale = Mathf.Lerp(0.92f, 1.12f, ComputeHighlightPulse());
+            var trainWidth = trainOutlineHighlightWidth * pulseScale;
+            var stationWidth = stationOutlineHighlightWidth * pulseScale;
+
+            if (lastSimulation.CraneArmed)
+            {
+                foreach (var train in lastSimulation.Trains)
+                {
+                    if (!lastSimulation.CanCraneLift(train) || !rollingStock.TryGetValue(train.Id, out var stock))
+                        continue;
+
+                    for (var i = 0; i < stock.Cars.Length; i++)
+                    {
+                        var car = stock.Cars[i];
+                        if (car != null && car.gameObject.activeInHierarchy)
+                            car.DrawStencilMask(highlightBodyMaskMaterial, highlightOutlineMaskMaterial, trainWidth, cam);
+                    }
+
+                    for (var i = 0; i < stock.Links.Length; i++)
+                    {
+                        var link = stock.Links[i];
+                        if (link == null || !link.gameObject.activeInHierarchy || !link.enabled)
+                            continue;
+
+                        if (!linkFilters.TryGetValue(link, out var filter))
+                        {
+                            filter = link.GetComponent<MeshFilter>();
+                            linkFilters[link] = filter;
+                        }
+                        if (filter != null && filter.sharedMesh != null)
+                        {
+                            Graphics.DrawMesh(filter.sharedMesh, link.localToWorldMatrix, highlightBodyMaskMaterial,
+                                link.gameObject.layer, cam, 0, null, false, false, false);
+                        }
+                    }
+                }
+            }
+
+            if (lastSimulation.TreatArmed && stations != null)
+            {
+                foreach (var station in lastSimulation.Stations)
+                {
+                    if (!lastSimulation.CanTreatStation(station.Index) || station.Index >= stations.Length)
+                        continue;
+
+                    var view = stations[station.Index];
+                    if (view != null && view.gameObject.activeInHierarchy)
+                        view.DrawStencilMask(highlightBodyMaskMaterial, highlightOutlineMaskMaterial, stationWidth, cam);
+                }
+            }
+
+            if (dimBlock == null)
+                dimBlock = new MaterialPropertyBlock();
+            dimBlock.Clear();
+            dimBlock.SetColor(BaseColor, boosterDimColor);
+            var quad = GetDimQuadMesh();
+            var matrix = Matrix4x4.TRS(cam.transform.position + cam.transform.forward * 5f, cam.transform.rotation, Vector3.one * 20f);
+            Graphics.DrawMesh(quad, matrix, highlightDimMaterial, 0, cam, 0, dimBlock, false, false, false);
+        }
+
+        private float ComputeHighlightPulse() => AppFlow.ReducedMotion
+            ? 0.5f
+            : 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * boosterHighlightPulseSpeed);
+
+        private Mesh GetDimQuadMesh()
+        {
+            if (dimQuadMesh == null)
+            {
+                dimQuadMesh = new Mesh { name = "BoosterHighlightDimQuad", hideFlags = HideFlags.DontSave };
+                dimQuadMesh.vertices = new[]
+                {
+                    new Vector3(-0.5f, -0.5f, 0f),
+                    new Vector3(0.5f, -0.5f, 0f),
+                    new Vector3(-0.5f, 0.5f, 0f),
+                    new Vector3(0.5f, 0.5f, 0f)
+                };
+                dimQuadMesh.triangles = new[] { 0, 1, 2, 1, 3, 2 };
+                dimQuadMesh.bounds = new Bounds(Vector3.zero, Vector3.one * 1000f);
+            }
+            return dimQuadMesh;
+        }
+
+        private void DrawTrain(Train train, Simulation simulation, Color outlineColor, float outlineWidth)
+        {
+            var highlightMode = simulation.CraneArmed && simulation.CanCraneLift(train)
+                ? TrainCarView.HighlightMode.Qualified
+                : TrainCarView.HighlightMode.Normal;
             var hidden = train.State == TrainState.Tunnel || train.State == TrainState.Gone;
             var parked = train.State == TrainState.Idle || (train.State == TrainState.Exit && train.Lifted);
             var spacing = parked || train.State == TrainState.Exit ? layout.Cs : layout.Car;
@@ -454,6 +592,7 @@ namespace CatExpress.Game
 
                 view.Draw(position, direction,
                     Px(spacing), i == 0, train.HasCat(slot));
+                view.SetHighlight(highlightMode, outlineColor, outlineWidth);
                 view.ApplyOpacity(trainOpacity, opacity);
             }
 

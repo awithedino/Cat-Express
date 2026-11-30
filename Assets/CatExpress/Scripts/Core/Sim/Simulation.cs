@@ -340,6 +340,36 @@ namespace CatExpress.Core.Sim
             }
         }
 
+        /// <summary>True if Crane can lift this parked train right now (idle and loop has space).</summary>
+        public bool CanCraneLift(Train train) =>
+            !Ended && train != null && train.State == TrainState.Idle && Load + train.LoopCost <= Cap;
+
+        /// <summary>True if Treat can currently complete at least part of this open station from any committed or idle train.</summary>
+        public bool CanTreatStation(int stationIndex)
+        {
+            if (Ended || stationIndex < 0 || stationIndex >= _stations.Count)
+            {
+                return false;
+            }
+
+            var st = _stations[stationIndex];
+            if (st.State != StationState.Open || st.Need <= 0)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < _trains.Count; i++)
+            {
+                var t = _trains[i];
+                if (t.Color == st.Color && t.Pass > 0 && (Committed(t) || t.State == TrainState.Idle))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Arms or disarms the crane. The next tap lifts that train over its blockers.</summary>
         public bool ArmCrane()
         {
@@ -360,15 +390,65 @@ namespace CatExpress.Core.Sim
             return true;
         }
 
+        /// <summary>True if Station Bell can swap at least one open station with a queued colour right now.</summary>
+        public bool CanSwapStationBellNow() => TryFindStationBellPlan(out _, out _);
+
+        /// <summary>Grants additional in-attempt booster charges (for example after an in-level purchase).</summary>
+        public void AddBoosters(int crane, int stationBell, int treat)
+        {
+            if (crane < 0) throw new ArgumentOutOfRangeException(nameof(crane));
+            if (stationBell < 0) throw new ArgumentOutOfRangeException(nameof(stationBell));
+            if (treat < 0) throw new ArgumentOutOfRangeException(nameof(treat));
+
+            _craneBoosters += crane;
+            _stationBellBoosters += stationBell;
+            _treatBoosters += treat;
+            if (crane > 0 || stationBell > 0 || treat > 0)
+            {
+                _stuckSince = -1;
+            }
+        }
+
         /// <summary>Swaps mismatched open stations with queued colours that match committed or free trains.</summary>
         public bool UseStationBell()
         {
-            if (Ended || !CanUseStationBell || _queue.Count == 0)
+            if (Ended || !CanUseStationBell || !TryFindStationBellPlan(out var targetColors, out var swappable))
             {
                 return false;
             }
 
-            var targetColors = new List<int>();
+            DisarmBoosters();
+
+            var swapCount = Math.Min(targetColors.Count, swappable.Count);
+            for (var i = 0; i < swapCount; i++)
+            {
+                var pulledIndex = FindQueuedColour(targetColors[i]);
+                var pulled = _queue[pulledIndex];
+                _queue.RemoveAt(pulledIndex);
+
+                var st = swappable[i];
+                _queue.Add(new TimetableEntry { Color = st.Color, Count = st.Need });
+                Open(st, pulled);
+                Emit(SimEventKind.StationOpened, st.Index, st.Color);
+            }
+
+            ConsumeBooster(ref _stationBellBoosters, ref _freeStationBell);
+            _stuckSince = -1;
+            _hintTrain = -1;
+            Emit(SimEventKind.StationBellUsed, swapCount);
+            return true;
+        }
+
+        bool TryFindStationBellPlan(out List<int> targetColors, out List<Station> swappable)
+        {
+            targetColors = null;
+            swappable = null;
+            if (_queue.Count == 0)
+            {
+                return false;
+            }
+
+            targetColors = new List<int>();
             for (var i = 0; i < _trains.Count; i++)
             {
                 var t = _trains[i];
@@ -395,37 +475,13 @@ namespace CatExpress.Core.Sim
                 return false;
             }
 
-            var swappable = CollectSwappableStations(preferUnmatchedByCommitted: true);
+            swappable = CollectSwappableStations(preferUnmatchedByCommitted: true);
             if (swappable.Count == 0)
             {
                 swappable = CollectSwappableStations(preferUnmatchedByCommitted: false);
             }
 
-            if (swappable.Count == 0)
-            {
-                return false;
-            }
-
-            DisarmBoosters();
-
-            var swapCount = Math.Min(targetColors.Count, swappable.Count);
-            for (var i = 0; i < swapCount; i++)
-            {
-                var pulledIndex = FindQueuedColour(targetColors[i]);
-                var pulled = _queue[pulledIndex];
-                _queue.RemoveAt(pulledIndex);
-
-                var st = swappable[i];
-                _queue.Add(new TimetableEntry { Color = st.Color, Count = st.Need });
-                Open(st, pulled);
-                Emit(SimEventKind.StationOpened, st.Index, st.Color);
-            }
-
-            ConsumeBooster(ref _stationBellBoosters, ref _freeStationBell);
-            _stuckSince = -1;
-            _hintTrain = -1;
-            Emit(SimEventKind.StationBellUsed, swapCount);
-            return true;
+            return swappable.Count > 0;
         }
 
         /// <summary>Arms or disarms Treat; auto-fires immediately when only one station is open.</summary>

@@ -321,6 +321,36 @@ namespace CatExpress.Tests
         }
 
         [Test]
+        public void BoosterQualification_ChecksCraneFitAndTreatMatchingStations()
+        {
+            var level = new LevelDef { Id = "lvl-9106", W = 5, H = 4, Cap = 3, EngineCells = 2 };
+            level.Trains.Add(TestLevels.Train(0, 0, 0, 0, 1, 0, 2, 0)); // 1 car, colour 0
+            level.Trains.Add(TestLevels.Train(1, 1, 0, 1, 1, 1, 2, 1, 3, 1, 4, 1)); // 3 cars, colour 1
+            level.Trains.Add(TestLevels.Train(2, 2, 0, 2, 1, 2, 2, 2)); // 1 car, colour 2
+            level.Timetable.Add(new TimetableEntry { Color = 0, Count = 3 });
+            level.Timetable.Add(new TimetableEntry { Color = 2, Count = 3 });
+            level.Timetable.Add(new TimetableEntry { Color = 3, Count = 3 });
+
+            var sim = new Simulation(level, ReferenceLayout.ComputePaired(level), craneBoosters: 1, treatBoosters: 1);
+            Assert.That(sim.CanCraneLift(sim.Trains[0]), Is.True);
+            Assert.That(sim.CanCraneLift(sim.Trains[1]), Is.True);
+
+            // Station 0 (colour 0 -> matches train 0) and 1 (colour 2 -> matches train 2) qualify; Station 2 (colour 3) has no matching train.
+            Assert.That(sim.CanTreatStation(0), Is.True);
+            Assert.That(sim.CanTreatStation(1), Is.True);
+            Assert.That(sim.CanTreatStation(2), Is.False);
+            Assert.That(sim.CanTreatStation(-1), Is.False);
+            Assert.That(sim.CanTreatStation(99), Is.False);
+
+            // Sending train 0 consumes 1 loop slot (cap left = 2): 3-car train 1 no longer qualifies for Crane, committed train 0 no longer qualifies.
+            Assert.That(sim.Tap(0), Is.EqualTo(TapResult.Departed));
+            Assert.That(sim.CanCraneLift(sim.Trains[0]), Is.False);
+            Assert.That(sim.CanCraneLift(sim.Trains[1]), Is.False);
+            Assert.That(sim.CanCraneLift(sim.Trains[2]), Is.True);
+            Assert.That(sim.CanTreatStation(0), Is.True, "Committed loop train still qualifies Station 0 for Treat.");
+        }
+
+        [Test]
         public void RecommendedReviveSlots_EnforcesMinimumThreeAndScalesForBiggerFreeTrain()
         {
             // Full loop (cap=3, load=3), smallest free parked train has 4 carriages (6 cells).

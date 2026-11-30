@@ -6,6 +6,13 @@ namespace CatExpress.Game
     /// <summary>One engine or carriage: paint tint on the baked paint slots, the coat emblem on the roof, and the per-frame pose.</summary>
     public sealed class TrainCarView : MonoBehaviour
     {
+        public enum HighlightMode
+        {
+            Normal = 0,
+            Qualified = 1,
+            Dimmed = 2
+        }
+
         [SerializeField, Tooltip("Carriage 'Car' renderer. Only material slot 0 is paint; slot 1 (wheels) stays neutral.")]
         private Renderer body;
         [SerializeField, Tooltip("Carriage 'Roof' renderer. Slot 0 is paint.")]
@@ -31,17 +38,30 @@ namespace CatExpress.Game
         [SerializeField, Tooltip("Optional point the steam leaves from, such as the chimney of a long engine. Empty: the car's own position.")]
         private Transform steamAnchor;
 
+        private struct MeshSlot
+        {
+            public MeshFilter Filter;
+            public MeshRenderer Renderer;
+            public bool IsSilhouette;
+        }
+
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        private static readonly int WidthId = Shader.PropertyToID("_Width");
         // Material slot 0 of every painted renderer holds the baked paint ladder; other slots are neutral.
         private const int PaintSlot = 0;
         private MaterialPropertyBlock paint;
+        private MaterialPropertyBlock outlineBlock;
+        private MaterialPropertyBlock outlineMaskBlock;
         private MeshRenderer[] meshRenderers;
+        private MeshRenderer[] silhouetteRenderers;
+        private MeshSlot[] cachedMeshSlots;
         private float lastOpacity = 1f;
         private Color coatColor;
         private bool coatSet;
         private bool shownEmpty;
         private bool paintDirty;
         private bool isEngine;
+        private HighlightMode highlightMode = HighlightMode.Normal;
 
         private void Awake()
         {
@@ -62,7 +82,102 @@ namespace CatExpress.Game
             RequireAll(emblems, nameof(emblems));
             RequireAll(emblemMaterials, nameof(emblemMaterials));
             meshRenderers = GetComponentsInChildren<MeshRenderer>(true);
+            var silhouettes = new System.Collections.Generic.List<MeshRenderer>();
+            var slots = new System.Collections.Generic.List<MeshSlot>(meshRenderers.Length);
+            foreach (var r in meshRenderers)
+            {
+                var isSilhouette = IsSilhouetteRenderer(r);
+                if (isSilhouette)
+                    silhouettes.Add(r);
+                slots.Add(new MeshSlot
+                {
+                    Filter = r.GetComponent<MeshFilter>(),
+                    Renderer = r,
+                    IsSilhouette = isSilhouette
+                });
+            }
+            silhouetteRenderers = silhouettes.ToArray();
+            cachedMeshSlots = slots.ToArray();
             paint = new MaterialPropertyBlock();
+            outlineBlock = new MaterialPropertyBlock();
+            outlineMaskBlock = new MaterialPropertyBlock();
+        }
+
+        private static bool IsSilhouetteRenderer(Renderer r)
+        {
+            var mats = r.sharedMaterials;
+            if (mats == null || mats.Length == 0)
+                return false;
+
+            for (var i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null || mats[i].shader == null ||
+                    mats[i].shader.name != "CatExpress/Prototype/Tunnel Hull")
+                    return false;
+            }
+            return true;
+        }
+
+        /// <summary>Updates the outline highlight mode for booster targeting.</summary>
+        public void SetHighlight(HighlightMode mode, Color outlineColor, float outlineWidth)
+        {
+            EnsureInitialised();
+            var prevQualified = highlightMode == HighlightMode.Qualified;
+            highlightMode = mode;
+
+            if (mode == HighlightMode.Qualified)
+            {
+                outlineBlock.Clear();
+                outlineBlock.SetColor(BaseColor, outlineColor);
+                outlineBlock.SetFloat(WidthId, outlineWidth);
+                for (var i = 0; i < silhouetteRenderers.Length; i++)
+                {
+                    var r = silhouetteRenderers[i];
+                    var count = r.sharedMaterials.Length;
+                    for (var s = 0; s < count; s++)
+                        r.SetPropertyBlock(outlineBlock, s);
+                }
+            }
+            else if (prevQualified)
+            {
+                for (var i = 0; i < silhouetteRenderers.Length; i++)
+                {
+                    var r = silhouetteRenderers[i];
+                    var count = r.sharedMaterials.Length;
+                    for (var s = 0; s < count; s++)
+                        r.SetPropertyBlock(null, s);
+                }
+            }
+        }
+
+        /// <summary>Submits stencil-mask draw calls for this car and its extruded outline so it stays un-dimmed.</summary>
+        internal void DrawStencilMask(Material bodyMask, Material outlineMask, float outlineWidth, Camera camera)
+        {
+            EnsureInitialised();
+            if (bodyMask == null || outlineMask == null)
+                return;
+
+            outlineMaskBlock.Clear();
+            outlineMaskBlock.SetFloat(WidthId, outlineWidth);
+            for (var i = 0; i < cachedMeshSlots.Length; i++)
+            {
+                var slot = cachedMeshSlots[i];
+                if (slot.Filter == null || slot.Renderer == null ||
+                    !slot.Renderer.gameObject.activeInHierarchy || !slot.Renderer.enabled)
+                    continue;
+
+                var mesh = slot.Filter.sharedMesh;
+                if (mesh == null)
+                    continue;
+
+                var mat = slot.IsSilhouette ? outlineMask : bodyMask;
+                var block = slot.IsSilhouette ? outlineMaskBlock : null;
+                var matrix = slot.Renderer.localToWorldMatrix;
+                var subCount = mesh.subMeshCount;
+                var layer = slot.Renderer.gameObject.layer;
+                for (var s = 0; s < subCount; s++)
+                    Graphics.DrawMesh(mesh, matrix, mat, layer, camera, s, block, false, false, false);
+            }
         }
 
         internal void ApplyOpacity(RollingStockOpacity opacity, float alpha)

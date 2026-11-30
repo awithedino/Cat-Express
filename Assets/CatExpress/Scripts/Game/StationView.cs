@@ -28,14 +28,30 @@ namespace CatExpress.Game
         private Color seatedCatColor = new Color(0.52f, 0.54f, 0.57f, 1f);
         [SerializeField, Range(0f, 1f), Tooltip("Reduces the brighter station deck tint to match the train paint under game lighting.")]
         private float coatBrightness = 0.70f;
+        [SerializeField, Tooltip("Optional inverted-hull outline renderer shown when this station is qualified for Treat.")]
+        private Renderer highlightOutline;
+
+        private struct MeshSlot
+        {
+            public MeshFilter Filter;
+            public MeshRenderer Renderer;
+        }
 
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        private static readonly int WidthId = Shader.PropertyToID("_Width");
         private readonly System.Collections.Generic.List<PassengerView> markers = new System.Collections.Generic.List<PassengerView>();
         private MaterialPropertyBlock properties;
+        private MaterialPropertyBlock outlineProperties;
+        private MaterialPropertyBlock outlineMaskProperties;
+        private MeshSlot[] platformMeshSlots;
+        private MeshSlot[] markerMeshSlots;
+        private int cachedMarkerCount = -1;
+        private MeshFilter highlightOutlineFilter;
         private Color previousColor;
         private int previousRequired = -1;
         private int previousHave = -1;
         private bool previousHighlighted;
+        private bool previousDimmed;
 
         public bool ContainsWorldPoint(Vector3 worldPoint, float padding = 0.08f)
         {
@@ -80,21 +96,41 @@ namespace CatExpress.Game
             return Mathf.Min(seatSize, byWidth, byDepth);
         }
 
-        public void Draw(Color color, int required, int have, bool highlighted = false)
+        public void Draw(Color color, int required, int have, bool highlighted = false) =>
+            Draw(color, required, have, highlighted, Color.white, 0f, false);
+
+        public void Draw(Color color, int required, int have, bool highlighted, Color outlineColor, float outlineWidth, bool dimmed = false)
         {
-            if (required == previousRequired && have == previousHave && color == previousColor && highlighted == previousHighlighted)
+            if (highlightOutline != null)
+            {
+                highlightOutline.enabled = highlighted;
+                if (highlighted)
+                {
+                    if (outlineProperties == null)
+                        outlineProperties = new MaterialPropertyBlock();
+                    outlineProperties.SetColor(BaseColor, outlineColor);
+                    outlineProperties.SetFloat(WidthId, outlineWidth);
+                    highlightOutline.SetPropertyBlock(outlineProperties);
+                }
+                else if (previousHighlighted)
+                {
+                    highlightOutline.SetPropertyBlock(null);
+                }
+            }
+
+            if (required == previousRequired && have == previousHave && color == previousColor &&
+                highlighted == previousHighlighted && dimmed == previousDimmed)
                 return;
 
             previousColor = color;
             previousRequired = required;
             previousHave = have;
             previousHighlighted = highlighted;
+            previousDimmed = dimmed;
             if (properties == null)
                 properties = new MaterialPropertyBlock();
 
             var deckColor = required > 0 ? color * coatBrightness : color;
-            if (highlighted)
-                deckColor = Color.Lerp(deckColor, Color.white, 0.35f);
             deckColor.a = color.a;
             properties.SetColor(BaseColor, deckColor);
             platform.SetPropertyBlock(properties);
@@ -116,6 +152,89 @@ namespace CatExpress.Game
                 marker.ShowResting(i < have);
                 marker.Tint(seatedCatColor);
                 marker.TintCushion(cushionColor, deckColor);
+            }
+        }
+
+        /// <summary>Submits stencil-mask draw calls for this station platform, passengers, and extruded outline.</summary>
+        internal void DrawStencilMask(Material bodyMask, Material outlineMask, float outlineWidth, Camera camera)
+        {
+            if (bodyMask == null || outlineMask == null)
+                return;
+
+            EnsureMeshCache();
+            DrawSlotGroup(platformMeshSlots, bodyMask, camera);
+            DrawSlotGroup(markerMeshSlots, bodyMask, camera);
+
+            if (highlightOutline != null && highlightOutline.enabled && highlightOutline.gameObject.activeInHierarchy)
+            {
+                if (highlightOutlineFilter == null)
+                    highlightOutlineFilter = highlightOutline.GetComponent<MeshFilter>();
+                var outlineMesh = highlightOutlineFilter != null ? highlightOutlineFilter.sharedMesh : null;
+                if (outlineMesh != null)
+                {
+                    if (outlineMaskProperties == null)
+                        outlineMaskProperties = new MaterialPropertyBlock();
+                    outlineMaskProperties.Clear();
+                    outlineMaskProperties.SetFloat(WidthId, outlineWidth);
+                    var matrix = highlightOutline.localToWorldMatrix;
+                    var layer = highlightOutline.gameObject.layer;
+                    var subCount = outlineMesh.subMeshCount;
+                    for (var s = 0; s < subCount; s++)
+                        Graphics.DrawMesh(outlineMesh, matrix, outlineMask, layer, camera, s, outlineMaskProperties, false, false, false);
+                }
+            }
+        }
+
+        private void EnsureMeshCache()
+        {
+            if (platformMeshSlots == null)
+                platformMeshSlots = CollectSlots(platformModel, highlightOutline);
+
+            if (cachedMarkerCount != markers.Count)
+            {
+                cachedMarkerCount = markers.Count;
+                markerMeshSlots = CollectSlots(spots, null);
+            }
+        }
+
+        private static MeshSlot[] CollectSlots(Transform root, Renderer excluded)
+        {
+            if (root == null)
+                return System.Array.Empty<MeshSlot>();
+
+            var renderers = root.GetComponentsInChildren<MeshRenderer>(true);
+            var list = new System.Collections.Generic.List<MeshSlot>(renderers.Length);
+            for (var i = 0; i < renderers.Length; i++)
+            {
+                var r = renderers[i];
+                if (r == null || r == excluded)
+                    continue;
+                list.Add(new MeshSlot { Filter = r.GetComponent<MeshFilter>(), Renderer = r });
+            }
+            return list.ToArray();
+        }
+
+        private static void DrawSlotGroup(MeshSlot[] slots, Material material, Camera camera)
+        {
+            if (slots == null)
+                return;
+
+            for (var i = 0; i < slots.Length; i++)
+            {
+                var slot = slots[i];
+                if (slot.Filter == null || slot.Renderer == null ||
+                    !slot.Renderer.gameObject.activeInHierarchy || !slot.Renderer.enabled)
+                    continue;
+
+                var mesh = slot.Filter.sharedMesh;
+                if (mesh == null)
+                    continue;
+
+                var matrix = slot.Renderer.localToWorldMatrix;
+                var layer = slot.Renderer.gameObject.layer;
+                var subCount = mesh.subMeshCount;
+                for (var s = 0; s < subCount; s++)
+                    Graphics.DrawMesh(mesh, matrix, material, layer, camera, s, null, false, false, false);
             }
         }
     }
