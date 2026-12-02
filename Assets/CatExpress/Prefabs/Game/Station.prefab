@@ -169,9 +169,15 @@ MonoBehaviour:
   rowPitch: 1.08
   usableWidth: 0.92
   usableDepth: 0.88
-  cushionColor: {r: 1, g: 1, b: 1, a: 1}
+  cushionColor: {r: 1, g: 0.96, b: 0.89, a: 1}
+  cushionInnerBaseColor: {r: 0.93, g: 0.88, b: 0.8, a: 1}
+  cushionInnerTintShare: 0.28
+  pawPrintTintShare: 0.58
   seatedCatColor: {r: 0.52, g: 0.54, b: 0.57, a: 1}
   coatBrightness: 0.7
+  catLandDuration: 0.28
+  openPopInDuration: 0.3
+  closedSettleDuration: 0.34
   highlightOutline: {fileID: 8959080708109447219}
 --- !u!1 &7509831651802901734
 GameObject:

@@ -47,6 +47,8 @@ namespace CatExpress.Game
         private float hopPopStartScale = 0.15f;
         [SerializeField, ColorUsage(false, true), Tooltip("Train and station colors in the level data palette order.")]
         private Color[] palette;
+        [SerializeField, Tooltip("Subtle per-train shade offsets applied by yard adjacency so touching same-coat trains stay visually separate.")]
+        private TrainToneOffset[] trainTones = TrainToneUtility.DefaultTones();
         [SerializeField, Tooltip("Board surface colors, ordered loop, yard, grid and coupler trim.")]
         private Color[] surfaceColors;
         [SerializeField, Tooltip("Ribbon prefab for the glow strip under the loop rails.")]
@@ -58,11 +60,13 @@ namespace CatExpress.Game
         [SerializeField, Tooltip("Concrete bed under the rails, with an uneven grass line along its edge.")]
         private BallastSettings ballast = new BallastSettings();
         [SerializeField, Tooltip("Drawbar between an engine and its carriages.")]
-        private Color couplerColor = new Color(0.20f, 0.19f, 0.22f);
+        private Color couplerColor = new Color(0.95f, 0.80f, 0.38f, 1f);
         [SerializeField, Range(0.02f, 0.3f), Tooltip("Drawbar width as a share of the car spacing.")]
-        private float couplerWidthShare = 0.07f;
+        private float couplerWidthShare = 0.17f;
         [SerializeField, Range(0.02f, 0.3f), Tooltip("Drawbar height as a share of the car spacing.")]
-        private float couplerHeightShare = 0.07f;
+        private float couplerHeightShare = 0.11f;
+        [SerializeField, Range(0f, 0.5f), Tooltip("Vertical lift of the drawbar above the hitch midline, as a share of car spacing.")]
+        private float couplerLiftShare = 0.22f;
         [Header("Booster Highlighting")]
         [SerializeField, Tooltip("Primary outline colour for Crane-qualified trains and Treat-qualified stations.")]
         private Color boosterHighlightColor = Color.white;
@@ -358,6 +362,9 @@ namespace CatExpress.Game
                 stations[i] = view;
             }
 
+            var toneCount = trainTones != null ? trainTones.Length : 0;
+            var trainToneIndices = TrainToneUtility.AssignTones(simulation.Trains, toneCount);
+
             foreach (var train in simulation.Trains)
             {
                 var root = Group($"Train{train.Id}", trainsGroup);
@@ -366,6 +373,13 @@ namespace CatExpress.Game
                 // A two-cell engine is one view: view 0 covers slots 0 and 1, then one view per carriage slot.
                 var views = new TrainCarView[train.Length - (train.EngineCells - 1)];
                 var links = new Renderer[views.Length - 1];
+                var coatColor = palette[train.Color];
+                if (toneCount > 0 && trainToneIndices.TryGetValue(train.Id, out var toneIndex) &&
+                    toneIndex >= 0 && toneIndex < toneCount)
+                {
+                    coatColor = TrainToneUtility.ApplyTone(coatColor, trainTones[toneIndex]);
+                }
+
                 for (var i = 0; i < views.Length; i++)
                 {
                     var longEngine = i == 0 && train.EngineCells > 1;
@@ -374,13 +388,15 @@ namespace CatExpress.Game
 
                     views[i] = Instantiate(longEngine ? longEnginePrefab : trainCarPrefab, cars);
                     views[i].name = i == 0 ? "Engine" : $"Carriage{SlotOf(train, i)}";
-                    views[i].SetCoat(train.Color, palette[train.Color]);
+                    views[i].SetCoat(train.Color, coatColor);
                 }
 
                 for (var i = 0; i < links.Length; i++)
                 {
                     links[i] = Instantiate(blockPrefab, couplers);
                     links[i].name = $"Coupler{i}";
+                    links[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    links[i].receiveShadows = false;
                     Tint(links[i], couplerColor);
                 }
 
@@ -405,10 +421,14 @@ namespace CatExpress.Game
             foreach (var station in simulation.Stations)
             {
                 var closed = station.State == StationState.Closed;
+                var done = station.State == StationState.Done;
+                var doneProgress = done
+                    ? Mathf.Clamp01((simulation.Ticks - station.DoneAtTick) / (float)Mathf.Max(1, simulation.Tuning.DonePauseTicks))
+                    : 0f;
                 var color = closed ? surfaceColors[2] : palette[station.Color];
                 var qualified = simulation.TreatArmed && simulation.CanTreatStation(station.Index);
                 stations[station.Index].Draw(color, closed ? 0 : station.Required, station.Have,
-                    qualified, outlineColor, stationWidth, false);
+                    qualified, outlineColor, stationWidth, false, done, doneProgress);
             }
 
             CaptureHops(simulation);
@@ -610,7 +630,7 @@ namespace CatExpress.Game
                 if (!visible)
                     continue;
 
-                link.localPosition = (from + to) * 0.5f + Vector3.up * (linkSize * 0.16f);
+                link.localPosition = (from + to) * 0.5f + Vector3.up * (linkSize * couplerLiftShare);
                 link.localRotation = Quaternion.LookRotation(direction);
                 link.localScale = new Vector3(linkSize * couplerWidthShare, linkSize * couplerHeightShare,
                     length + linkSize * CouplerOverlapShare);

@@ -40,7 +40,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1850198350759073851}
-  m_Mesh: {fileID: 4300000, guid: 1555600dfa7b1ce4c9b25d8b95a4dc1e, type: 2}
+  m_Mesh: {fileID: 4300000, guid: dacff1d1e2c121a46a3f323b1b5cd97f, type: 2}
 --- !u!23 &2271803802032170600
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -61,7 +61,6 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 2f88da2f958d26b4ba1d9572468c9a94, type: 2}
   - {fileID: 2100000, guid: 2f88da2f958d26b4ba1d9572468c9a94, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -272,7 +271,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7860569060108949449}
-  m_Mesh: {fileID: 4300000, guid: 69509cf31ae5a6149b2a04e6c4ba56b2, type: 2}
+  m_Mesh: {fileID: 4300000, guid: ba485fc81f7b81841ac4ef31e6a8bcae, type: 2}
 --- !u!23 &2677375226900252282
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -325,11 +324,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 171975275981466478, guid: 1e29a6171c02c7c4db43d0a2763b8680, type: 3}
       propertyPath: m_CastShadows
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 171975275981466478, guid: 1e29a6171c02c7c4db43d0a2763b8680, type: 3}
       propertyPath: m_ReceiveShadows
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 171975275981466478, guid: 1e29a6171c02c7c4db43d0a2763b8680, type: 3}
       propertyPath: m_Materials.Array.size
@@ -349,11 +348,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3443974170457278435, guid: 1e29a6171c02c7c4db43d0a2763b8680, type: 3}
       propertyPath: m_CastShadows
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3443974170457278435, guid: 1e29a6171c02c7c4db43d0a2763b8680, type: 3}
       propertyPath: m_ReceiveShadows
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3443974170457278435, guid: 1e29a6171c02c7c4db43d0a2763b8680, type: 3}
       propertyPath: m_Materials.Array.data[0]
@@ -405,11 +404,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8598729340572412495, guid: 1e29a6171c02c7c4db43d0a2763b8680, type: 3}
       propertyPath: m_CastShadows
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8598729340572412495, guid: 1e29a6171c02c7c4db43d0a2763b8680, type: 3}
       propertyPath: m_ReceiveShadows
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8598729340572412495, guid: 1e29a6171c02c7c4db43d0a2763b8680, type: 3}
       propertyPath: m_Materials.Array.data[0]

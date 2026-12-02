@@ -28,8 +28,10 @@ namespace CatExpress.Game
         private PoseModel jump;
         [SerializeField, Tooltip("Cushion the cat sleeps on; shown on platforms only.")]
         private GameObject cushion;
-        [SerializeField, Tooltip("Cushion renderer.")]
+        [SerializeField, Tooltip("Cushion bolster renderer.")]
         private Renderer cushionBody;
+        [SerializeField, Tooltip("Recessed inner mattress renderer inside the bolster rim.")]
+        private Renderer cushionInnerBed;
         [SerializeField, Tooltip("Paw print on the cushion, shown while no cat sits there.")]
         private Renderer[] pawPrint;
         [SerializeField, Range(0f, 1f), Tooltip("How far the light patches are mixed towards white.")]
@@ -41,10 +43,16 @@ namespace CatExpress.Game
         private MaterialPropertyBlock block;
         private Color shown;
         private bool tinted;
+        private bool restPoseCached;
+        private Vector3 curledBasePos;
+        private Vector3 curledBaseScale;
+        private Vector3 cushionBaseScale;
 
         /// <summary>Shows the cat in flight: the jumping pose, without its cushion.</summary>
         public void SetPose(bool jumping)
         {
+            EnsureRestPoseCached();
+            ResetRestPose();
             curled.root.SetActive(!jumping);
             jump.root.SetActive(jumping);
             cushion.SetActive(!jumping);
@@ -53,28 +61,95 @@ namespace CatExpress.Game
         /// <summary>Shows the platform seat: the cushion, with the cat curled on it or with a paw print while it is empty.</summary>
         public void ShowResting(bool occupied)
         {
+            EnsureRestPoseCached();
+            ResetRestPose();
             jump.root.SetActive(false);
             cushion.SetActive(true);
             curled.root.SetActive(occupied);
-            foreach (var mark in pawPrint)
-            {
-                mark.enabled = !occupied;
-                mark.gameObject.SetActive(!occupied);
-            }
+            SetPawPrintVisible(!occupied);
         }
 
-        internal void TintCushion(Color color, Color mark)
+        internal void SetRestPose(bool showCat, Vector3 catScaleMul, float catLiftY, Vector3 cushionScaleMul)
+        {
+            EnsureRestPoseCached();
+            jump.root.SetActive(false);
+
+            var catVisible = showCat && catScaleMul.x > 0.001f && catScaleMul.y > 0.001f && catScaleMul.z > 0.001f;
+            curled.root.SetActive(catVisible);
+            if (catVisible)
+            {
+                curled.root.transform.localPosition = curledBasePos + new Vector3(0f, catLiftY, 0f);
+                curled.root.transform.localScale = Vector3.Scale(curledBaseScale, catScaleMul);
+            }
+
+            var cushionVisible = cushionScaleMul.x > 0.001f && cushionScaleMul.y > 0.001f && cushionScaleMul.z > 0.001f;
+            cushion.SetActive(cushionVisible);
+            if (cushionVisible)
+                cushion.transform.localScale = Vector3.Scale(cushionBaseScale, cushionScaleMul);
+
+            SetPawPrintVisible(!showCat && cushionVisible);
+        }
+
+        internal void TintCushion(Color color, Color mark) => TintCushion(color, color, mark);
+
+        internal void TintCushion(Color bolsterColor, Color innerBedColor, Color markColor)
         {
             if (block == null)
                 block = new MaterialPropertyBlock();
 
             block.Clear();
-            block.SetColor(BaseColor, color);
+            block.SetColor(BaseColor, bolsterColor);
             cushionBody.SetPropertyBlock(block);
+
+            if (cushionInnerBed != null)
+            {
+                block.Clear();
+                block.SetColor(BaseColor, innerBedColor);
+                cushionInnerBed.SetPropertyBlock(block);
+            }
+
             block.Clear();
-            block.SetColor(BaseColor, mark);
+            block.SetColor(BaseColor, markColor);
             foreach (var part in pawPrint)
                 part.SetPropertyBlock(block);
+        }
+
+        private void EnsureRestPoseCached()
+        {
+            if (restPoseCached)
+                return;
+
+            restPoseCached = true;
+            curledBasePos = curled.root != null ? curled.root.transform.localPosition : Vector3.zero;
+            curledBaseScale = curled.root != null ? curled.root.transform.localScale : Vector3.one;
+            cushionBaseScale = cushion != null ? cushion.transform.localScale : Vector3.one;
+        }
+
+        private void ResetRestPose()
+        {
+            if (curled.root != null)
+            {
+                curled.root.transform.localPosition = curledBasePos;
+                curled.root.transform.localScale = curledBaseScale;
+            }
+
+            if (cushion != null)
+                cushion.transform.localScale = cushionBaseScale;
+        }
+
+        private void SetPawPrintVisible(bool visible)
+        {
+            if (pawPrint == null)
+                return;
+
+            foreach (var mark in pawPrint)
+            {
+                if (mark == null)
+                    continue;
+
+                mark.enabled = visible;
+                mark.gameObject.SetActive(visible);
+            }
         }
 
         internal void Tint(Color color)

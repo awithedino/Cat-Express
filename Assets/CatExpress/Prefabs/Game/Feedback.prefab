@@ -212,7 +212,7 @@ MonoBehaviour:
         m_Calls: []
   DebugActive: 0
   FeedbacksList:
-  - rid: 5399923096895094786
+  - rid: 5399923292539453442
   KeepPlayModeChanges: 0
   PerformanceMode: 0
   ForceStopFeedbacksOnDisable: 1
@@ -220,12 +220,12 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 5399923096895094786
-      type: {class: MMF_NVPreset, ns: MoreMountains.FeedbacksForThirdParty, asm: MoreMountains.Feedbacks.NiceVibrations}
+    - rid: 5399923292539453442
+      type: {class: MMF_NVEmphasis, ns: MoreMountains.FeedbacksForThirdParty, asm: MoreMountains.Feedbacks.NiceVibrations}
       data:
         Active: 1
-        UniqueID: -858153614
-        Label: Haptic Preset
+        UniqueID: 0
+        Label: MMFeedback
         ChannelMode: 0
         Channel: 0
         MMChannelDefinition: {fileID: 0}
@@ -288,7 +288,10 @@ MonoBehaviour:
         RemapRangeFalloff: {x: 0, y: 1}
         Owner: {fileID: 3330128982378500914}
         DebugActive: 0
-        Preset: 4
+        MinAmplitude: 0.22
+        MaxAmplitude: 0.22
+        MinFrequency: 0.75
+        MaxFrequency: 0.75
         HapticSettings:
           ForceGamepadID: 0
           GamepadID: 0
@@ -340,7 +343,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b9ab41e2a2ce6514aae64c542941cdf5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  outline: {fileID: 0}
 --- !u!1 &3791259057496994027
 GameObject:
   m_ObjectHideFlags: 0
@@ -461,7 +463,7 @@ MonoBehaviour:
         m_Calls: []
   DebugActive: 0
   FeedbacksList:
-  - rid: 5399923096895094785
+  - rid: 5399923292539453441
   KeepPlayModeChanges: 0
   PerformanceMode: 0
   ForceStopFeedbacksOnDisable: 1
@@ -469,12 +471,12 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 5399923096895094785
-      type: {class: MMF_NVPreset, ns: MoreMountains.FeedbacksForThirdParty, asm: MoreMountains.Feedbacks.NiceVibrations}
+    - rid: 5399923292539453441
+      type: {class: MMF_NVEmphasis, ns: MoreMountains.FeedbacksForThirdParty, asm: MoreMountains.Feedbacks.NiceVibrations}
       data:
         Active: 1
-        UniqueID: 1030241688
-        Label: Haptic Preset
+        UniqueID: 0
+        Label: MMFeedback
         ChannelMode: 0
         Channel: 0
         MMChannelDefinition: {fileID: 0}
@@ -537,7 +539,10 @@ MonoBehaviour:
         RemapRangeFalloff: {x: 0, y: 1}
         Owner: {fileID: 1826627015523766335}
         DebugActive: 0
-        Preset: 2
+        MinAmplitude: 0.36
+        MaxAmplitude: 0.36
+        MinFrequency: 0.4
+        MaxFrequency: 0.4
         HapticSettings:
           ForceGamepadID: 0
           GamepadID: 0
@@ -724,7 +729,7 @@ MonoBehaviour:
         m_Calls: []
   DebugActive: 0
   FeedbacksList:
-  - rid: 5399923096895094784
+  - rid: 5399923292539453440
   KeepPlayModeChanges: 0
   PerformanceMode: 0
   ForceStopFeedbacksOnDisable: 1
@@ -732,12 +737,12 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 5399923096895094784
+    - rid: 5399923292539453440
       type: {class: MMF_NVEmphasis, ns: MoreMountains.FeedbacksForThirdParty, asm: MoreMountains.Feedbacks.NiceVibrations}
       data:
         Active: 1
-        UniqueID: -712968661
-        Label: Rail transient
+        UniqueID: 0
+        Label: MMFeedback
         ChannelMode: 0
         Channel: 0
         MMChannelDefinition: {fileID: 0}
@@ -800,10 +805,10 @@ MonoBehaviour:
         RemapRangeFalloff: {x: 0, y: 1}
         Owner: {fileID: 6279564041145207473}
         DebugActive: 0
-        MinAmplitude: 1
-        MaxAmplitude: 1
-        MinFrequency: 0.65
-        MaxFrequency: 0.65
+        MinAmplitude: 0.24
+        MaxAmplitude: 0.24
+        MinFrequency: 0.6
+        MaxFrequency: 0.6
         HapticSettings:
           ForceGamepadID: 0
           GamepadID: 0
@@ -931,7 +936,7 @@ MonoBehaviour:
         m_Calls: []
   DebugActive: 0
   FeedbacksList:
-  - rid: 5399923096895094788
+  - rid: 5399923292539453444
   KeepPlayModeChanges: 0
   PerformanceMode: 0
   ForceStopFeedbacksOnDisable: 1
@@ -939,12 +944,12 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 5399923096895094788
-      type: {class: MMF_NVPreset, ns: MoreMountains.FeedbacksForThirdParty, asm: MoreMountains.Feedbacks.NiceVibrations}
+    - rid: 5399923292539453444
+      type: {class: MMF_NVEmphasis, ns: MoreMountains.FeedbacksForThirdParty, asm: MoreMountains.Feedbacks.NiceVibrations}
       data:
         Active: 1
-        UniqueID: -1351893521
-        Label: Haptic Preset
+        UniqueID: 0
+        Label: MMFeedback
         ChannelMode: 0
         Channel: 0
         MMChannelDefinition: {fileID: 0}
@@ -1007,7 +1012,10 @@ MonoBehaviour:
         RemapRangeFalloff: {x: 0, y: 1}
         Owner: {fileID: 6433718395205987588}
         DebugActive: 0
-        Preset: 5
+        MinAmplitude: 0.34
+        MaxAmplitude: 0.34
+        MinFrequency: 0.65
+        MaxFrequency: 0.65
         HapticSettings:
           ForceGamepadID: 0
           GamepadID: 0
@@ -1135,7 +1143,7 @@ MonoBehaviour:
         m_Calls: []
   DebugActive: 0
   FeedbacksList:
-  - rid: 5399923096895094787
+  - rid: 5399923292539453443
   KeepPlayModeChanges: 0
   PerformanceMode: 0
   ForceStopFeedbacksOnDisable: 1
@@ -1143,12 +1151,12 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 5399923096895094787
-      type: {class: MMF_NVPreset, ns: MoreMountains.FeedbacksForThirdParty, asm: MoreMountains.Feedbacks.NiceVibrations}
+    - rid: 5399923292539453443
+      type: {class: MMF_NVEmphasis, ns: MoreMountains.FeedbacksForThirdParty, asm: MoreMountains.Feedbacks.NiceVibrations}
       data:
         Active: 1
-        UniqueID: -750058588
-        Label: Haptic Preset
+        UniqueID: 0
+        Label: MMFeedback
         ChannelMode: 0
         Channel: 0
         MMChannelDefinition: {fileID: 0}
@@ -1211,7 +1219,10 @@ MonoBehaviour:
         RemapRangeFalloff: {x: 0, y: 1}
         Owner: {fileID: 1098155863029956932}
         DebugActive: 0
-        Preset: 8
+        MinAmplitude: 0.16
+        MaxAmplitude: 0.16
+        MinFrequency: 0.7
+        MaxFrequency: 0.7
         HapticSettings:
           ForceGamepadID: 0
           GamepadID: 0
@@ -1420,7 +1431,7 @@ MonoBehaviour:
         m_Calls: []
   DebugActive: 0
   FeedbacksList:
-  - rid: 5399923096895094789
+  - rid: 5399923292539453445
   KeepPlayModeChanges: 0
   PerformanceMode: 0
   ForceStopFeedbacksOnDisable: 1
@@ -1428,12 +1439,12 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 5399923096895094789
-      type: {class: MMF_NVPreset, ns: MoreMountains.FeedbacksForThirdParty, asm: MoreMountains.Feedbacks.NiceVibrations}
+    - rid: 5399923292539453445
+      type: {class: MMF_NVEmphasis, ns: MoreMountains.FeedbacksForThirdParty, asm: MoreMountains.Feedbacks.NiceVibrations}
       data:
         Active: 1
-        UniqueID: -1531307037
-        Label: Haptic Preset
+        UniqueID: 0
+        Label: MMFeedback
         ChannelMode: 0
         Channel: 0
         MMChannelDefinition: {fileID: 0}
@@ -1496,7 +1507,10 @@ MonoBehaviour:
         RemapRangeFalloff: {x: 0, y: 1}
         Owner: {fileID: 4525118871414643321}
         DebugActive: 0
-        Preset: 1
+        MinAmplitude: 0.44
+        MaxAmplitude: 0.44
+        MinFrequency: 0.8
+        MaxFrequency: 0.8
         HapticSettings:
           ForceGamepadID: 0
           GamepadID: 0
@@ -1675,7 +1689,7 @@ MonoBehaviour:
         m_Calls: []
   DebugActive: 0
   FeedbacksList:
-  - rid: 5399923096895094790
+  - rid: 5399923292539453446
   KeepPlayModeChanges: 0
   PerformanceMode: 0
   ForceStopFeedbacksOnDisable: 1
@@ -1683,12 +1697,12 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 5399923096895094790
-      type: {class: MMF_NVPreset, ns: MoreMountains.FeedbacksForThirdParty, asm: MoreMountains.Feedbacks.NiceVibrations}
+    - rid: 5399923292539453446
+      type: {class: MMF_NVEmphasis, ns: MoreMountains.FeedbacksForThirdParty, asm: MoreMountains.Feedbacks.NiceVibrations}
       data:
         Active: 1
-        UniqueID: -131239968
-        Label: Haptic Preset
+        UniqueID: 0
+        Label: MMFeedback
         ChannelMode: 0
         Channel: 0
         MMChannelDefinition: {fileID: 0}
@@ -1751,7 +1765,10 @@ MonoBehaviour:
         RemapRangeFalloff: {x: 0, y: 1}
         Owner: {fileID: 8892297660911871856}
         DebugActive: 0
-        Preset: 3
+        MinAmplitude: 0.38
+        MaxAmplitude: 0.38
+        MinFrequency: 0.25
+        MaxFrequency: 0.25
         HapticSettings:
           ForceGamepadID: 0
           GamepadID: 0

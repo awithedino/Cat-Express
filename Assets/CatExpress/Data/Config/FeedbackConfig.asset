@@ -55,16 +55,27 @@ MonoBehaviour:
   noRoomFlashStrength: 0.6
   outOfMovesFlashStrength: 1
   flashDecayPerSecond: 0.8
+  hapticIntensityScale: 1
+  hapticMinIntervalSeconds: 0.065
   clicketyClack:
   - time: 0
-    amplitude: 0.6
-  - time: 0.09
-    amplitude: 0.4
-  - time: 0.3
-    amplitude: 0.6
-  - time: 0.39
-    amplitude: 0.4
-  - time: 0.6
-    amplitude: 0.6
-  - time: 0.69
-    amplitude: 0.4
+    amplitude: 0.24
+  - time: 0.085
+    amplitude: 0.15
+  - time: 0.21
+    amplitude: 0.1
+  warningPattern:
+  - time: 0
+    amplitude: 0.36
+  - time: 0.095
+    amplitude: 0.26
+  successPattern:
+  - time: 0
+    amplitude: 0.26
+  - time: 0.11
+    amplitude: 0.44
+  failurePattern:
+  - time: 0
+    amplitude: 0.38
+  - time: 0.14
+    amplitude: 0.24

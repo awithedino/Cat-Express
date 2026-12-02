@@ -244,7 +244,7 @@ namespace CatExpress.Core.Sim
 
         public StationState State { get; internal set; }
 
-        internal int DoneAtTick { get; set; }
+        public int DoneAtTick { get; internal set; }
     }
 
     /// <summary>A cat in flight from a carriage to its platform.</summary>

@@ -141,9 +141,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   image: {fileID: 8675468093556229335}
+  poseSet: {fileID: 11400000, guid: 84e4811afbc2b8545baba2f42ff5b6d5, type: 2}
   stage: {fileID: 0}
   defaultAction: 0
   textureSize: 512
+  fullBody: 0
 --- !u!114 &2649099468438469499
 MonoBehaviour:
   m_ObjectHideFlags: 0

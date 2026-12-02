@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using CatExpress.Game.Feedback;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace CatExpress.Tests
@@ -248,6 +249,94 @@ namespace CatExpress.Tests
         {
             SetField(config, "clicketyClack", new List<HapticPulse>());
             Assert.IsFalse(config.IsValid);
+        }
+
+        [Test]
+        public void FeedbackConfig_DefaultHaptics_MatchGentleTuning()
+        {
+            Assert.AreEqual(1f, config.HapticIntensityScale, 1e-6f);
+            Assert.AreEqual(0.065f, config.HapticMinIntervalSeconds, 1e-6f);
+            AssertGentlePattern(config.ClicketyClack, "ClicketyClack");
+            AssertGentlePattern(config.WarningPattern, "WarningPattern");
+            AssertGentlePattern(config.SuccessPattern, "SuccessPattern");
+            AssertGentlePattern(config.FailurePattern, "FailurePattern");
+        }
+
+        [TestCase("hapticIntensityScale", -0.1f)]
+        [TestCase("hapticIntensityScale", 1.2f)]
+        [TestCase("hapticIntensityScale", float.NaN)]
+        [TestCase("hapticMinIntervalSeconds", -0.01f)]
+        [TestCase("hapticMinIntervalSeconds", float.NaN)]
+        public void FeedbackConfig_BadHapticScalar_IsInvalid(string field, float value)
+        {
+            SetField(config, field, value);
+            Assert.IsFalse(config.IsValid);
+        }
+
+        [TestCase("warningPattern")]
+        [TestCase("successPattern")]
+        [TestCase("failurePattern")]
+        public void FeedbackConfig_EmptyOrReversedHapticPattern_IsInvalid(string field)
+        {
+            SetField(config, field, new List<HapticPulse>());
+            Assert.IsFalse(config.IsValid, field + " empty");
+
+            TearDown();
+            SetUp();
+            SetField(config, field, new List<HapticPulse>
+            {
+                new HapticPulse(0.2f, 0.3f),
+                new HapticPulse(0.1f, 0.2f),
+            });
+            Assert.IsFalse(config.IsValid, field + " reversed time");
+        }
+
+        [Test]
+        public void FeedbackAssets_UseGentleEmphasisAndHaveNoPresets()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<FeedbackConfig>("Assets/CatExpress/Data/Config/FeedbackConfig.asset");
+            Assert.IsNotNull(asset);
+            var errors = new List<string>();
+            Assert.IsTrue(asset.Validate(errors), string.Join(" ", errors));
+            AssertGentlePattern(asset.ClicketyClack, "FeedbackConfig.ClicketyClack");
+            AssertGentlePattern(asset.WarningPattern, "FeedbackConfig.WarningPattern");
+            AssertGentlePattern(asset.SuccessPattern, "FeedbackConfig.SuccessPattern");
+            AssertGentlePattern(asset.FailurePattern, "FeedbackConfig.FailurePattern");
+
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CatExpress/Prefabs/Game/Feedback.prefab");
+            Assert.IsNotNull(prefab);
+            var hp = prefab.GetComponentInChildren<HapticPlayer>(true);
+            Assert.IsNotNull(hp);
+
+            var hpSo = new SerializedObject(hp);
+            foreach (var name in new[] { "clicketyClack", "warning", "lightClick", "soft", "medium", "success", "failure" })
+            {
+                var player = hpSo.FindProperty(name).objectReferenceValue;
+                Assert.IsNotNull(player, name);
+                var playerSo = new SerializedObject(player);
+                var list = playerSo.FindProperty("FeedbacksList");
+                Assert.IsNotNull(list, name + ".FeedbacksList");
+                Assert.AreEqual(1, list.arraySize, name + " feedback count");
+                var entry = list.GetArrayElementAtIndex(0);
+                StringAssert.Contains("MMF_NVEmphasis", entry.managedReferenceFullTypename, name + " must use emphasis");
+                Assert.IsTrue(entry.FindPropertyRelative("Active").boolValue, name + " Active");
+                Assert.Greater(entry.FindPropertyRelative("MinAmplitude").floatValue, 0f, name + " MinAmplitude");
+                Assert.LessOrEqual(entry.FindPropertyRelative("MaxAmplitude").floatValue, 0.5f, name + " MaxAmplitude");
+            }
+        }
+
+        static void AssertGentlePattern(IReadOnlyList<HapticPulse> pulses, string label)
+        {
+            Assert.IsNotNull(pulses, label);
+            Assert.GreaterOrEqual(pulses.Count, 2, label + " count");
+            var prev = -1f;
+            for (var i = 0; i < pulses.Count; i++)
+            {
+                Assert.GreaterOrEqual(pulses[i].Time, prev, label + "[" + i + "].Time");
+                prev = pulses[i].Time;
+                Assert.Greater(pulses[i].Amplitude, 0f, label + "[" + i + "].Amplitude");
+                Assert.LessOrEqual(pulses[i].Amplitude, 0.5f, label + "[" + i + "].Amplitude");
+            }
         }
     }
 }

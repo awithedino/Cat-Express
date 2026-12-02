@@ -106,15 +106,34 @@ namespace CatExpress.Game.Feedback
         private float flashDecayPerSecond = 0.8f;
 
         [Header("Haptics")]
+        [SerializeField, Range(0f, 1f), Tooltip("Master multiplier applied to every haptic pulse amplitude.")]
+        private float hapticIntensityScale = 1f;
+        [SerializeField, Min(0f), Tooltip("Minimum unscaled seconds between low-priority haptic ticks to prevent overlapping buzzes.")]
+        private float hapticMinIntervalSeconds = 0.065f;
         [SerializeField, Tooltip("Light transients of the clickety-clack, in a rail-joint rhythm. Times ascend.")]
         private List<HapticPulse> clicketyClack = new List<HapticPulse>
         {
-            new HapticPulse(0f, 0.6f),
-            new HapticPulse(0.09f, 0.4f),
-            new HapticPulse(0.3f, 0.6f),
-            new HapticPulse(0.39f, 0.4f),
-            new HapticPulse(0.6f, 0.6f),
-            new HapticPulse(0.69f, 0.4f),
+            new HapticPulse(0f, 0.24f),
+            new HapticPulse(0.085f, 0.15f),
+            new HapticPulse(0.21f, 0.10f),
+        };
+        [SerializeField, Tooltip("Crisp two-tap warning pattern when a tap is blocked or there is no room.")]
+        private List<HapticPulse> warningPattern = new List<HapticPulse>
+        {
+            new HapticPulse(0f, 0.36f),
+            new HapticPulse(0.095f, 0.26f),
+        };
+        [SerializeField, Tooltip("Rising two-pulse celebratory pattern when winning a level.")]
+        private List<HapticPulse> successPattern = new List<HapticPulse>
+        {
+            new HapticPulse(0f, 0.26f),
+            new HapticPulse(0.11f, 0.44f),
+        };
+        [SerializeField, Tooltip("Settling two-pulse thud when out of moves.")]
+        private List<HapticPulse> failurePattern = new List<HapticPulse>
+        {
+            new HapticPulse(0f, 0.38f),
+            new HapticPulse(0.14f, 0.24f),
         };
 
         public bool SoundEnabled => soundEnabled;
@@ -160,7 +179,12 @@ namespace CatExpress.Game.Feedback
         public float NoRoomFlashStrength => noRoomFlashStrength;
         public float OutOfMovesFlashStrength => outOfMovesFlashStrength;
         public float FlashDecayPerSecond => flashDecayPerSecond;
+        public float HapticIntensityScale => hapticIntensityScale;
+        public float HapticMinIntervalSeconds => hapticMinIntervalSeconds;
         public IReadOnlyList<HapticPulse> ClicketyClack => clicketyClack;
+        public IReadOnlyList<HapticPulse> WarningPattern => warningPattern;
+        public IReadOnlyList<HapticPulse> SuccessPattern => successPattern;
+        public IReadOnlyList<HapticPulse> FailurePattern => failurePattern;
 
         public bool IsValid => Validate(null);
 
@@ -211,24 +235,37 @@ namespace CatExpress.Game.Feedback
                 Fail("Meter outline alphas must be from 0 to 1 and the flash gain cannot be negative.");
             if (!Unit(noRoomFlashStrength) || !Unit(outOfMovesFlashStrength) || !Positive(flashDecayPerSecond))
                 Fail("Flash strengths must be from 0 to 1 and the decay positive.");
+            if (!Unit(hapticIntensityScale) || !IsFinite(hapticMinIntervalSeconds) || hapticMinIntervalSeconds < 0f)
+                Fail("Haptic intensity scale must be from 0 to 1 and the minimum interval cannot be negative.");
+
+            ValidatePattern(clicketyClack, "Clickety-clack pulse ", "The clickety-clack needs at least one pulse.", Fail);
+            ValidatePattern(warningPattern, "Warning pulse ", "Warning pattern needs at least one pulse.", Fail);
+            ValidatePattern(successPattern, "Success pulse ", "Success pattern needs at least one pulse.", Fail);
+            ValidatePattern(failurePattern, "Failure pulse ", "Failure pattern needs at least one pulse.", Fail);
+
+            return ok;
+        }
+
+        private static void ValidatePattern(IReadOnlyList<HapticPulse> pulses, string pulsePrefix, string emptyMessage, System.Action<string> fail)
+        {
+            if (pulses == null || pulses.Count == 0)
+            {
+                fail(emptyMessage);
+                return;
+            }
 
             var previous = -1f;
-            for (var i = 0; i < clicketyClack.Count; i++)
+            for (var i = 0; i < pulses.Count; i++)
             {
-                var pulse = clicketyClack[i];
-                if (!IsFinite(pulse.Time) || pulse.Time < 0 || pulse.Time < previous)
-                    Fail("Clickety-clack pulse " + i + " needs a time that does not go back.");
+                var pulse = pulses[i];
+                if (!IsFinite(pulse.Time) || pulse.Time < 0f || pulse.Time < previous)
+                    fail(pulsePrefix + i + " needs a time that does not go back.");
                 else
                     previous = pulse.Time;
 
-                if (!Unit(pulse.Amplitude))
-                    Fail("Clickety-clack pulse " + i + " needs an amplitude from 0 to 1.");
+                if (!IsFinite(pulse.Amplitude) || pulse.Amplitude < 0f || pulse.Amplitude > 1f)
+                    fail(pulsePrefix + i + " needs an amplitude from 0 to 1.");
             }
-
-            if (clicketyClack.Count == 0)
-                Fail("The clickety-clack needs at least one pulse.");
-
-            return ok;
         }
 
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);

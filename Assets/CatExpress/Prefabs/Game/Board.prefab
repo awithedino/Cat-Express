@@ -214,27 +214,38 @@ MonoBehaviour:
   - {r: 0.28627452, g: 0.2901961, b: 0.39607844, a: 1}
   - {r: 0.8, g: 0.82, b: 0.86, a: 1}
   - {r: 0.65882355, g: 0.40392157, b: 0.30980393, a: 1}
+  trainTones:
+  - brightnessScale: 1
+    liftTowardWhite: 0
+    saturationBoost: 0
+  - brightnessScale: 1.15
+    liftTowardWhite: 0.14
+    saturationBoost: -0.05
+  - brightnessScale: 0.78
+    liftTowardWhite: 0
+    saturationBoost: 0.18
   surfaceColors:
   - {r: 0.7490196, g: 0.84705883, b: 0.6509804, a: 1}
-  - {r: 0.9098039, g: 0.7921569, b: 0.6313726, a: 1}
-  - {r: 0.7294118, g: 0.60784316, b: 0.47058824, a: 1}
+  - {r: 0.871, g: 0.804, b: 0.69, a: 1}
+  - {r: 0.722, g: 0.647, b: 0.545, a: 1}
   - {r: 0.40392157, g: 0.45882353, b: 0.47843137, a: 1}
   glowPrefab: {fileID: 2085063616689325310, guid: 662bf5c734a24664c9304545d89c1699, type: 3}
   glowWidthScale: 1.6
   glowHeight: -0.02
   ballast:
-    concreteColor: {r: 0.5, g: 0.52, b: 0.55, a: 1}
+    concreteColor: {r: 0.522, g: 0.529, b: 0.541, a: 1}
     widthShare: 0.82
     height: -0.05
     edgeJitter: 0.14
     edgeWavelength: 0.22
     fringeWidth: 0.05
-    fringeColor: {r: 0.36, g: 0.55, b: 0.28, a: 1}
+    fringeColor: {r: 0.373, g: 0.541, b: 0.322, a: 1}
     sampleSpacing: 0.06
     seed: 17
-  couplerColor: {r: 0.2, g: 0.19, b: 0.22, a: 1}
-  couplerWidthShare: 0.07
-  couplerHeightShare: 0.07
+  couplerColor: {r: 0.95, g: 0.8, b: 0.38, a: 1}
+  couplerWidthShare: 0.17
+  couplerHeightShare: 0.11
+  couplerLiftShare: 0.22
   boosterHighlightColor: {r: 1, g: 1, b: 1, a: 1}
   boosterHighlightPulseColor: {r: 0.95, g: 0.98, b: 1, a: 1}
   trainOutlineHighlightWidth: 0.028
@@ -269,11 +280,11 @@ MonoBehaviour:
     shoulderBlend: 14
     gridStep: 4
     fieldHalfExtent: 30
-    fieldColor: {r: 0.55, g: 0.72, b: 0.4, a: 1}
-    grassColor: {r: 0.6, g: 0.78, b: 0.38, a: 1}
-    rockColor: {r: 0.52, g: 0.47, b: 0.4, a: 1}
-    lipColor: {r: 0.72, g: 0.88, b: 0.45, a: 1}
-    footColor: {r: 0.36, g: 0.54, b: 0.27, a: 1}
+    fieldColor: {r: 0.498, g: 0.69, b: 0.412, a: 1}
+    grassColor: {r: 0.537, g: 0.729, b: 0.416, a: 1}
+    rockColor: {r: 0.651, g: 0.588, b: 0.51, a: 1}
+    lipColor: {r: 0.631, g: 0.8, b: 0.478, a: 1}
+    footColor: {r: 0.357, g: 0.529, b: 0.322, a: 1}
     rockBelowNormalY: 0.93
     lipFromShare: 0.82
     footToShare: 0.14
