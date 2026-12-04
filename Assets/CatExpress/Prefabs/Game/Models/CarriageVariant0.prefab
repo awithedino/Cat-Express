@@ -362,6 +362,10 @@ PrefabInstance:
       propertyPath: m_Mesh
       value: 
       objectReference: {fileID: 4300000, guid: 1555600dfa7b1ce4c9b25d8b95a4dc1e, type: 2}
+    - target: {fileID: 6925797503878456126, guid: 1e29a6171c02c7c4db43d0a2763b8680, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7399887072145863312, guid: 1e29a6171c02c7c4db43d0a2763b8680, type: 3}
       propertyPath: m_LocalPosition.x
       value: -0.0026340187

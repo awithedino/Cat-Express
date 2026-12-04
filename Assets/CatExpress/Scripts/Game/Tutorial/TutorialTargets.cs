@@ -46,6 +46,21 @@ namespace CatExpress.Game
             return TryMakeRect(min, max, out screenRect);
         }
 
+        public static bool TryEnginePoint(BoardView board, BoardCamera cam, int trainId, out Vector2 screenPoint)
+        {
+            screenPoint = default;
+            if (board == null || cam == null || cam.Camera == null || !board.TryGetEngine(trainId, out var engine) || engine == null)
+                return false;
+
+            var min = Vector2.positiveInfinity;
+            var max = Vector2.negativeInfinity;
+            IncludeRenderers(engine, cam, ref min, ref max);
+            screenPoint = TryMakeRect(min, max, out var rect)
+                ? rect.center
+                : cam.WorldToScreen(engine.position);
+            return true;
+        }
+
         public static bool TryLoopSignRect(BoardView board, BoardCamera cam, out Rect screenRect)
         {
             screenRect = default;

@@ -1,11 +1,13 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Linq;
 using CatExpress.Core.Bots;
 using CatExpress.Core.Flow;
 using CatExpress.Core.Sim;
 using CatExpress.Game;
 using NUnit.Framework;
+using SandDrop;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -155,7 +157,7 @@ namespace CatExpress.Tests
         }
 
         [UnityTest]
-        public IEnumerator RestartFromSettingsStartsTheUnfinishedTutorialAgain()
+        public IEnumerator ReopeningGameStartsAnUnfinishedLevelOneTutorialAgainAndHidesExitButtons()
         {
             var save = new MemorySave();
             yield return BootGame(save);
@@ -167,16 +169,102 @@ namespace CatExpress.Tests
 
             Assert.That(game.TapScreenPoint(TrainPoint(original, original.Trains[0])), Is.EqualTo(TapResult.Departed));
             Assert.That(tutorial.Step, Is.EqualTo(TutorialStep.Ride));
-            HudPausePlayModeTests.OpenSettingsAndPress(hud, "restartButton");
-            Assert.That(hud.ResultVisible, Is.True, "Restarting an interacted attempt should ask for confirmation.");
-            Part<Button>(hud, "resultAction").onClick.Invoke();
 
+            Part<Button>(hud, "settings").onClick.Invoke();
+            var settingsPopup = hud.GetComponentInChildren<SettingsPopup>();
+            Assert.That(settingsPopup, Is.Not.Null);
+            Assert.That(Part<Button>(settingsPopup, "restartButton").gameObject.activeSelf, Is.False);
+            Assert.That(Part<Button>(settingsPopup, "homeButton").gameObject.activeSelf, Is.False);
+            Part<Button>(settingsPopup, "closeButton").onClick.Invoke();
+            yield return HudPausePlayModeTests.WaitForSettingsToClose(hud);
+
+            // Reopen the game with the same save while tutorialLevel1Done is still false.
+            yield return AppFlowPlayModeTests.CleanUpFlow();
+            AppFlowPlayModeTests.UseSave(save);
+            yield return AppFlowPlayModeTests.OpenScene("Boot");
+            yield return AppFlowPlayModeTests.WaitForScene("MainMenu");
+            Object.FindObjectsOfType<Button>().Single(b => b.name == "PlayButton").onClick.Invoke();
             yield return AppFlowPlayModeTests.WaitForScene("Game");
-            yield return WaitForStep(tutorial, TutorialStep.TapTrain);
-            Assert.That(game.CurrentSimulation, Is.Not.SameAs(original));
-            Assert.That(game.CurrentSimulation.Trains[0].State, Is.EqualTo(TrainState.Idle));
+
+            var reloadedGame = Find<GameController>();
+            var reloadedTutorial = Find<TutorialDirector>();
+            var reloadedHud = Find<GameHud>();
+            yield return WaitForStep(reloadedTutorial, TutorialStep.TapTrain);
+            Assert.That(reloadedGame.CurrentSimulation, Is.Not.SameAs(original));
+            Assert.That(reloadedGame.CurrentSimulation.Trains[0].State, Is.EqualTo(TrainState.Idle));
             Assert.That(save.Load().tutorialLevel1Done, Is.False);
-            AssertBoosters(hud, false);
+            AssertBoosters(reloadedHud, false);
+        }
+
+        [UnityTest]
+        public IEnumerator UnfinishedBoosterTutorialReplaysWhenReturningFromHomeAndStopsAfterCompletion()
+        {
+            var save = new MemorySave();
+            save.Save(new SaveData
+            {
+                hasLaunched = true,
+                currentLevelId = "lvl-0027",
+                tutorialLevel1Done = true,
+                tutorialCraneDone = false
+            });
+            AppFlowPlayModeTests.UseSave(save);
+            yield return AppFlowPlayModeTests.OpenScene("MainMenu");
+            yield return null;
+            yield return AppFlowPlayModeTests.WaitForScene("MainMenu");
+            Object.FindObjectsOfType<Button>().Single(b => b.name == "PlayButton").onClick.Invoke();
+            yield return AppFlowPlayModeTests.WaitForScene("Game");
+
+            var game = Find<GameController>();
+            var tutorial = Find<TutorialDirector>();
+            var hud = Find<GameHud>();
+            yield return WaitForBoosterStep(tutorial, BoosterTutorialStep.TapBooster);
+
+            // Level 4 (>= 2) shows both Restart and Home inside Settings; going Home leaves tutorialCraneDone false.
+            Part<Button>(hud, "settings").onClick.Invoke();
+            var settingsPopup = hud.GetComponentInChildren<SettingsPopup>();
+            Assert.That(settingsPopup, Is.Not.Null);
+            Assert.That(Part<Button>(settingsPopup, "restartButton").gameObject.activeSelf, Is.True);
+            var homeButton = Part<Button>(settingsPopup, "homeButton");
+            Assert.That(homeButton.gameObject.activeSelf, Is.True);
+            homeButton.onClick.Invoke();
+            yield return AppFlowPlayModeTests.WaitForScene("MainMenu");
+            Assert.That(save.Load().tutorialCraneDone, Is.False);
+
+            // Returning from Home replays the unfinished Crane tutorial.
+            Object.FindObjectsOfType<Button>().Single(b => b.name == "PlayButton").onClick.Invoke();
+            yield return AppFlowPlayModeTests.WaitForScene("Game");
+            game = Find<GameController>();
+            tutorial = Find<TutorialDirector>();
+            hud = Find<GameHud>();
+            yield return WaitForBoosterStep(tutorial, BoosterTutorialStep.TapBooster);
+
+            // Complete the Crane tutorial end-to-end.
+            Part<Button>(hud, "crane").onClick.Invoke();
+            yield return WaitForBoosterStep(tutorial, BoosterTutorialStep.TapTarget);
+
+            var sim = game.CurrentSimulation;
+            var targetTrainId = BoosterTutorialTargets.FindCraneTargetTrainId(sim);
+            var targetTrain = sim.Trains.Single(t => t.Id == targetTrainId);
+            Assert.That(game.TapScreenPoint(TrainPoint(sim, targetTrain)), Is.EqualTo(TapResult.CraneLifted));
+            yield return WaitForBoosterStep(tutorial, BoosterTutorialStep.Celebrate);
+
+            var settings = Part<TutorialSettings>(tutorial, "settings");
+            yield return WaitFor(() => tutorial.BoosterStep == BoosterTutorialStep.Done,
+                "Booster tutorial should complete after Celebrate.",
+                settings.GoodJobSeconds + AppFlowPlayModeTests.SceneTimeout);
+            Assert.That(save.Load().tutorialCraneDone, Is.True);
+
+            // Returning from Home again must not replay the completed Crane tutorial.
+            HudPausePlayModeTests.OpenSettingsAndPress(hud, "homeButton");
+            if (hud.ResultVisible)
+                Part<Button>(hud, "resultAction").onClick.Invoke();
+            yield return AppFlowPlayModeTests.WaitForScene("MainMenu");
+            Object.FindObjectsOfType<Button>().Single(b => b.name == "PlayButton").onClick.Invoke();
+            yield return AppFlowPlayModeTests.WaitForScene("Game");
+            yield return null;
+
+            tutorial = Find<TutorialDirector>();
+            Assert.That(tutorial.BoosterStep, Is.EqualTo(BoosterTutorialStep.Inactive));
         }
 
         [UnityTest]
@@ -191,8 +279,9 @@ namespace CatExpress.Tests
             Assert.That(AppFlow.ReducedMotion, Is.True);
             var dim = Part<TutorialDimView>(tutorial, "dim");
             var bubble = Part<MochiBubbleView>(tutorial, "bubble");
-            var settings = Part<TutorialSettings>(tutorial, "settings");
-            Assert.That(Part<Image>(dim, "backdrop").color.a, Is.EqualTo(settings.DimColor.a));
+            var board = Find<BoardView>();
+            Assert.That(board.TutorialHighlightTrainId, Is.GreaterThanOrEqualTo(0));
+            Assert.That(Part<Image>(dim, "backdrop").color.a, Is.EqualTo(0f));
             Assert.That(Part<CanvasGroup>(bubble, "group").alpha, Is.EqualTo(1f));
             Assert.That(bubble.IsVisible && dim.IsShowing, Is.True);
         }
@@ -244,6 +333,9 @@ namespace CatExpress.Tests
 
         private static IEnumerator WaitForStep(TutorialDirector tutorial, TutorialStep step) =>
             WaitFor(() => tutorial.Step == step, $"Expected tutorial step {step}.");
+
+        private static IEnumerator WaitForBoosterStep(TutorialDirector tutorial, BoosterTutorialStep step) =>
+            WaitFor(() => tutorial.BoosterStep == step, $"Expected booster tutorial step {step}.");
 
         private static IEnumerator WaitFor(Func<bool> condition, string message, float timeout = AppFlowPlayModeTests.SceneTimeout)
         {

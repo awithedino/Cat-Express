@@ -4,6 +4,9 @@ Shader "CatExpress/Prototype/Tunnel Hull"
     {
         _BaseColor ("Outline Color", Color) = (0.1, 0.09, 0.11, 1)
         _Width ("Width in World Units", Range(0, 0.04)) = 0.013
+        [HideInInspector] _SrcBlend ("SrcBlend", Float) = 1
+        [HideInInspector] _DstBlend ("DstBlend", Float) = 0
+        [HideInInspector] _ZWrite ("ZWrite", Float) = 1
     }
 
     SubShader
@@ -14,6 +17,8 @@ Shader "CatExpress/Prototype/Tunnel Hull"
         {
             Tags { "LightMode" = "SRPDefaultUnlit" }
             Cull Front
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_ZWrite]
 
             HLSLPROGRAM
             #pragma vertex Vertex

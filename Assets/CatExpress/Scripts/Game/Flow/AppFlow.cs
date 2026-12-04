@@ -188,6 +188,15 @@ namespace CatExpress.Game
         internal static bool CompleteBoosterTutorial(BoosterType booster) =>
             Commit(data => BoosterRules.MarkTutorialDone(data, booster));
 
+        public static bool IsTutorialDone(string tutorialId) =>
+            TutorialRules.IsTutorialDone(progress, tutorialId);
+
+        public static bool NamedTutorialPending(string tutorialId) =>
+            TutorialRules.ShouldRunTutorial(IsSessionActive, progress, tutorialId);
+
+        public static bool CompleteNamedTutorial(string tutorialId) =>
+            Commit(data => TutorialRules.MarkTutorialDone(data, tutorialId));
+
         public static bool GoHome() => IsSessionActive && LoadScene(MenuScene, false);
 
         public static bool ReplaceLevel(Action load)

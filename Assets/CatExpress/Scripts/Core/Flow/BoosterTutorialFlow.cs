@@ -54,7 +54,7 @@ namespace CatExpress.Core.Flow
         public void Begin()
         {
             if (Step == BoosterTutorialStep.Inactive)
-                Enter(BoosterTutorialStep.Intro);
+                Enter(BoosterTutorialStep.TapBooster);
         }
 
         public void Tap()

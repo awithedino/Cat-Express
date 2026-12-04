@@ -123,10 +123,10 @@ namespace CatExpress.Tests
         }
 
         [Test]
-        public void StationBell_FallsBackToFreeYardTrainWhenLoopHasNoMismatch()
+        public void StationBell_RequiresCommittedTrainOnLoop()
         {
             var level = MakeLevel(cap: 4,
-                (0, 3, new[] { 0, 0, 1, 0, 2, 0 }),
+                (0, 3, new[] { 0, 0, 1, 0, 2, 0 }), // free in yard, matches queue only
                 (1, 0, new[] { 0, 1, 1, 1, 2, 1 }));
             level.Timetable.Add(new TimetableEntry { Color = 0, Count = 3 });
             level.Timetable.Add(new TimetableEntry { Color = 1, Count = 3 });
@@ -134,8 +134,43 @@ namespace CatExpress.Tests
             level.Timetable.Add(new TimetableEntry { Color = 3, Count = 3 });
 
             var sim = new Simulation(level, ReferenceLayout.ComputePaired(level));
+            Assert.That(sim.HasCommittedTrainsOnLoop(), Is.False);
+            Assert.That(sim.CanSwapStationBellNow(), Is.False);
+            Assert.That(sim.UseStationBell(), Is.False);
+            Assert.That(sim.StationBellBoosters, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void StationBell_PicksHighestWeightedLoopColorAndLeastUsefulStation()
+        {
+            // Open stations: 0 (color 0), 1 (color 1), 2 (color 2). Queue: color 3 then color 4.
+            // Color 4 has 3 committed cats while color 3 has only 1, so color 4 must rank ahead of color 3.
+            // Station 2 has 0 landed cats (Have = 0) while Station 1 has 1 landed cat (Have = 1),
+            // so color 4 must replace Station 2 first and Station 0 (with active loop cats) stays untouched.
+            var level = new LevelDef { Id = "lvl-9102", W = 5, H = 4, Cap = 8, EngineCells = 2 };
+            level.Trains.Add(TestLevels.Train(0, 0, 0, 0, 1, 0, 2, 0)); // 1 cat color 0 (free)
+            level.Trains.Add(TestLevels.Train(1, 3, 0, 1, 1, 1, 2, 1)); // 1 cat color 3 (free)
+            level.Trains.Add(TestLevels.Train(2, 4, 0, 2, 1, 2, 2, 2, 3, 2, 4, 2)); // 3 cats color 4 (free)
+            level.Trains.Add(TestLevels.Train(3, 1, 0, 3, 1, 3, 2, 3)); // 1 cat color 1 (free)
+            level.Timetable.Add(new TimetableEntry { Color = 0, Count = 3 });
+            level.Timetable.Add(new TimetableEntry { Color = 1, Count = 3 });
+            level.Timetable.Add(new TimetableEntry { Color = 2, Count = 3 });
+            level.Timetable.Add(new TimetableEntry { Color = 3, Count = 1 });
+            level.Timetable.Add(new TimetableEntry { Color = 4, Count = 3 });
+
+            var sim = new Simulation(level, ReferenceLayout.ComputePaired(level));
+            Assert.That(sim.Tap(1), Is.EqualTo(TapResult.Departed));
+            Assert.That(sim.Tap(2), Is.EqualTo(TapResult.Departed));
+            Assert.That(sim.Tap(3), Is.EqualTo(TapResult.Departed));
+            for (var i = 0; i < 400 && sim.Stations[1].Have == 0; i++) sim.Tick();
+            Assert.That(sim.Stations[1].Have, Is.EqualTo(1));
+            // Commit train 0 (color 0) right before ringing the bell so Station 0 has an active committed match on the loop.
+            Assert.That(sim.Tap(0), Is.EqualTo(TapResult.Departed));
+
             Assert.That(sim.UseStationBell(), Is.True);
-            Assert.That(sim.Stations.Any(s => s.Color == 3), Is.True);
+            Assert.That(sim.Stations[2].Color, Is.EqualTo(4), "Highest-weighted loop color (4 with 3 cats) must replace empty unmatched station 2 first.");
+            Assert.That(sim.Stations[1].Color, Is.EqualTo(3), "Next loop color (3 with 1 cat) must replace partial unmatched station 1.");
+            Assert.That(sim.Stations[0].Color, Is.EqualTo(0), "Station 0 matched with committed loop cats must stay untouched.");
         }
 
         [Test]

@@ -39,7 +39,7 @@ namespace CatExpress.Game
         private bool disposed;
 
         /// <summary>Sets opacity on one renderer; call after its coat and materials are assigned.</summary>
-        public void Set(Renderer renderer, float opacity)
+        public void Set(Renderer renderer, float opacity, bool darken = true)
         {
             if (disposed)
                 throw new ObjectDisposedException(nameof(RollingStockOpacity));
@@ -62,18 +62,6 @@ namespace CatExpress.Game
                 entries.Add(renderer, entry);
             }
 
-            if (entry.OutlineOnly)
-            {
-                // The inverted hull relies on the opaque body masking its back faces.
-                if (!entry.Fading)
-                {
-                    entry.WasEnabled = renderer.enabled;
-                    renderer.enabled = false;
-                    entry.Fading = true;
-                }
-                return;
-            }
-
             if (!entry.Fading)
             {
                 Capture(renderer, entry);
@@ -82,11 +70,37 @@ namespace CatExpress.Game
                 entry.Fading = true;
             }
 
+            if (entry.OutlineOnly)
+            {
+                var outlineAlpha = darken ? Mathf.SmoothStep(0.30f, 1f, opacity) : opacity * 0.65f;
+                if (outlineAlpha <= 0.01f)
+                {
+                    if (renderer.enabled)
+                        renderer.enabled = false;
+                    return;
+                }
+
+                if (!renderer.enabled)
+                    renderer.enabled = entry.WasEnabled;
+
+                for (var i = 0; i < entry.Slots.Length; i++)
+                {
+                    var slot = entry.Slots[i];
+                    var color = slot.Color;
+                    color.a *= outlineAlpha;
+                    slot.Faded.SetColor(BaseColor, color);
+                    renderer.SetPropertyBlock(slot.Faded, i);
+                }
+                return;
+            }
+
+            var tunnelShade = Mathf.SmoothStep(0f, 0.85f, opacity);
+            var tunnelDark = new Color(0.06f, 0.055f, 0.05f, 1f);
             for (var i = 0; i < entry.Slots.Length; i++)
             {
                 var slot = entry.Slots[i];
-                var color = slot.Color;
-                color.a *= opacity;
+                var color = darken ? Color.Lerp(tunnelDark, slot.Color, tunnelShade) : slot.Color;
+                color.a = slot.Color.a * opacity;
                 slot.Faded.SetColor(BaseColor, color);
                 renderer.SetPropertyBlock(slot.Faded, i);
             }
@@ -98,14 +112,13 @@ namespace CatExpress.Game
             var outlineOnly = originals.Length > 0;
             foreach (var material in originals)
                 outlineOnly &= material != null && material.shader.name == "CatExpress/Prototype/Tunnel Hull";
-            if (outlineOnly)
-                return new Entry { OutlineOnly = true };
 
             var entry = new Entry
             {
                 OriginalMaterials = originals,
                 FadeMaterials = new Material[originals.Length],
-                Slots = new Slot[originals.Length]
+                Slots = new Slot[originals.Length],
+                OutlineOnly = outlineOnly
             };
 
             try
@@ -116,6 +129,19 @@ namespace CatExpress.Game
                     var source = originals[i];
                     if (source == null)
                         continue;
+
+                    if (outlineOnly)
+                    {
+                        var outlineMat = new Material(source);
+                        entry.FadeMaterials[i] = outlineMat;
+                        outlineMat.SetOverrideTag("RenderType", "Transparent");
+                        outlineMat.renderQueue = (int)RenderQueue.Transparent - 1;
+                        outlineMat.SetInt(SrcBlend, (int)BlendMode.SrcAlpha);
+                        outlineMat.SetInt(DstBlend, (int)BlendMode.OneMinusSrcAlpha);
+                        outlineMat.SetInt(ZWrite, 0);
+                        continue;
+                    }
+
                     var shaderName = source.shader.name;
                     var tcp = shaderName.StartsWith("Toony Colors Pro 2/Hybrid Shader 2", StringComparison.Ordinal);
                     var urp = shaderName == "Universal Render Pipeline/Lit" || shaderName == "Universal Render Pipeline/Unlit";
@@ -153,6 +179,7 @@ namespace CatExpress.Game
 
         private static void Capture(Renderer renderer, Entry entry)
         {
+            entry.WasEnabled = renderer.enabled;
             entry.Shadows = renderer.shadowCastingMode;
             for (var i = 0; i < entry.Slots.Length; i++)
             {
@@ -171,11 +198,7 @@ namespace CatExpress.Game
         private static void Restore(Renderer renderer, Entry entry)
         {
             if (entry.OutlineOnly)
-            {
                 renderer.enabled = entry.WasEnabled;
-                entry.Fading = false;
-                return;
-            }
 
             renderer.sharedMaterials = entry.OriginalMaterials;
             renderer.shadowCastingMode = entry.Shadows;
@@ -194,8 +217,7 @@ namespace CatExpress.Game
             {
                 if (pair.Key != null && pair.Value.Fading)
                     Restore(pair.Key, pair.Value);
-                if (!pair.Value.OutlineOnly)
-                    DestroyMaterials(pair.Value.FadeMaterials);
+                DestroyMaterials(pair.Value.FadeMaterials);
             }
             entries.Clear();
             disposed = true;

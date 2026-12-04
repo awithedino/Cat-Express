@@ -214,9 +214,11 @@ namespace CatExpress.Tests
             }
 
             Assert.That(TapCarriage(controller, train), Is.EqualTo(TapResult.Blocked));
+            var bellTrain = sim.Trains.First(t => sim.Probe(t, out _) && sim.Stations.All(s => s.Color != t.Color));
+            Assert.That(TapCarriage(controller, bellTrain), Is.EqualTo(TapResult.Departed));
             FindButton("StationBell").onClick.Invoke();
             Assert.That(sim.StationBellBoosters, Is.Zero);
-            Assert.That(sim.Stations.Any(s => s.Color == 2), Is.True);
+            Assert.That(sim.Stations.Any(s => s.Color == bellTrain.Color), Is.True);
 
             FindButton("Treat").onClick.Invoke();
             Assert.That(sim.TreatArmed, Is.True);

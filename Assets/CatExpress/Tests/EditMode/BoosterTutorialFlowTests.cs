@@ -21,17 +21,9 @@ namespace CatExpress.Tests
             Assert.That(flow.Step, Is.EqualTo(BoosterTutorialStep.Inactive));
 
             flow.Begin();
-            Assert.That(flow.Step, Is.EqualTo(BoosterTutorialStep.Intro));
-            Assert.That(flow.GameFrozen, Is.True);
-            Assert.That(flow.SpotlightBooster, Is.True);
-            Assert.That(flow.Taps, Is.EqualTo(TutorialTaps.None));
-
-            flow.Tick(HintDelay);
-            Assert.That(flow.HintVisible, Is.True);
-
-            flow.Tap();
             Assert.That(flow.Step, Is.EqualTo(BoosterTutorialStep.TapBooster));
             Assert.That(flow.GameFrozen, Is.False);
+            Assert.That(flow.SpotlightBooster, Is.True);
             Assert.That(flow.HandVisible, Is.True);
             Assert.That(flow.AllowedBooster, Is.EqualTo(BoosterType.Crane));
 
@@ -64,7 +56,6 @@ namespace CatExpress.Tests
         {
             var flow = new BoosterTutorialFlow(BoosterType.StationBell, -1, -1, HintDelay, CelebrateDuration);
             flow.Begin();
-            flow.Tap();
             Assert.That(flow.Step, Is.EqualTo(BoosterTutorialStep.TapBooster));
             Assert.That(flow.AllowedBooster, Is.EqualTo(BoosterType.StationBell));
 
@@ -80,7 +71,7 @@ namespace CatExpress.Tests
         {
             var flow = new BoosterTutorialFlow(BoosterType.Treat, -1, targetStationIndex: 2, HintDelay, CelebrateDuration);
             flow.Begin();
-            flow.Tap();
+            Assert.That(flow.Step, Is.EqualTo(BoosterTutorialStep.TapBooster));
             flow.BoosterArmedChanged(BoosterType.Treat, true);
             Assert.That(flow.Step, Is.EqualTo(BoosterTutorialStep.TapTarget));
             Assert.That(flow.SpotlightStation, Is.True);
@@ -93,7 +84,6 @@ namespace CatExpress.Tests
             // Single-open-station auto-fire transitions directly from TapBooster -> Celebrate.
             var autoFlow = new BoosterTutorialFlow(BoosterType.Treat, -1, 0, HintDelay, CelebrateDuration);
             autoFlow.Begin();
-            autoFlow.Tap();
             autoFlow.BoosterUsed(BoosterType.Treat);
             Assert.That(autoFlow.Step, Is.EqualTo(BoosterTutorialStep.Celebrate));
         }
@@ -109,7 +99,9 @@ namespace CatExpress.Tests
 
             var l9 = LevelReader.Read(File.ReadAllText("Assets/CatExpress/Data/Levels/lvl-0032.json"), issues).Def;
             var sim9 = new Simulation(l9, ReferenceLayout.ComputePaired(l9), stationBellBoosters: 1, freeStationBell: true);
-            Assert.That(BoosterTutorialTargets.CanRunStationBell(sim9), Is.True, "Level 9 (lvl-0032) must allow Station Bell at start.");
+            Assert.That(BoosterTutorialTargets.CanRunStationBell(sim9), Is.False, "Level 9 (lvl-0032) requires a loop train before Station Bell runs.");
+            Assert.That(sim9.Tap(5), Is.EqualTo(TapResult.Departed));
+            Assert.That(BoosterTutorialTargets.CanRunStationBell(sim9), Is.True, "Level 9 (lvl-0032) must allow Station Bell once train 5 is committed.");
 
             var l16 = LevelReader.Read(File.ReadAllText("Assets/CatExpress/Data/Levels/lvl-0034.json"), issues).Def;
             var sim16 = new Simulation(l16, ReferenceLayout.ComputePaired(l16), treatBoosters: 1, freeTreat: true);

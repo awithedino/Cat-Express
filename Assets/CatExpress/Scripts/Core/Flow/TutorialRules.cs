@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace CatExpress.Core.Flow
 {
     /// <summary>Checks whether the first playlist level or a booster-unlock level needs its tutorial.</summary>
@@ -30,5 +32,27 @@ namespace CatExpress.Core.Flow
 
             return false;
         }
+
+        public static bool IsTutorialDone(SaveData save, string tutorialId)
+        {
+            if (save == null || string.IsNullOrWhiteSpace(tutorialId) || save.completedTutorials == null)
+                return false;
+            return save.completedTutorials.Contains(tutorialId);
+        }
+
+        public static bool MarkTutorialDone(SaveData save, string tutorialId)
+        {
+            if (save == null || string.IsNullOrWhiteSpace(tutorialId))
+                return false;
+            if (save.completedTutorials == null)
+                save.completedTutorials = new List<string>();
+            if (save.completedTutorials.Contains(tutorialId))
+                return false;
+            save.completedTutorials.Add(tutorialId);
+            return true;
+        }
+
+        public static bool ShouldRunTutorial(bool appSession, SaveData save, string tutorialId) =>
+            appSession && save != null && !string.IsNullOrWhiteSpace(tutorialId) && !IsTutorialDone(save, tutorialId);
     }
 }

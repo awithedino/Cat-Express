@@ -35,7 +35,7 @@ namespace CatExpress.Tests
 
             var loaded = new PlayerPrefsSave(key).Load();
 
-            Assert.That(loaded.version, Is.EqualTo(4));
+            Assert.That(loaded.version, Is.EqualTo(SaveData.CurrentVersion));
             Assert.That(loaded.tutorialLevel1Done, Is.False);
             Assert.That(loaded.hasLaunched, Is.True);
             Assert.That(loaded.currentLevelId, Is.EqualTo("lvl-0017"));
@@ -50,6 +50,35 @@ namespace CatExpress.Tests
             var original = new SaveData { tutorialLevel1Done = done };
 
             Assert.That(original.Copy().tutorialLevel1Done, Is.EqualTo(done));
+        }
+
+        [Test]
+        public void NamedTutorialsRoundTripAndMigrateFromVersionFourWithoutAliasing()
+        {
+            var store = new PlayerPrefsSave(key);
+            var original = new SaveData();
+            original.completedTutorials.Add("obstacle:tunnel");
+            var copy = original.Copy();
+            copy.completedTutorials.Add("obstacle:locked-train");
+
+            Assert.That(original.completedTutorials, Is.EqualTo(new[] { "obstacle:tunnel" }));
+
+            store.Save(copy);
+            var roundTripped = store.Load();
+            Assert.That(roundTripped.completedTutorials, Is.EqualTo(new[] { "obstacle:tunnel", "obstacle:locked-train" }));
+
+            PlayerPrefs.SetString(key,
+                "{\"version\":4,\"hasLaunched\":true,\"currentLevelId\":\"lvl-0027\",\"playlistCompleted\":false," +
+                "\"tutorialLevel1Done\":true,\"coins\":1000,\"hearts\":5,\"nextHeartUtc\":0,\"firstRefillFree\":true," +
+                "\"crane\":1,\"stationBell\":0,\"treat\":0,\"firstCraneFree\":true,\"firstStationBellFree\":false,\"firstTreatFree\":false," +
+                "\"craneUnlocked\":true,\"stationBellUnlocked\":false,\"treatUnlocked\":false," +
+                "\"tutorialCraneDone\":false,\"tutorialStationBellDone\":false,\"tutorialTreatDone\":false," +
+                "\"soundEnabled\":true,\"musicEnabled\":true,\"hapticsEnabled\":true,\"reducedMotion\":false}");
+
+            var migrated = store.Load();
+            Assert.That(migrated.version, Is.EqualTo(SaveData.CurrentVersion));
+            Assert.That(migrated.completedTutorials, Is.Not.Null);
+            Assert.That(migrated.completedTutorials, Is.Empty);
         }
     }
 }

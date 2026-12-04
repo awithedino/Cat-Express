@@ -191,6 +191,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   blockPrefab: {fileID: 5189428254952856921, guid: 7e50e71bdcc094c4baecdc38337c358e, type: 3}
+  couplerPrefab: {fileID: 2796777370015283586, guid: 83be45271e8e40844b7b322cce4c8395, type: 3}
   trackPrefab: {fileID: 2881627427861140430, guid: 980fc461bb1aaed47a0c1680208809ef, type: 3}
   yardStraightPrefab: {fileID: 3062842848866002815, guid: f09999dac2cab83459d0d69d12e54d52, type: 3}
   yardCornerPrefab: {fileID: 7596675180885304547, guid: 8fb4aef758228e24eba249f93d30fc63, type: 3}
@@ -208,22 +209,13 @@ MonoBehaviour:
   passengerPrefab: {fileID: 3489511825922262877, guid: 0e5f020aaaf6e1a44be85569ad60f753, type: 3}
   hopPopShare: 0.2
   hopPopStartScale: 0.15
+  parkedTrainSouthOffset: 0.2
   palette:
   - {r: 1.32, g: 0.65, b: 0.29, a: 1}
   - {r: 0.34117648, g: 0.78039217, b: 1, a: 1}
-  - {r: 0.28627452, g: 0.2901961, b: 0.39607844, a: 1}
+  - {r: 0.723, g: 0.619, b: 0.931, a: 1}
   - {r: 0.8, g: 0.82, b: 0.86, a: 1}
   - {r: 0.65882355, g: 0.40392157, b: 0.30980393, a: 1}
-  trainTones:
-  - brightnessScale: 1
-    liftTowardWhite: 0
-    saturationBoost: 0
-  - brightnessScale: 1.15
-    liftTowardWhite: 0.14
-    saturationBoost: -0.05
-  - brightnessScale: 0.78
-    liftTowardWhite: 0
-    saturationBoost: 0.18
   surfaceColors:
   - {r: 0.7490196, g: 0.84705883, b: 0.6509804, a: 1}
   - {r: 0.871, g: 0.804, b: 0.69, a: 1}
@@ -244,8 +236,9 @@ MonoBehaviour:
     seed: 17
   couplerColor: {r: 0.95, g: 0.8, b: 0.38, a: 1}
   couplerWidthShare: 0.17
-  couplerHeightShare: 0.11
   couplerLiftShare: 0.22
+  escapedCarGapShare: 0
+  escapedPackDistanceInCars: 1.25
   boosterHighlightColor: {r: 1, g: 1, b: 1, a: 1}
   boosterHighlightPulseColor: {r: 0.95, g: 0.98, b: 1, a: 1}
   trainOutlineHighlightWidth: 0.028

@@ -94,7 +94,7 @@ namespace CatExpress.Tests
                     "\"soundEnabled\":true,\"musicEnabled\":true,\"hapticsEnabled\":true,\"reducedMotion\":false}");
 
                 var loaded = new PlayerPrefsSave(key).Load();
-                Assert.That(loaded.version, Is.EqualTo(4));
+                Assert.That(loaded.version, Is.EqualTo(SaveData.CurrentVersion));
                 Assert.That((loaded.coins, loaded.crane, loaded.stationBell, loaded.treat), Is.EqualTo((777, 2, 3, 1)));
                 Assert.That((loaded.craneUnlocked, loaded.stationBellUnlocked, loaded.treatUnlocked), Is.EqualTo((false, false, false)));
                 Assert.That((loaded.tutorialCraneDone, loaded.tutorialStationBellDone, loaded.tutorialTreatDone), Is.EqualTo((false, false, false)));

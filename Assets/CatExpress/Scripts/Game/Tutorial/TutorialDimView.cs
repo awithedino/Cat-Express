@@ -12,10 +12,13 @@ namespace CatExpress.Game
     public sealed class TutorialDimView : MonoBehaviour, ICanvasRaycastFilter, IPointerClickHandler
     {
         private const int MaxHoles = 8;
+        private const float CircularOutlineBaseWidth = 8f;
         private static readonly int HolesId = Shader.PropertyToID("_Holes");
         private static readonly int HoleCountId = Shader.PropertyToID("_HoleCount");
         private static readonly int FeatherId = Shader.PropertyToID("_Feather");
         private static readonly int RadiusId = Shader.PropertyToID("_Radius");
+        private static readonly int OutlineWidthId = Shader.PropertyToID("_OutlineWidth");
+        private static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
 
         [SerializeField, Tooltip("Full-screen Image on this object that draws the dim and blocks taps outside holes.")]
         private Image backdrop;
@@ -29,6 +32,7 @@ namespace CatExpress.Game
         private int holeCount;
         private Tween fade;
         private bool passThrough = true;
+        private bool tightCircularOutline;
 
         public event Action Tapped;
         public bool IsShowing => backdrop != null && backdrop.isActiveAndEnabled;
@@ -46,13 +50,26 @@ namespace CatExpress.Game
             DisableBackdrop();
         }
 
-        public void Show(IReadOnlyList<Rect> screenHoles)
+        public void Show(IReadOnlyList<Rect> screenHoles, bool visualDim = true, bool tightCircle = false)
         {
             if (!gameObject.activeSelf)
                 gameObject.SetActive(true);
 
+            tightCircularOutline = visualDim && tightCircle;
+            ApplyHoleStyle();
             SetHoles(screenHoles);
             var colour = settings.DimColor;
+            if (!visualDim)
+            {
+                fade?.Kill();
+                fade = null;
+                colour.a = 0f;
+                backdrop.color = colour;
+                backdrop.enabled = true;
+                backdrop.raycastTarget = true;
+                return;
+            }
+
             colour.a = backdrop.color.a;
             backdrop.color = colour;
             backdrop.enabled = true;
@@ -65,7 +82,7 @@ namespace CatExpress.Game
             holeCount = 0;
             var count = Math.Min(screenHoles?.Count ?? 0, MaxHoles);
             var rect = backdrop.rectTransform;
-            var padding = Vector2.one * settings.HolePadding;
+            var padding = tightCircularOutline ? new Vector2(-1.5f, -1.5f) : Vector2.one * settings.HolePadding;
             for (var i = 0; i < count; i++)
             {
                 var screenHole = screenHoles[i];
@@ -134,8 +151,45 @@ namespace CatExpress.Game
             fade = backdrop.DOFade(alpha, settings.DimFadeSeconds).SetUpdate(true).OnComplete(complete);
         }
 
+        private void Update()
+        {
+            if (IsShowing && tightCircularOutline && materialInstance != null)
+                materialInstance.SetFloat(OutlineWidthId, ComputeOutlineWidth());
+        }
+
+        private void ApplyHoleStyle()
+        {
+            if (materialInstance == null)
+                return;
+
+            if (tightCircularOutline)
+            {
+                materialInstance.SetFloat(RadiusId, 10000f);
+                materialInstance.SetFloat(FeatherId, 1.5f);
+                materialInstance.SetColor(OutlineColorId, Color.white);
+                materialInstance.SetFloat(OutlineWidthId, ComputeOutlineWidth());
+            }
+            else
+            {
+                materialInstance.SetFloat(RadiusId, settings.HoleCornerRadius);
+                materialInstance.SetFloat(FeatherId, settings.HoleFeather);
+                materialInstance.SetFloat(OutlineWidthId, 0f);
+            }
+        }
+
+        private static float ComputeOutlineWidth()
+        {
+            var pulse = AppFlow.ReducedMotion
+                ? 0.5f
+                : 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4.5f);
+            return CircularOutlineBaseWidth * Mathf.Lerp(0.92f, 1.12f, pulse);
+        }
+
         private void DisableBackdrop()
         {
+            tightCircularOutline = false;
+            if (materialInstance != null)
+                materialInstance.SetFloat(OutlineWidthId, 0f);
             if (backdrop == null)
                 return;
 

@@ -357,14 +357,12 @@ namespace CatExpress.Tests
             var game = Find<GameController>();
             var tutorial = Find<TutorialDirector>();
             var deadline = Time.realtimeSinceStartup + SceneTimeout;
-            while (tutorial.BoosterStep != BoosterTutorialStep.Intro && Time.realtimeSinceStartup < deadline)
+            while (tutorial.BoosterStep != BoosterTutorialStep.TapBooster && Time.realtimeSinceStartup < deadline)
                 yield return null;
-            Assert.That(tutorial.BoosterStep, Is.EqualTo(BoosterTutorialStep.Intro));
+            Assert.That(tutorial.BoosterStep, Is.EqualTo(BoosterTutorialStep.TapBooster));
             Assert.That(game.CurrentSimulation.FreeCraneAvailable, Is.True);
             Assert.That(game.CurrentSimulation.CraneBoosters, Is.EqualTo(1));
 
-            Part<TutorialDimView>(tutorial, "dim").OnPointerClick(new PointerEventData(EventSystem.current));
-            Assert.That(tutorial.BoosterStep, Is.EqualTo(BoosterTutorialStep.TapBooster));
             ButtonNamed("Crane").onClick.Invoke();
             Assert.That(tutorial.BoosterStep, Is.EqualTo(BoosterTutorialStep.TapTarget));
 
@@ -431,7 +429,7 @@ namespace CatExpress.Tests
         public IEnumerator EmptyLivesBlockPlayAndRefillsReturnToTheSavedLevel()
         {
             var save = new MemorySave();
-            save.Save(new SaveData { tutorialLevel1Done = true });
+            save.Save(new SaveData { currentLevelId = "lvl-0018", tutorialLevel1Done = true });
             UseSave(save);
             yield return OpenScene("MainMenu");
             yield return null;
@@ -450,7 +448,8 @@ namespace CatExpress.Tests
 
             var game = Object.FindObjectOfType<GameController>();
             var sim = game.CurrentSimulation;
-            var carriage = sim.Trains[0].Def.Cells[sim.Level.EngineCells];
+            var train = sim.Trains.First(candidate => sim.Probe(candidate, out _));
+            var carriage = train.Def.Cells[sim.Level.EngineCells];
             var center = sim.Layout.CellCentre(carriage.X, carriage.Y);
             var point = Camera.main.WorldToScreenPoint(Object.FindObjectOfType<BoardView>().YardPoint(center.X, center.Y));
             Assert.That(game.TapScreenPoint(point), Is.EqualTo(TapResult.Departed));

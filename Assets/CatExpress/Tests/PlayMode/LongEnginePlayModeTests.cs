@@ -112,7 +112,7 @@ namespace CatExpress.Tests
                 var expected = (board.YardPoint(first.X, first.Y) + board.YardPoint(second.X, second.Y)) * 0.5f;
                 var engine = cars.GetChild(0);
                 Assert.That(engine.position.x, Is.EqualTo(expected.x).Within(0.01f), $"train {train.Id} engine x");
-                Assert.That(engine.position.z, Is.EqualTo(expected.z).Within(0.01f), $"train {train.Id} engine z");
+                Assert.That(engine.position.z, Is.EqualTo(expected.z - board.ParkedTrainSouthOffset).Within(0.01f), $"train {train.Id} engine z");
 
                 var along = (board.YardPoint(first.X, first.Y) - board.YardPoint(second.X, second.Y)).normalized;
                 Assert.That(Vector3.Dot(engine.localRotation * Vector3.forward, along), Is.GreaterThan(0.999f), "the engine points from slot 1 to slot 0");

@@ -390,6 +390,19 @@ namespace CatExpress.Core.Sim
             return true;
         }
 
+        /// <summary>True when at least one train with passengers is committed on or heading onto the loop.</summary>
+        public bool HasCommittedTrainsOnLoop()
+        {
+            for (var i = 0; i < _trains.Count; i++)
+            {
+                var t = _trains[i];
+                if (Committed(t) && t.Pass > 0)
+                    return true;
+            }
+
+            return false;
+        }
+
         /// <summary>True if Station Bell can swap at least one open station with a queued colour right now.</summary>
         public bool CanSwapStationBellNow() => TryFindStationBellPlan(out _, out _);
 
@@ -448,39 +461,37 @@ namespace CatExpress.Core.Sim
                 return false;
             }
 
-            targetColors = new List<int>();
+            var catsByColor = new Dictionary<int, int>();
+            var trainsByColor = new Dictionary<int, int>();
             for (var i = 0; i < _trains.Count; i++)
             {
                 var t = _trains[i];
-                if (Committed(t) && t.Pass > 0 && !WantsColour(t.Color) && QueuedHasColour(t.Color) && !targetColors.Contains(t.Color))
+                if (Committed(t) && t.Pass > 0 && !WantsColour(t.Color) && QueuedHasColour(t.Color))
                 {
-                    targetColors.Add(t.Color);
+                    catsByColor.TryGetValue(t.Color, out var cats);
+                    catsByColor[t.Color] = cats + t.Pass;
+                    trainsByColor.TryGetValue(t.Color, out var count);
+                    trainsByColor[t.Color] = count + 1;
                 }
             }
 
-            if (targetColors.Count == 0)
-            {
-                for (var i = 0; i < _trains.Count; i++)
-                {
-                    var t = _trains[i];
-                    if (t.State == TrainState.Idle && t.Pass > 0 && Probe(t, out _) && !WantsColour(t.Color) && QueuedHasColour(t.Color) && !targetColors.Contains(t.Color))
-                    {
-                        targetColors.Add(t.Color);
-                    }
-                }
-            }
-
-            if (targetColors.Count == 0)
+            if (catsByColor.Count == 0)
             {
                 return false;
             }
 
-            swappable = CollectSwappableStations(preferUnmatchedByCommitted: true);
-            if (swappable.Count == 0)
+            targetColors = new List<int>(catsByColor.Keys);
+            targetColors.Sort((a, b) =>
             {
-                swappable = CollectSwappableStations(preferUnmatchedByCommitted: false);
-            }
+                var cmp = catsByColor[b].CompareTo(catsByColor[a]);
+                if (cmp != 0) return cmp;
+                cmp = trainsByColor[b].CompareTo(trainsByColor[a]);
+                if (cmp != 0) return cmp;
+                cmp = FindQueuedColour(a).CompareTo(FindQueuedColour(b));
+                return cmp != 0 ? cmp : a.CompareTo(b);
+            });
 
+            swappable = CollectSwappableStations();
             return swappable.Count > 0;
         }
 
@@ -753,21 +764,37 @@ namespace CatExpress.Core.Sim
             return false;
         }
 
-        bool HasCommittedCats(int color)
+        int CommittedCatsOfColor(int color)
         {
+            var sum = 0;
             for (var i = 0; i < _trains.Count; i++)
             {
                 var t = _trains[i];
                 if (Committed(t) && t.Pass > 0 && t.Color == color)
                 {
-                    return true;
+                    sum += t.Pass;
                 }
             }
 
-            return false;
+            return sum;
         }
 
-        List<Station> CollectSwappableStations(bool preferUnmatchedByCommitted)
+        int FreeYardCatsOfColor(int color)
+        {
+            var sum = 0;
+            for (var i = 0; i < _trains.Count; i++)
+            {
+                var t = _trains[i];
+                if (t.State == TrainState.Idle && t.Pass > 0 && t.Color == color && Probe(t, out _))
+                {
+                    sum += t.Pass;
+                }
+            }
+
+            return sum;
+        }
+
+        List<Station> CollectSwappableStations()
         {
             var list = new List<Station>(_stations.Count);
             for (var i = 0; i < _stations.Count; i++)
@@ -778,19 +805,16 @@ namespace CatExpress.Core.Sim
                     continue;
                 }
 
-                if (preferUnmatchedByCommitted && HasCommittedCats(st.Color))
-                {
-                    continue;
-                }
-
                 list.Add(st);
             }
 
             list.Sort((a, b) =>
             {
-                var emptyA = a.Have == 0 ? 0 : 1;
-                var emptyB = b.Have == 0 ? 0 : 1;
-                var cmp = emptyA.CompareTo(emptyB);
+                var cmp = CommittedCatsOfColor(a.Color).CompareTo(CommittedCatsOfColor(b.Color));
+                if (cmp != 0) return cmp;
+                cmp = a.Have.CompareTo(b.Have);
+                if (cmp != 0) return cmp;
+                cmp = FreeYardCatsOfColor(a.Color).CompareTo(FreeYardCatsOfColor(b.Color));
                 return cmp != 0 ? cmp : a.Index.CompareTo(b.Index);
             });
             return list;

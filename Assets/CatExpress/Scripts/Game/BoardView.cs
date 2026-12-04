@@ -9,8 +9,10 @@ namespace CatExpress.Game
 {
     public sealed class BoardView : MonoBehaviour
     {
-        [SerializeField, Tooltip("Mesh prefab used for boards, grid lines and couplers.")]
+        [SerializeField, Tooltip("Mesh prefab used for boards and grid lines.")]
         private Renderer blockPrefab;
+        [SerializeField, Tooltip("Curved flexible coupler prefab placed between consecutive cars.")]
+        private TrainCouplerView couplerPrefab;
         [SerializeField, Tooltip("Rail and sleeper meshes used for the stadium and branches.")]
         private TrackView trackPrefab;
         [SerializeField, Tooltip("One straight perimeter tile. The ends face local positive and negative Z.")]
@@ -45,10 +47,10 @@ namespace CatExpress.Game
         private float hopPopShare = 0.2f;
         [SerializeField, Range(0f, 1f), Tooltip("Size of a passenger as it leaves the roof, relative to its size in the air.")]
         private float hopPopStartScale = 0.15f;
+        [SerializeField, Tooltip("World-space south (-Z) offset applied to parked trains so their 3D height fits inside yard cells under the tilted camera; blends to 0 as a train departs.")]
+        private float parkedTrainSouthOffset = 0.2f;
         [SerializeField, ColorUsage(false, true), Tooltip("Train and station colors in the level data palette order.")]
         private Color[] palette;
-        [SerializeField, Tooltip("Subtle per-train shade offsets applied by yard adjacency so touching same-coat trains stay visually separate.")]
-        private TrainToneOffset[] trainTones = TrainToneUtility.DefaultTones();
         [SerializeField, Tooltip("Board surface colors, ordered loop, yard, grid and coupler trim.")]
         private Color[] surfaceColors;
         [SerializeField, Tooltip("Ribbon prefab for the glow strip under the loop rails.")]
@@ -61,12 +63,14 @@ namespace CatExpress.Game
         private BallastSettings ballast = new BallastSettings();
         [SerializeField, Tooltip("Drawbar between an engine and its carriages.")]
         private Color couplerColor = new Color(0.95f, 0.80f, 0.38f, 1f);
-        [SerializeField, Range(0.02f, 0.3f), Tooltip("Drawbar width as a share of the car spacing.")]
+        [SerializeField, Range(0.02f, 0.3f), Tooltip("Curved coupler tube diameter as a share of the car spacing.")]
         private float couplerWidthShare = 0.17f;
-        [SerializeField, Range(0.02f, 0.3f), Tooltip("Drawbar height as a share of the car spacing.")]
-        private float couplerHeightShare = 0.11f;
-        [SerializeField, Range(0f, 0.5f), Tooltip("Vertical lift of the drawbar above the hitch midline, as a share of car spacing.")]
+        [SerializeField, Range(0f, 0.5f), Tooltip("Vertical lift of the coupler above the hitch midline, as a share of car spacing.")]
         private float couplerLiftShare = 0.22f;
+        [SerializeField, Range(-0.15f, 0.25f), Tooltip("Extra gap between adjacent car hitches once a train has escaped the yard, as a share of car spacing.")]
+        private float escapedCarGapShare = 0f;
+        [SerializeField, Range(0.25f, 3f), Tooltip("Travel distance (in car spacings) over which carriages smoothly pack closer and couplers fade out on escape.")]
+        private float escapedPackDistanceInCars = 1.25f;
         [Header("Booster Highlighting")]
         [SerializeField, Tooltip("Primary outline colour for Crane-qualified trains and Treat-qualified stations.")]
         private Color boosterHighlightColor = Color.white;
@@ -99,8 +103,8 @@ namespace CatExpress.Game
         [SerializeField, Tooltip("Scene markers for the loop, the yard and the sign. When complete they replace the stage numbers and the sign gap.")]
         private BoardAnchors anchors;
 
-        private readonly Dictionary<int, (Train Train, TrainCarView[] Cars, Renderer[] Links, Transform Root, float[] Opacities)> rollingStock =
-            new Dictionary<int, (Train, TrainCarView[], Renderer[], Transform, float[])>();
+        private readonly Dictionary<int, (Train Train, TrainCarView[] Cars, TrainCouplerView[] Links, Transform Root, float[] Opacities)> rollingStock =
+            new Dictionary<int, (Train, TrainCarView[], TrainCouplerView[], Transform, float[])>();
         private static readonly string[] SideNames = { "Top", "Right", "Bottom", "Left" };
         private readonly Dictionary<Flyer, Vector3> hopOrigins = new Dictionary<Flyer, Vector3>();
         private readonly List<PassengerView> hopping = new List<PassengerView>();
@@ -116,12 +120,12 @@ namespace CatExpress.Game
         private const float LongEngineOverhang = 0.7f;
         private const float HopMarkerSize = 0.15f;
         private const float CouplerOverlapShare = 0.05f;
-        private const int BallastCornerSegments = 8;
+        private const int BallastCornerSegments = 24;
         private const float InteriorRailShellShare = 0.97f;
         // The dark panel in a tunnel mouth, in the stone model's own units: inside the walls and under the roof.
         private const float TunnelPlugHalfWidth = 0.40f;
         private const float TunnelPlugHeight = 0.44f;
-        private const float TunnelPlugInset = 0.10f;
+        private const float TunnelPlugInset = 0.32f;
         private const float TunnelPlugFade = 0.7f;
         private const double LoopTunnelWidthInCars = 1.65;
         private const double DepotWidthInCars = 1.8;
@@ -149,13 +153,28 @@ namespace CatExpress.Game
         private Mesh kitHeightsMesh;
         private RollingStockOpacity trainOpacity;
         private readonly List<UnityEngine.Object> terrainAssets = new List<UnityEngine.Object>();
+        private struct TrainSnapshot
+        {
+            public TrainState State;
+            public bool Lifted;
+            public bool PlacingOnRail;
+            public double RouteDistance;
+            public double HeadS;
+            public double LoopDistance;
+            public double DepotDistance;
+            public double Lift;
+        }
+
+        private readonly Dictionary<int, TrainSnapshot> prevTrains = new Dictionary<int, TrainSnapshot>();
         private Mesh tunnelInteriorMesh;
         private Mesh tunnelPlugMesh;
         private Material tunnelInteriorMaterial;
         private Simulation lastSimulation;
         private Mesh dimQuadMesh;
         private MaterialPropertyBlock dimBlock;
-        private readonly Dictionary<Renderer, MeshFilter> linkFilters = new Dictionary<Renderer, MeshFilter>();
+        private int tutorialHighlightTrainId = -1;
+        private int tutorialHighlightStationIndex = -1;
+        private bool tutorialDimBackground;
         private float InteriorDepthInCars => layout.PairedTunnels
             ? tunnelInteriorCars * PairedTunnelDepthShare : tunnelInteriorCars;
         private float YardTunnelLengthShare => layout.PairedTunnels ? PairedYardTunnelLengthShare : 1f;
@@ -165,6 +184,36 @@ namespace CatExpress.Game
 
         /// <summary>The glow strip under the loop rails of the current attempt; null before the first Build.</summary>
         public Renderer GlowRenderer => glow != null ? glow.Renderer : null;
+
+        /// <summary>World-space south (-Z) offset applied to parked trains.</summary>
+        public float ParkedTrainSouthOffset => parkedTrainSouthOffset;
+
+        /// <summary>Train highlighted by an active tutorial step, or -1 when none is highlighted.</summary>
+        public int TutorialHighlightTrainId => tutorialHighlightTrainId;
+
+        /// <summary>Station highlighted by an active tutorial step, or -1 when none is highlighted.</summary>
+        public int TutorialHighlightStationIndex => tutorialHighlightStationIndex;
+
+        public void SetTutorialHighlight(int trainId, bool dimBackground)
+        {
+            tutorialHighlightTrainId = trainId;
+            tutorialHighlightStationIndex = -1;
+            tutorialDimBackground = dimBackground;
+        }
+
+        public void SetTutorialStationHighlight(int stationIndex, bool dimBackground)
+        {
+            tutorialHighlightTrainId = -1;
+            tutorialHighlightStationIndex = stationIndex;
+            tutorialDimBackground = dimBackground;
+        }
+
+        public void ClearTutorialHighlight()
+        {
+            tutorialHighlightTrainId = -1;
+            tutorialHighlightStationIndex = -1;
+            tutorialDimBackground = false;
+        }
 
         private MaterialPropertyBlock Paint => paintBlock ?? (paintBlock = new MaterialPropertyBlock());
 
@@ -184,7 +233,9 @@ namespace CatExpress.Game
 
         private void LateUpdate()
         {
-            if (lastSimulation != null && !lastSimulation.Ended && (lastSimulation.CraneArmed || lastSimulation.TreatArmed))
+            if (lastSimulation != null && !lastSimulation.Ended &&
+                (lastSimulation.CraneArmed || lastSimulation.TreatArmed ||
+                 ((tutorialHighlightTrainId >= 0 || tutorialHighlightStationIndex >= 0) && tutorialDimBackground)))
                 SubmitBoosterHighlightOverlay(null);
         }
 
@@ -203,7 +254,6 @@ namespace CatExpress.Game
         public void ClearBuilt()
         {
             lastSimulation = null;
-            linkFilters.Clear();
             trainOpacity?.Dispose();
             trainOpacity = null;
             ClearTerrain();
@@ -218,7 +268,11 @@ namespace CatExpress.Game
             }
 
             attempt = null;
+            tutorialHighlightTrainId = -1;
+            tutorialHighlightStationIndex = -1;
+            tutorialDimBackground = false;
             rollingStock.Clear();
+            prevTrains.Clear();
             glow = null;
             LoopSign = null;
             hopping.Clear();
@@ -362,9 +416,6 @@ namespace CatExpress.Game
                 stations[i] = view;
             }
 
-            var toneCount = trainTones != null ? trainTones.Length : 0;
-            var trainToneIndices = TrainToneUtility.AssignTones(simulation.Trains, toneCount);
-
             foreach (var train in simulation.Trains)
             {
                 var root = Group($"Train{train.Id}", trainsGroup);
@@ -372,13 +423,8 @@ namespace CatExpress.Game
                 var couplers = Group("Couplers", root);
                 // A two-cell engine is one view: view 0 covers slots 0 and 1, then one view per carriage slot.
                 var views = new TrainCarView[train.Length - (train.EngineCells - 1)];
-                var links = new Renderer[views.Length - 1];
+                var links = new TrainCouplerView[views.Length - 1];
                 var coatColor = palette[train.Color];
-                if (toneCount > 0 && trainToneIndices.TryGetValue(train.Id, out var toneIndex) &&
-                    toneIndex >= 0 && toneIndex < toneCount)
-                {
-                    coatColor = TrainToneUtility.ApplyTone(coatColor, trainTones[toneIndex]);
-                }
 
                 for (var i = 0; i < views.Length; i++)
                 {
@@ -391,24 +437,51 @@ namespace CatExpress.Game
                     views[i].SetCoat(train.Color, coatColor);
                 }
 
+                if (links.Length > 0 && couplerPrefab == null)
+                    throw new InvalidOperationException("BoardView.couplerPrefab is not set.");
+
+                TrainCarView.ComputeCoatTones(coatColor, out var couplerBold, out _);
                 for (var i = 0; i < links.Length; i++)
                 {
-                    links[i] = Instantiate(blockPrefab, couplers);
+                    links[i] = Instantiate(couplerPrefab, couplers);
                     links[i].name = $"Coupler{i}";
-                    links[i].shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    links[i].receiveShadows = false;
-                    Tint(links[i], couplerColor);
+                    links[i].SetColor(couplerBold);
                 }
 
                 rollingStock.Add(train.Id, (train, views, links, root, new float[views.Length]));
             }
 
+            CaptureTick(simulation);
             Draw(simulation);
         }
 
-        public void Draw(Simulation simulation)
+        public void CaptureTick(Simulation simulation)
+        {
+            if (simulation == null)
+                return;
+
+            foreach (var train in simulation.Trains)
+            {
+                prevTrains[train.Id] = new TrainSnapshot
+                {
+                    State = train.State,
+                    Lifted = train.Lifted,
+                    PlacingOnRail = train.PlacingOnRail,
+                    RouteDistance = train.RouteDistance,
+                    HeadS = train.HeadS,
+                    LoopDistance = train.LoopDistance,
+                    DepotDistance = train.DepotDistance,
+                    Lift = train.Lift
+                };
+            }
+        }
+
+        public void Draw(Simulation simulation) => Draw(simulation, 1f);
+
+        public void Draw(Simulation simulation, float alpha)
         {
             lastSimulation = simulation;
+            alpha = Mathf.Clamp01(alpha);
             var pulse = ComputeHighlightPulse();
             var outlineColor = Color.Lerp(boosterHighlightColor, boosterHighlightPulseColor, pulse);
             var pulseScale = Mathf.Lerp(0.92f, 1.12f, pulse);
@@ -416,7 +489,7 @@ namespace CatExpress.Game
             var stationWidth = stationOutlineHighlightWidth * pulseScale;
 
             foreach (var train in simulation.Trains)
-                DrawTrain(train, simulation, outlineColor, trainWidth);
+                DrawTrain(train, simulation, outlineColor, trainWidth, alpha);
 
             foreach (var station in simulation.Stations)
             {
@@ -426,7 +499,9 @@ namespace CatExpress.Game
                     ? Mathf.Clamp01((simulation.Ticks - station.DoneAtTick) / (float)Mathf.Max(1, simulation.Tuning.DonePauseTicks))
                     : 0f;
                 var color = closed ? surfaceColors[2] : palette[station.Color];
-                var qualified = simulation.TreatArmed && simulation.CanTreatStation(station.Index);
+                var qualified = tutorialHighlightStationIndex >= 0
+                    ? station.Index == tutorialHighlightStationIndex && station.State == StationState.Open
+                    : simulation.TreatArmed && simulation.CanTreatStation(station.Index);
                 stations[station.Index].Draw(color, closed ? 0 : station.Required, station.Have,
                     qualified, outlineColor, stationWidth, false, done, doneProgress);
             }
@@ -438,7 +513,12 @@ namespace CatExpress.Game
         /// <summary>Submits stencil masks for qualified targets and the screen-space dim scrim into targetCamera.</summary>
         public void SubmitBoosterHighlightOverlay(Camera targetCamera)
         {
-            if (lastSimulation == null || lastSimulation.Ended || (!lastSimulation.CraneArmed && !lastSimulation.TreatArmed))
+            if (lastSimulation == null || lastSimulation.Ended)
+                return;
+
+            var hasTutorialDim = (tutorialHighlightTrainId >= 0 || tutorialHighlightStationIndex >= 0) && tutorialDimBackground;
+            var hasBooster = lastSimulation.CraneArmed || lastSimulation.TreatArmed;
+            if (!hasTutorialDim && !hasBooster)
                 return;
             if (highlightBodyMaskMaterial == null || highlightOutlineMaskMaterial == null || highlightDimMaterial == null)
                 return;
@@ -451,41 +531,33 @@ namespace CatExpress.Game
             var trainWidth = trainOutlineHighlightWidth * pulseScale;
             var stationWidth = stationOutlineHighlightWidth * pulseScale;
 
-            if (lastSimulation.CraneArmed)
+            if (hasTutorialDim)
+            {
+                if (tutorialHighlightTrainId >= 0)
+                {
+                    foreach (var train in lastSimulation.Trains)
+                    {
+                        if (train.Id == tutorialHighlightTrainId && train.State == TrainState.Idle)
+                            DrawTrainStencilMask(train, trainWidth, cam);
+                    }
+                }
+                else if (tutorialHighlightStationIndex >= 0 && stations != null && tutorialHighlightStationIndex < stations.Length)
+                {
+                    var view = stations[tutorialHighlightStationIndex];
+                    if (view != null && view.gameObject.activeInHierarchy)
+                        view.DrawStencilMask(highlightBodyMaskMaterial, highlightOutlineMaskMaterial, stationWidth, cam);
+                }
+            }
+            else if (lastSimulation.CraneArmed)
             {
                 foreach (var train in lastSimulation.Trains)
                 {
-                    if (!lastSimulation.CanCraneLift(train) || !rollingStock.TryGetValue(train.Id, out var stock))
-                        continue;
-
-                    for (var i = 0; i < stock.Cars.Length; i++)
-                    {
-                        var car = stock.Cars[i];
-                        if (car != null && car.gameObject.activeInHierarchy)
-                            car.DrawStencilMask(highlightBodyMaskMaterial, highlightOutlineMaskMaterial, trainWidth, cam);
-                    }
-
-                    for (var i = 0; i < stock.Links.Length; i++)
-                    {
-                        var link = stock.Links[i];
-                        if (link == null || !link.gameObject.activeInHierarchy || !link.enabled)
-                            continue;
-
-                        if (!linkFilters.TryGetValue(link, out var filter))
-                        {
-                            filter = link.GetComponent<MeshFilter>();
-                            linkFilters[link] = filter;
-                        }
-                        if (filter != null && filter.sharedMesh != null)
-                        {
-                            Graphics.DrawMesh(filter.sharedMesh, link.localToWorldMatrix, highlightBodyMaskMaterial,
-                                link.gameObject.layer, cam, 0, null, false, false, false);
-                        }
-                    }
+                    if (lastSimulation.CanCraneLift(train))
+                        DrawTrainStencilMask(train, trainWidth, cam);
                 }
             }
 
-            if (lastSimulation.TreatArmed && stations != null)
+            if (!hasTutorialDim && lastSimulation.TreatArmed && stations != null)
             {
                 foreach (var station in lastSimulation.Stations)
                 {
@@ -505,6 +577,26 @@ namespace CatExpress.Game
             var quad = GetDimQuadMesh();
             var matrix = Matrix4x4.TRS(cam.transform.position + cam.transform.forward * 5f, cam.transform.rotation, Vector3.one * 20f);
             Graphics.DrawMesh(quad, matrix, highlightDimMaterial, 0, cam, 0, dimBlock, false, false, false);
+        }
+
+        private void DrawTrainStencilMask(Train train, float trainWidth, Camera cam)
+        {
+            if (!rollingStock.TryGetValue(train.Id, out var stock))
+                return;
+
+            for (var i = 0; i < stock.Cars.Length; i++)
+            {
+                var car = stock.Cars[i];
+                if (car != null && car.gameObject.activeInHierarchy)
+                    car.DrawStencilMask(highlightBodyMaskMaterial, highlightOutlineMaskMaterial, trainWidth, cam);
+            }
+
+            for (var i = 0; i < stock.Links.Length; i++)
+            {
+                var link = stock.Links[i];
+                if (link != null && link.gameObject.activeInHierarchy)
+                    link.DrawStencilMask(highlightBodyMaskMaterial, highlightOutlineMaskMaterial, trainWidth, cam);
+            }
         }
 
         private float ComputeHighlightPulse() => AppFlow.ReducedMotion
@@ -529,9 +621,12 @@ namespace CatExpress.Game
             return dimQuadMesh;
         }
 
-        private void DrawTrain(Train train, Simulation simulation, Color outlineColor, float outlineWidth)
+        private void DrawTrain(Train train, Simulation simulation, Color outlineColor, float outlineWidth, float alpha)
         {
-            var highlightMode = simulation.CraneArmed && simulation.CanCraneLift(train)
+            var isQualified = tutorialHighlightTrainId >= 0
+                ? train.Id == tutorialHighlightTrainId && train.State == TrainState.Idle
+                : simulation.CraneArmed && simulation.CanCraneLift(train);
+            var highlightMode = isQualified
                 ? TrainCarView.HighlightMode.Qualified
                 : TrainCarView.HighlightMode.Normal;
             var hidden = train.State == TrainState.Tunnel || train.State == TrainState.Gone;
@@ -542,33 +637,79 @@ namespace CatExpress.Game
             var fadeOffset = spacing * (tunnelInteriorCars - interiorCars) * 0.5;
             var (_, views, links, _, opacities) = rollingStock[train.Id];
             drawZone = train.State == TrainState.Idle || train.State == TrainState.Exit ? yardZone : loopZone;
+
+            var routeDist = train.RouteDistance;
+            var headS = train.HeadS;
+            var loopDist = train.LoopDistance;
+            var depotDist = train.DepotDistance;
+            var lift = train.Lift;
+            if (alpha < 1f && prevTrains.TryGetValue(train.Id, out var prev) &&
+                prev.State == train.State && prev.Lifted == train.Lifted && prev.PlacingOnRail == train.PlacingOnRail)
+            {
+                double t = alpha;
+                routeDist = prev.RouteDistance + (train.RouteDistance - prev.RouteDistance) * t;
+                headS = prev.HeadS + (train.HeadS - prev.HeadS) * t;
+                loopDist = prev.LoopDistance + (train.LoopDistance - prev.LoopDistance) * t;
+                depotDist = prev.DepotDistance + (train.DepotDistance - prev.DepotDistance) * t;
+                lift = prev.Lift + (train.Lift - prev.Lift) * t;
+            }
+
             var placingOnRail = train.State == TrainState.Exit && train.Lifted && train.PlacingOnRail;
-            var placeProgress = Mathf.Clamp01((float)train.Lift);
+            var placeProgress = Mathf.Clamp01((float)lift);
             var placeEase = Mathf.SmoothStep(0f, 1f, placeProgress);
             var placeArcHeight = 0.06f + Mathf.Sin(placeProgress * Mathf.PI) * 0.85f;
+            var exitingYard = train.State == TrainState.Idle || (train.State == TrainState.Exit && !train.Lifted);
+            var packBlend = 0f;
+            if (placingOnRail)
+                packBlend = placeEase;
+            else if (!parked && train.State == TrainState.Exit)
+                packBlend = train.TreatEscaping ? 1f : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((float)(routeDist / (spacing * escapedPackDistanceInCars))));
+            else if (train.State == TrainState.Emerge || train.State == TrainState.Loop || train.State == TrainState.Depot)
+                packBlend = 1f;
+
+            var tunnelFadeSpan = Math.Max(interiorCars * 1.45f, 0.85f) * (float)spacing;
+            var prevPackedOffset = 0.0;
             for (var i = 0; i < views.Length; i++)
             {
                 var view = views[i];
                 var slot = SlotOf(train, i);
                 // A long engine stands at the midpoint of its slots and points from its last slot to its first.
                 var centreSlots = i == 0 ? (train.EngineCells - 1) * 0.5 : 0.0;
-                var offset = (slot + centreSlots) * spacing;
+                var unpackedOffset = (slot + centreSlots) * spacing;
+                double packedOffset;
+                if (i == 0)
+                {
+                    packedOffset = unpackedOffset;
+                }
+                else
+                {
+                    var packedStep = (views[i - 1].HitchHalfLength(i - 1 == 0) + view.HitchHalfLength(false) + escapedCarGapShare) * spacing;
+                    packedOffset = Math.Min(unpackedOffset, prevPackedOffset + packedStep);
+                }
+                prevPackedOffset = packedOffset;
+                var offset = unpackedOffset + (packedOffset - unpackedOffset) * packBlend;
+
                 var point = default(Point2);
                 var opacity = hidden ? 0f : 1f;
                 if (!hidden)
                 {
-                    point = SampleCar(train, parked, offset);
+                    point = SampleCar(train, parked, offset, routeDist, headS, loopDist, depotDist);
                     if (train.State == TrainState.Exit && !parked)
-                        opacity = TunnelOpacity(point.Y, layout.InMouth + fadeOffset, spacing, interiorCars);
+                        opacity = TunnelOpacity(point.Y, layout.InMouth + fadeOffset + spacing * 0.10, tunnelFadeSpan);
                     else if (train.State == TrainState.Emerge ||
-                        (train.State == TrainState.Loop && offset > train.LoopDistance))
-                        opacity = TunnelOpacity(point.Y, layout.OutMouth + fadeOffset, spacing, interiorCars);
-                    else if (train.State == TrainState.Depot &&
-                        (point.X > layout.HouseIn || (train.SkippedLoopToDepot && offset > train.DepotDistance)))
-                        opacity = 0f;
+                        (train.State == TrainState.Loop && offset > loopDist))
+                        opacity = TunnelOpacity(point.Y, layout.OutMouth + fadeOffset + spacing * 0.10, tunnelFadeSpan);
+                    else if (train.State == TrainState.Depot)
+                    {
+                        if (train.SkippedLoopToDepot && offset > depotDist)
+                            opacity = 0f;
+                        else
+                            opacity = DepotOpacity(point.X, layout.HouseIn, spacing);
+                    }
                 }
 
-                // An empty carriage turns into a muted translucent shell so the filled ones stand out.
+                var pathOpacity = opacity;
+                // An empty carriage turns into a translucent ghost of the same coat colour so filled ones stand out.
                 if (opacity > 0f && i > 0 && !train.HasCat(slot))
                     opacity *= view.EmptyOpacity;
 
@@ -578,7 +719,7 @@ namespace CatExpress.Game
                 if (!visible)
                     continue;
 
-                var reach = centreSlots > 0 ? centreSlots * spacing : spacing * 0.22;
+                var reach = centreSlots > 0 ? centreSlots * spacing : spacing * 0.34;
                 var frontOffset = Math.Max(0, offset - reach);
                 var backOffset = offset + reach;
                 Vector3 position;
@@ -586,66 +727,117 @@ namespace CatExpress.Game
                 if (placingOnRail)
                 {
                     // The train arcs from its parked cells onto the rail, turning from the yard heading to the rail heading.
-                    var startPoint = TrainPath.Parked(train, layout, offset);
-                    var endPoint = TrainPath.RailPlacedCar(train, layout, offset);
+                    var startPoint = TrainPath.Parked(train, layout, unpackedOffset);
+                    var endPoint = TrainPath.RailPlacedCar(train, layout, offset, routeDist);
                     position = Project(startPoint.X + (endPoint.X - startPoint.X) * placeEase,
                         startPoint.Y + (endPoint.Y - startPoint.Y) * placeEase, placeArcHeight);
 
-                    var startFront = TrainPath.Parked(train, layout, frontOffset);
-                    var startBack = TrainPath.Parked(train, layout, backOffset);
-                    var endFront = TrainPath.RailPlacedCar(train, layout, frontOffset);
-                    var endBack = TrainPath.RailPlacedCar(train, layout, backOffset);
+                    var startFront = TrainPath.Parked(train, layout, Math.Max(0, unpackedOffset - reach));
+                    var startBack = TrainPath.Parked(train, layout, unpackedOffset + reach);
+                    var endFront = TrainPath.RailPlacedCar(train, layout, frontOffset, routeDist);
+                    var endBack = TrainPath.RailPlacedCar(train, layout, backOffset, routeDist);
                     var startDirection = (Project(startFront.X, startFront.Y) - Project(startBack.X, startBack.Y)).normalized;
                     var endDirection = (Project(endFront.X, endFront.Y) - Project(endBack.X, endBack.Y)).normalized;
                     direction = Vector3.Lerp(startDirection, endDirection, placeEase);
                     if (direction.sqrMagnitude < 0.0001f)
                         direction = endDirection;
+                    position.z -= parkedTrainSouthOffset * (1f - placeEase);
                 }
                 else
                 {
-                    var front = SampleCar(train, parked, frontOffset);
-                    var back = SampleCar(train, parked, backOffset);
-                    direction = Project(front.X, front.Y) - Project(back.X, back.Y);
-                    var height = parked && train.Lifted ? (float)train.Lift * 0.70f : 0.06f;
+                    var front = SampleCar(train, parked, frontOffset, routeDist, headS, loopDist, depotDist);
+                    var back = SampleCar(train, parked, backOffset, routeDist, headS, loopDist, depotDist);
+                    var frontPos = Project(front.X, front.Y);
+                    var backPos = Project(back.X, back.Y);
+                    var height = parked && train.Lifted ? (float)lift * 0.70f : 0.06f;
                     position = Project(point.X, point.Y, height);
+                    if (exitingYard)
+                    {
+                        frontPos.z -= parkedTrainSouthOffset * YardSouthWeight(front);
+                        backPos.z -= parkedTrainSouthOffset * YardSouthWeight(back);
+                        position.z -= parkedTrainSouthOffset * YardSouthWeight(point);
+                    }
+                    else if (train.State == TrainState.Exit && train.Lifted)
+                    {
+                        position.z -= parkedTrainSouthOffset * (1f - Mathf.Clamp01((float)lift));
+                    }
+
+                    direction = frontPos - backPos;
                 }
 
                 view.Draw(position, direction,
                     Px(spacing), i == 0, train.HasCat(slot));
                 view.SetHighlight(highlightMode, outlineColor, outlineWidth);
-                view.ApplyOpacity(trainOpacity, opacity);
+                view.ApplyOpacity(trainOpacity, opacity, pathOpacity < 1f);
             }
 
+            var couplerVisibility = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(packBlend / 0.6f));
             var linkSize = Px(spacing);
+            var liftVec = Vector3.up * (linkSize * couplerLiftShare);
+            var tubeRadius = linkSize * couplerWidthShare * 0.45f;
+            var overlap = linkSize * CouplerOverlapShare;
             for (var i = 0; i < links.Length; i++)
             {
-                var link = links[i].transform;
-                // The drawbar runs from the rear end of the car ahead to the front end of the car behind.
-                var from = views[i + 1].FrontHitch;
-                var to = views[i].RearHitchNear(from);
-                var direction = to - from;
-                var length = direction.magnitude;
-                var visible = views[i].gameObject.activeSelf && views[i + 1].gameObject.activeSelf && length > 0.001f;
-                link.gameObject.SetActive(visible);
-                if (!visible)
+                var link = links[i];
+                if (couplerVisibility <= 0.01f || !views[i].gameObject.activeSelf || !views[i + 1].gameObject.activeSelf)
+                {
+                    link.gameObject.SetActive(false);
+                    continue;
+                }
+
+                // The flexible hose curves from the front hitch of the car behind into the rear hitch of the car ahead.
+                var from = views[i + 1].FrontHitch + liftVec;
+                var fromDir = views[i + 1].transform.localRotation * Vector3.forward;
+                var to = views[i].RearHitch + liftVec;
+                var toDir = -(views[i].transform.localRotation * Vector3.forward);
+                link.UpdateCurve(from, fromDir, to, toDir, tubeRadius, overlap);
+                if (!link.gameObject.activeSelf)
                     continue;
 
-                link.localPosition = (from + to) * 0.5f + Vector3.up * (linkSize * couplerLiftShare);
-                link.localRotation = Quaternion.LookRotation(direction);
-                link.localScale = new Vector3(linkSize * couplerWidthShare, linkSize * couplerHeightShare,
-                    length + linkSize * CouplerOverlapShare);
-                trainOpacity.Set(links[i], Mathf.Min(opacities[i], opacities[i + 1]));
+                link.SetHighlight(highlightMode, outlineColor, outlineWidth);
+                link.ApplyOpacity(trainOpacity, Mathf.Min(opacities[i], opacities[i + 1]) * couplerVisibility);
             }
         }
 
-        private static float TunnelOpacity(double y, double fadeEnd, double spacing, float interiorCars) =>
-            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-(float)spacing * interiorCars, 0f, (float)(y - fadeEnd)));
+        private float YardSouthWeight(Point2 point) => ComputeYardSouthWeight(point, layout, level);
+
+        /// <summary>
+        /// Weight in [0, 1] for <see cref="ParkedTrainSouthOffset"/> in stage space: 1 inside the yard grid
+        /// and fading smoothly to 0 across the half-cell gap onto the surrounding perimeter rail.
+        /// </summary>
+        public static float ComputeYardSouthWeight(Point2 point, ReferenceLayout layout, LevelDef level)
+        {
+            if (layout == null || level == null || layout.Cs <= 0)
+                return 0f;
+
+            var minX = layout.OriginX;
+            var maxX = layout.OriginX + level.W * layout.Cs;
+            var minY = layout.OriginY;
+            var maxY = layout.OriginY + level.H * layout.Cs;
+            var dx = Math.Max(0.0, Math.Max(minX - point.X, point.X - maxX));
+            var dy = Math.Max(0.0, Math.Max(minY - point.Y, point.Y - maxY));
+            var outside = Math.Max(dx, dy);
+            var fadeDist = layout.OriginY - layout.LaneTop;
+            if (fadeDist <= 0)
+                fadeDist = layout.Cs * 0.48;
+            return 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((float)(outside / fadeDist)));
+        }
+
+        private static float TunnelOpacity(double y, double fadeEnd, float fadeSpan) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-fadeSpan, 0f, (float)(y - fadeEnd)));
+
+        private static float DepotOpacity(double x, double houseIn, double spacing) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp((float)(houseIn + spacing * 0.65),
+                (float)(houseIn - spacing * 0.25), (float)x));
 
         /// <summary>The first slot a view covers: view 0 is the engine, later views are one carriage slot each.</summary>
         private static int SlotOf(Train train, int view) => view == 0 ? 0 : view + train.EngineCells - 1;
 
-        private Point2 SampleCar(Train train, bool parked, double offset) =>
-            parked ? TrainPath.Parked(train, layout, offset) : TrainPath.Car(train, layout, offset);
+        private Point2 SampleCar(Train train, bool parked, double offset,
+            double routeDistance, double headS, double loopDistance, double depotDistance) =>
+            parked
+                ? TrainPath.Parked(train, layout, offset)
+                : TrainPath.Car(train, layout, offset, routeDistance, headS, loopDistance, depotDistance);
 
         public void CaptureHops(Simulation simulation)
         {
@@ -684,7 +876,13 @@ namespace CatExpress.Game
                         break;
                 }
 
-                hopOrigins.Add(flyer, Project(point.X, point.Y, 0.20f));
+                var origin = Project(point.X, point.Y, 0.20f);
+                if (train.State == TrainState.Idle || train.State == TrainState.Gone ||
+                    (train.State == TrainState.Exit && train.PlacingOnRail))
+                    origin.z -= parkedTrainSouthOffset;
+                else if (train.State == TrainState.Exit && !train.Lifted)
+                    origin.z -= parkedTrainSouthOffset * YardSouthWeight(point);
+                hopOrigins.Add(flyer, origin);
             }
         }
 
@@ -962,8 +1160,100 @@ namespace CatExpress.Game
                 kitHeightsMesh = mesh;
             }
 
+            CarveMountainTunnels(mountain);
             BuildBallast(Group("Ballast", terrain));
             BuildDressing(Group("Dressing", terrain));
+        }
+
+        private readonly struct TunnelCorridor
+        {
+            public readonly Vector3 Portal;
+            public readonly float HalfWidth;
+            public readonly float CarveDepth;
+            public readonly float RoofY;
+            public readonly float FloorY;
+
+            public TunnelCorridor(Vector3 portal, float halfWidth, float carveDepth, float roofY, float floorY)
+            {
+                Portal = portal;
+                HalfWidth = halfWidth;
+                CarveDepth = carveDepth;
+                RoofY = roofY;
+                FloorY = floorY;
+            }
+        }
+
+        // Depress mountain floor vertices inside each stone tunnel arch so interior and extended rails remain visible.
+        private void CarveMountainTunnels(Transform mountain)
+        {
+            var filter = mountain.GetComponentInChildren<MeshFilter>();
+            if (filter == null || filter.sharedMesh == null)
+                return;
+
+            var source = filter.sharedMesh;
+            var carved = Instantiate(source);
+            carved.name = source.name + " (Carved)";
+            terrainAssets.Add(carved);
+
+            var corridors = new List<TunnelCorridor>(4);
+            var loopWidthScale = layout.PairedTunnels ? PairedLoopTunnelWidthScale : tunnelWidthScale;
+            var count = layout.PairedTunnels ? 2 : 1;
+            for (var i = 0; i < count; i++)
+            {
+                corridors.Add(MakeTunnelCorridor(layout.YardPortalX(i), layout.InMouth, layout.InWidth,
+                    layout.Cs, tunnelWidthScale, YardTunnelLengthShare, yardZone));
+                corridors.Add(MakeTunnelCorridor(layout.LoopPortalX(i), layout.OutMouth, layout.Car * LoopTunnelWidthInCars,
+                    layout.Car, loopWidthScale, 1f, loopZone));
+            }
+
+            var meshTransform = filter.transform;
+            var verts = carved.vertices;
+            var modified = false;
+            for (var v = 0; v < verts.Length; v++)
+            {
+                var p = attempt.InverseTransformPoint(meshTransform.TransformPoint(verts[v]));
+                for (var c = 0; c < corridors.Count; c++)
+                {
+                    var corridor = corridors[c];
+                    if (Mathf.Abs(p.x - corridor.Portal.x) <= corridor.HalfWidth &&
+                        p.z >= corridor.Portal.z - 0.04f &&
+                        p.z <= corridor.Portal.z + corridor.CarveDepth &&
+                        p.y <= corridor.RoofY)
+                    {
+                        if (p.y > corridor.FloorY)
+                        {
+                            p.y = corridor.FloorY;
+                            verts[v] = meshTransform.InverseTransformPoint(attempt.TransformPoint(p));
+                            modified = true;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            if (modified)
+            {
+                carved.vertices = verts;
+                carved.RecalculateNormals();
+                carved.RecalculateBounds();
+            }
+
+            filter.sharedMesh = carved;
+        }
+
+        private TunnelCorridor MakeTunnelCorridor(double x, double mouth, double width, double car,
+            float widthScale, float lengthShare, ZoneWorld zone)
+        {
+            var portal = zone.Apply(Stage(x, mouth));
+            var unit = BoardProjection.WorldUnitsPerPixel * zone.Scale;
+            var portalWidth = (float)width * unit * widthScale;
+            var innerHalfWidth = portalWidth * 0.43f;
+            var carScale = (float)(car / width);
+            var shellDepth = (carScale * (InteriorDepthInCars + LongEngineOverhang) * lengthShare) * (float)width * unit;
+            var carveDepth = shellDepth * 0.78f;
+            var roofY = portal.y + (float)width * unit * tunnelHeightScale * 0.62f;
+            var floorY = portal.y - 0.025f;
+            return new TunnelCorridor(portal, innerHalfWidth, carveDepth, roofY, floorY);
         }
 
         // Open field off the mountain, the mesh surface on it, and nothing on rock or steep ground.
@@ -1316,6 +1606,12 @@ namespace CatExpress.Game
             rail.SetLocalPositionAndRotation(new Vector3(0f, 0f, -localInteriorDepth * 0.5f), Quaternion.identity);
             var railScale = (float)(railTile / width);
             rail.localScale = new Vector3(railScale / widthScale, railScale / tunnelHeightScale, localInteriorDepth);
+
+            // Extend the physical track further back so it continues cleanly into the tunnel and clips into the mountain.
+            var extensionRail = Instantiate(yardStraightPrefab, portal);
+            extensionRail.name = "Tunnel Extension Rail";
+            extensionRail.SetLocalPositionAndRotation(new Vector3(0f, 0f, -localInteriorDepth * 1.45f), Quaternion.identity);
+            extensionRail.localScale = new Vector3(railScale / widthScale, railScale / tunnelHeightScale, localInteriorDepth * 1.1f);
 
             if (tunnelInteriorMesh == null)
             {

@@ -112,6 +112,19 @@ namespace CatExpress.Game
             }
         }
 
+        public RectTransform GetBoosterBadgeRect(BoosterType booster)
+        {
+            TMP_Text label = null;
+            switch (booster)
+            {
+                case BoosterType.Crane: label = craneLabel; break;
+                case BoosterType.StationBell: label = stationBellLabel; break;
+                case BoosterType.Treat: label = treatLabel; break;
+            }
+
+            return label != null ? label.transform.parent as RectTransform : null;
+        }
+
         private void Awake()
         {
             levelLabelRight = levelLabel.rectTransform.offsetMax.x;

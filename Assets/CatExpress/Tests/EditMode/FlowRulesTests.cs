@@ -68,5 +68,13 @@ namespace CatExpress.Tests
             loaded.currentLevelId = "changed";
             Assert.That(store.Load().currentLevelId, Is.EqualTo("first"));
         }
+
+        [TestCase(0, false)]
+        [TestCase(1, true)]
+        [TestCase(2, true)]
+        public void ExitButtonsOnlyAppearFromLevelTwoOnwards(int levelIndex, bool expected)
+        {
+            Assert.That(FlowRules.AllowsExitButtons(levelIndex), Is.EqualTo(expected));
+        }
     }
 }

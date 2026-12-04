@@ -1,11 +1,12 @@
 using System;
+using System.Collections.Generic;
 
 namespace CatExpress.Core.Flow
 {
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
         public int version = CurrentVersion;
         public bool hasLaunched;
         public string currentLevelId = "";
@@ -27,6 +28,7 @@ namespace CatExpress.Core.Flow
         public bool tutorialCraneDone = false;
         public bool tutorialStationBellDone = false;
         public bool tutorialTreatDone = false;
+        public List<string> completedTutorials = new List<string>();
         public bool soundEnabled = true;
         public bool musicEnabled = true;
         public bool hapticsEnabled = true;
@@ -41,6 +43,7 @@ namespace CatExpress.Core.Flow
             firstCraneFree = firstCraneFree, firstStationBellFree = firstStationBellFree, firstTreatFree = firstTreatFree,
             craneUnlocked = craneUnlocked, stationBellUnlocked = stationBellUnlocked, treatUnlocked = treatUnlocked,
             tutorialCraneDone = tutorialCraneDone, tutorialStationBellDone = tutorialStationBellDone, tutorialTreatDone = tutorialTreatDone,
+            completedTutorials = completedTutorials == null ? new List<string>() : new List<string>(completedTutorials),
             soundEnabled = soundEnabled, musicEnabled = musicEnabled,
             hapticsEnabled = hapticsEnabled, reducedMotion = reducedMotion
         };

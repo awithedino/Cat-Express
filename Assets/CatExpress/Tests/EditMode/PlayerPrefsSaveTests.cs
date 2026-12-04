@@ -92,7 +92,7 @@ namespace CatExpress.Tests
 
             var loaded = new PlayerPrefsSave(key, Tuning).Load();
 
-            Assert.That(loaded.version, Is.EqualTo(4));
+            Assert.That(loaded.version, Is.EqualTo(SaveData.CurrentVersion));
             Assert.That(loaded.currentLevelId, Is.EqualTo("lvl-0026"));
             Assert.That(loaded.hasLaunched, Is.True);
             Assert.That(loaded.playlistCompleted, Is.True);
@@ -118,7 +118,7 @@ namespace CatExpress.Tests
         [Test]
         public void NewerVersionIsRejectedWithoutBeingTreatedAsCorrupt()
         {
-            const string newer = "{\"version\":5}";
+            var newer = $"{{\"version\":{SaveData.CurrentVersion + 1}}}";
             PlayerPrefs.SetString(key, newer);
 
             Assert.Throws<NotSupportedException>(() => new PlayerPrefsSave(key).Load());

@@ -13,6 +13,8 @@ Shader "CatExpress/UI/TutorialSpotlight"
         [Toggle(UNITY_UI_ALPHACLIP)] _UseUIAlphaClip ("Use Alpha Clip", Float) = 0
         _Feather ("Edge Feather", Float) = 4
         _Radius ("Corner Radius", Float) = 6
+        _OutlineWidth ("Outline Width", Float) = 0
+        _OutlineColor ("Outline Color", Color) = (1, 1, 1, 1)
     }
     SubShader
     {
@@ -39,6 +41,8 @@ Shader "CatExpress/UI/TutorialSpotlight"
             int _HoleCount;
             float _Feather;
             float _Radius;
+            float _OutlineWidth;
+            fixed4 _OutlineColor;
             v2f vert(appdata v)
             {
                 v2f o;
@@ -51,7 +55,7 @@ Shader "CatExpress/UI/TutorialSpotlight"
             }
             fixed4 frag(v2f i) : SV_Target
             {
-                float cover = 1;
+                float minDist = 1e6;
                 [unroll] for (int h = 0; h < 8; h++)
                 {
                     if (h < _HoleCount)
@@ -59,11 +63,32 @@ Shader "CatExpress/UI/TutorialSpotlight"
                         float radius = min(_Radius, min(_Holes[h].z, _Holes[h].w));
                         float2 q = abs(i.local - _Holes[h].xy) - _Holes[h].zw + radius;
                         float distance = length(max(q, 0)) + min(max(q.x, q.y), 0) - radius;
-                        cover = min(cover, smoothstep(-max(_Feather, .01), 0, distance));
+                        minDist = min(minDist, distance);
                     }
                 }
-                fixed4 color = i.color;
-                color.a *= cover;
+                fixed4 color;
+                if (_OutlineWidth > 0.01)
+                {
+                    float feather = max(_Feather, 0.5);
+                    float innerCover = smoothstep(-feather, feather, minDist);
+                    float outerCover = smoothstep(_OutlineWidth - feather, _OutlineWidth + feather, minDist);
+                    float ring = saturate(innerCover - outerCover);
+                    fixed4 dimCol = i.color;
+                    dimCol.a *= outerCover;
+                    fixed4 outCol = _OutlineColor;
+                    outCol.a *= ring * saturate(i.color.a * 2.0);
+                    float outA = outCol.a + dimCol.a * (1.0 - outCol.a);
+                    fixed3 outRgb = outA > 0.0001
+                        ? (outCol.rgb * outCol.a + dimCol.rgb * dimCol.a * (1.0 - outCol.a)) / outA
+                        : dimCol.rgb;
+                    color = fixed4(outRgb, outA);
+                }
+                else
+                {
+                    float cover = _HoleCount > 0 ? smoothstep(-max(_Feather, .01), 0, minDist) : 1.0;
+                    color = i.color;
+                    color.a *= cover;
+                }
                 #ifdef UNITY_UI_CLIP_RECT
                 color.a *= UnityGet2DClipping(i.local, _ClipRect);
                 #endif

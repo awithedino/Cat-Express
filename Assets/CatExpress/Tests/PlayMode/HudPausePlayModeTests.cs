@@ -79,6 +79,32 @@ namespace CatExpress.Tests
             Assert.That(controller.CurrentSimulation.Ticks, Is.EqualTo(1));
         }
 
+        [UnityTest]
+        public IEnumerator RestartAndHomeOnlyAppearFromLevelTwoOnwards()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+
+            var controller = Object.FindObjectOfType<GameController>();
+            var hud = Object.FindObjectOfType<GameHud>();
+            Assert.That(controller.LevelIndex, Is.Zero);
+
+            var level1Popup = OpenSettings(hud);
+            Assert.That(ButtonOf(level1Popup, "restartButton").gameObject.activeSelf, Is.False);
+            Assert.That(ButtonOf(level1Popup, "homeButton").gameObject.activeSelf, Is.False);
+            Press(level1Popup, "closeButton");
+            yield return WaitForSettingsToClose(hud);
+
+            controller.LoadLevel(1);
+            yield return null;
+
+            var level2Popup = OpenSettings(hud);
+            Assert.That(ButtonOf(level2Popup, "restartButton").gameObject.activeSelf, Is.True);
+            Assert.That(ButtonOf(level2Popup, "homeButton").gameObject.activeSelf, Is.False);
+            Press(level2Popup, "closeButton");
+            yield return WaitForSettingsToClose(hud);
+        }
+
         internal static void OpenSettingsAndPress(GameHud hud, string field) => Press(OpenSettings(hud), field);
 
         internal static IEnumerator WaitForSettingsToClose(GameHud hud)
@@ -101,10 +127,16 @@ namespace CatExpress.Tests
 
         private static void Press(SettingsPopup popup, string field)
         {
-            var button = (Button)new SerializedObject(popup).FindProperty(field).objectReferenceValue;
-            Assert.That(button, Is.Not.Null, field);
+            var button = ButtonOf(popup, field);
             Assert.That(button.isActiveAndEnabled && button.IsInteractable(), Is.True, field);
             button.onClick.Invoke();
+        }
+
+        private static Button ButtonOf(SettingsPopup popup, string field)
+        {
+            var button = (Button)new SerializedObject(popup).FindProperty(field).objectReferenceValue;
+            Assert.That(button, Is.Not.Null, field);
+            return button;
         }
     }
 }

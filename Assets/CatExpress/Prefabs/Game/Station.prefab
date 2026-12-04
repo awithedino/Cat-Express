@@ -173,7 +173,6 @@ MonoBehaviour:
   cushionInnerBaseColor: {r: 0.93, g: 0.88, b: 0.8, a: 1}
   cushionInnerTintShare: 0.28
   pawPrintTintShare: 0.58
-  seatedCatColor: {r: 0.52, g: 0.54, b: 0.57, a: 1}
   coatBrightness: 0.7
   catLandDuration: 0.28
   openPopInDuration: 0.3

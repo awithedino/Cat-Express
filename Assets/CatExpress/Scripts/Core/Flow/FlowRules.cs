@@ -7,6 +7,8 @@ namespace CatExpress.Core.Flow
     {
         public static bool StartsAtGame(SaveData save) => !save.hasLaunched;
 
+        public static bool AllowsExitButtons(int levelIndex) => levelIndex >= 1;
+
         public static int StartingLevelIndex(SaveData save, IReadOnlyList<string> ids)
         {
             if (ids == null || ids.Count == 0) throw new ArgumentException("Playlist is empty.", nameof(ids));

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CatExpress.Core.Flow;
 using CatExpress.Core.Sim;
 using UnityEngine;
@@ -31,8 +32,10 @@ namespace CatExpress.Game
         private TutorialSettings settings;
 
         private readonly Rect[] hole = new Rect[1];
+        private readonly List<Rect> boosterHoles = new List<Rect>(2);
         private TutorialFlow flow;
         private BoosterTutorialFlow boosterFlow;
+        private bool waitingForStationBellTutorial;
         private TutorialStep presentedStep;
         private BoosterTutorialStep presentedBoosterStep;
         private int stepFrame;
@@ -133,7 +136,16 @@ namespace CatExpress.Game
                     canStart = sim.CanUseCrane && trainId >= 0;
                     break;
                 case BoosterType.StationBell:
-                    canStart = sim.CanUseStationBell && BoosterTutorialTargets.CanRunStationBell(sim);
+                    if (sim.CanUseStationBell && sim.QueuedRequests > 0)
+                    {
+                        if (BoosterTutorialTargets.CanRunStationBell(sim))
+                            canStart = true;
+                        else
+                        {
+                            waitingForStationBellTutorial = true;
+                            return;
+                        }
+                    }
                     break;
                 case BoosterType.Treat:
                     stationIndex = BoosterTutorialTargets.FindTreatTargetStationIndex(sim);
@@ -169,12 +181,36 @@ namespace CatExpress.Game
 
                     flow.Begin();
                 }
-                else if (stepFrame != Time.frameCount)
+                else if (!game.IsPaused && stepFrame != Time.frameCount)
                     flow.Tick(Time.unscaledDeltaTime);
 
                 ApplyStep();
                 if (flow.Step == TutorialStep.LoopLimit)
                     bubble.SetHint(flow.HintVisible);
+                return;
+            }
+
+            if (flow == null && boosterFlow == null && waitingForStationBellTutorial)
+            {
+                if (!game.IsTutorialEligibleAttempt)
+                {
+                    waitingForStationBellTutorial = false;
+                    return;
+                }
+
+                var sim = game.CurrentSimulation;
+                if (sim != null && !sim.Ended && sim.CanUseStationBell && BoosterTutorialTargets.CanRunStationBell(sim))
+                {
+                    waitingForStationBellTutorial = false;
+                    boosterFlow = new BoosterTutorialFlow(BoosterType.StationBell, -1, -1,
+                        settings.HintDelaySeconds, settings.GoodJobSeconds);
+                    game.SetTapPolicy(TutorialTaps.None, -1, -1);
+                    if (!AppFlow.IsTransitioning)
+                    {
+                        boosterFlow.Begin();
+                        ApplyBoosterStep();
+                    }
+                }
                 return;
             }
 
@@ -193,7 +229,7 @@ namespace CatExpress.Game
 
                 boosterFlow.Begin();
             }
-            else if (stepFrame != Time.frameCount)
+            else if (!game.IsPaused && stepFrame != Time.frameCount)
                 boosterFlow.Tick(Time.unscaledDeltaTime);
 
             ApplyBoosterStep();
@@ -211,31 +247,46 @@ namespace CatExpress.Game
                 if (flow.DimTarget != TutorialFlow.DimKind.None)
                 {
                     hole[0] = target;
+                    var visualDim = flow.DimTarget != TutorialFlow.DimKind.Train;
                     if (dim.IsShowing)
                         dim.SetHoles(hole);
                     else
-                        dim.Show(hole);
+                        dim.Show(hole, visualDim);
                 }
 
                 if (flow.HandVisible)
-                    PointHand(target.center);
+                {
+                    TryTrainHandPoint(flow.TargetTrainId, target, out var handPoint);
+                    PointHand(handPoint);
+                }
                 return;
             }
 
-            if (boosterFlow == null || !boosterFlow.IsActive || !TryBoosterTarget(out var bTarget))
+            if (boosterFlow == null || !boosterFlow.IsActive || !TryBoosterHoles(out var bTarget))
                 return;
 
             if (boosterFlow.SpotlightBooster || boosterFlow.SpotlightTrain || boosterFlow.SpotlightStation)
             {
-                hole[0] = bTarget;
+                var visualDim = !boosterFlow.SpotlightTrain && !boosterFlow.SpotlightStation;
+                var tightCircle = boosterFlow.SpotlightBooster;
                 if (dim.IsShowing)
-                    dim.SetHoles(hole);
+                    dim.SetHoles(boosterHoles);
                 else
-                    dim.Show(hole);
+                    dim.Show(boosterHoles, visualDim, tightCircle);
             }
 
             if (boosterFlow.HandVisible)
-                PointHand(bTarget.center);
+            {
+                if (boosterFlow.SpotlightTrain)
+                {
+                    TryTrainHandPoint(boosterFlow.TargetTrainId, bTarget, out var handPoint);
+                    PointHand(handPoint);
+                }
+                else
+                {
+                    PointHand(bTarget.center);
+                }
+            }
         }
 
         private void OnGameEvent(SimEvent cue)
@@ -247,6 +298,7 @@ namespace CatExpress.Game
                     case SimEventKind.TrainDeparted:
                         if (flow.Step == TutorialStep.TapLastTrain && cue.Subject == flow.TargetTrainId)
                         {
+                            board.ClearTutorialHighlight();
                             HideHand();
                             bubble.Hide();
                         }
@@ -350,6 +402,7 @@ namespace CatExpress.Game
                     ShowTrainPrompt(settings.TapLastTrainText, spotlight: false);
                     break;
                 case TutorialStep.GoodJob:
+                    board.ClearTutorialHighlight();
                     HideHand();
                     bubble.PlaceAtScreenFraction(settings.BubbleCenterY(presentedStep));
                     bubble.ShowProud(settings.GoodJobText);
@@ -361,21 +414,32 @@ namespace CatExpress.Game
         {
             var hasTarget = TryTarget(out var target);
             dim.SetPassThrough(true);
-            if (hasTarget && spotlight)
+            if (hasTarget)
             {
-                hole[0] = target;
-                dim.Show(hole);
+                board.SetTutorialHighlight(flow.TargetTrainId, dimBackground: spotlight);
+                if (spotlight)
+                {
+                    hole[0] = target;
+                    dim.Show(hole, visualDim: false);
+                }
+                else
+                    dim.Hide();
+
+                TryTrainHandPoint(flow.TargetTrainId, target, out var handPoint);
+                PointHand(handPoint);
             }
             else
+            {
+                board.ClearTutorialHighlight();
                 dim.Hide();
+            }
 
-            if (hasTarget)
-                PointHand(target.center);
             ShowBubble(line, hasTarget, target);
         }
 
         private void ShowLoopPrompt()
         {
+            board.ClearTutorialHighlight();
             var hasTarget = TryTarget(out var target);
             hole[0] = target;
             dim.SetPassThrough(false);
@@ -409,7 +473,7 @@ namespace CatExpress.Game
 
             presentedBoosterStep = boosterFlow.Step;
             stepFrame = Time.frameCount;
-            if (presentedBoosterStep == BoosterTutorialStep.Intro)
+            if (!overlay.activeSelf)
                 overlay.SetActive(true);
             game.SetTapPolicy(boosterFlow.Taps, boosterFlow.AllowedTrainId, boosterFlow.AllowedStationIndex);
             game.SetAllowedTutorialBooster(boosterFlow.AllowedBooster);
@@ -420,6 +484,7 @@ namespace CatExpress.Game
             {
                 case BoosterTutorialStep.Intro:
                 {
+                    board.ClearTutorialHighlight();
                     var hasTarget = TryBoosterTarget(out var target);
                     hole[0] = target;
                     dim.SetPassThrough(false);
@@ -431,10 +496,10 @@ namespace CatExpress.Game
                 }
                 case BoosterTutorialStep.TapBooster:
                 {
-                    var hasTarget = TryBoosterTarget(out var target);
-                    hole[0] = target;
+                    board.ClearTutorialHighlight();
+                    var hasTarget = TryBoosterHoles(out var target);
                     dim.SetPassThrough(true);
-                    dim.Show(hasTarget ? hole : null);
+                    dim.Show(hasTarget ? boosterHoles : null, visualDim: true, tightCircle: hasTarget);
                     if (hasTarget) PointHand(target.center);
                     else HideHand();
                     ShowBubble(settings.BoosterTapText(boosterFlow.Booster), hasTarget, target,
@@ -446,9 +511,44 @@ namespace CatExpress.Game
                     var hasTarget = TryBoosterTarget(out var target);
                     hole[0] = target;
                     dim.SetPassThrough(true);
-                    dim.Show(hasTarget ? hole : null);
-                    if (hasTarget) PointHand(target.center);
-                    else HideHand();
+                    if (boosterFlow.SpotlightTrain)
+                    {
+                        if (hasTarget)
+                        {
+                            board.SetTutorialHighlight(boosterFlow.TargetTrainId, dimBackground: true);
+                            dim.Show(hole, visualDim: false);
+                            TryTrainHandPoint(boosterFlow.TargetTrainId, target, out var handPoint);
+                            PointHand(handPoint);
+                        }
+                        else
+                        {
+                            board.ClearTutorialHighlight();
+                            dim.Hide();
+                            HideHand();
+                        }
+                    }
+                    else if (boosterFlow.SpotlightStation)
+                    {
+                        if (hasTarget)
+                        {
+                            board.SetTutorialStationHighlight(boosterFlow.TargetStationIndex, dimBackground: true);
+                            dim.Show(hole, visualDim: false);
+                            PointHand(target.center);
+                        }
+                        else
+                        {
+                            board.ClearTutorialHighlight();
+                            dim.Hide();
+                            HideHand();
+                        }
+                    }
+                    else
+                    {
+                        board.ClearTutorialHighlight();
+                        dim.Show(hasTarget ? hole : null);
+                        if (hasTarget) PointHand(target.center);
+                        else HideHand();
+                    }
                     ShowBubble(settings.BoosterTargetText(boosterFlow.Booster), hasTarget, target,
                         settings.BoosterBubbleCenterY(presentedBoosterStep, boosterFlow.Booster));
                     break;
@@ -463,6 +563,23 @@ namespace CatExpress.Game
                     break;
                 }
             }
+        }
+
+        private bool TryBoosterHoles(out Rect primaryTarget)
+        {
+            boosterHoles.Clear();
+            if (!TryBoosterTarget(out primaryTarget))
+                return false;
+
+            boosterHoles.Add(primaryTarget);
+            if (boosterFlow.SpotlightBooster)
+            {
+                var badgeRect = hud.GetBoosterBadgeRect(boosterFlow.Booster);
+                if (badgeRect != null && TutorialTargets.TryRectTransformRect(badgeRect, out var badgeScreenRect))
+                    boosterHoles.Add(badgeScreenRect);
+            }
+
+            return true;
         }
 
         private bool TryBoosterTarget(out Rect target)
@@ -543,6 +660,7 @@ namespace CatExpress.Game
 
         private void ResetTutorial()
         {
+            waitingForStationBellTutorial = false;
             if (flow == null && boosterFlow == null)
                 return;
 
@@ -556,8 +674,15 @@ namespace CatExpress.Game
             RestoreGame();
         }
 
+        private void TryTrainHandPoint(int trainId, Rect fallbackTarget, out Vector2 point)
+        {
+            if (!TutorialTargets.TryEnginePoint(board, boardCamera, trainId, out point))
+                point = fallbackTarget.center;
+        }
+
         private void HideViews()
         {
+            if (board != null) board.ClearTutorialHighlight();
             if (dim != null) dim.Hide();
             HideHand();
             if (bubble != null) bubble.Hide();
@@ -582,6 +707,8 @@ namespace CatExpress.Game
 
         private void RestoreGame()
         {
+            if (board != null)
+                board.ClearTutorialHighlight();
             if (game != null)
             {
                 game.SetTapPolicy(TutorialTaps.Any, -1, -1);

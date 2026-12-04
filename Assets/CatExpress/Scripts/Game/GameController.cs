@@ -210,7 +210,7 @@ namespace CatExpress.Game
             boardCamera.FrameBottom(board.FrameAnchor);
             hud.ResetForLevel(index + 1, LevelCount, document.Name);
             hud.SetBoostersVisible(true);
-            hud.SetHomeAvailable(appSession);
+            hud.SetHomeAvailable(appSession && FlowRules.AllowsExitButtons(index));
             displayedCrane = -1;
             RefreshHud();
             hud.SetSettingsAvailable(CanOpenSettings);
@@ -245,7 +245,10 @@ namespace CatExpress.Game
             var opened = false;
             try
             {
-                opened = hud.OpenSettings(onRestart: RestartWithTransition, onHome: appSession ? GoHome : null,
+                var allowExit = FlowRules.AllowsExitButtons(levelIndex);
+                opened = hud.OpenSettings(
+                    onRestart: allowExit ? RestartWithTransition : null,
+                    onHome: allowExit && appSession ? GoHome : null,
                     onClosed: () => SetPaused(false));
             }
             finally
@@ -515,7 +518,11 @@ namespace CatExpress.Game
             }
 
             idleSeconds = 0;
-            if (CurrentSimulation.UseStationBell())
+            if (!CurrentSimulation.HasCommittedTrainsOnLoop())
+            {
+                ShowFeedback("Send a train to the loop first!");
+            }
+            else if (CurrentSimulation.UseStationBell())
             {
                 ShowFeedback("Stations switched!");
                 attemptInteracted = true;
@@ -524,7 +531,9 @@ namespace CatExpress.Game
             }
             else
             {
-                ShowFeedback("No better station in the timetable.");
+                ShowFeedback(CurrentSimulation.QueuedRequests > 0
+                    ? "Loop trains already have matching stations!"
+                    : "No stations left in the timetable!");
             }
 
             DrainEvents();
@@ -780,6 +789,7 @@ namespace CatExpress.Game
                     }
                 }
 
+                board.CaptureTick(sim);
                 sim.Tick();
                 board.CaptureHops(sim);
                 DrainEvents();
@@ -787,7 +797,8 @@ namespace CatExpress.Game
             }
 
             UpdateIdleHint(sim, seconds);
-            board.Draw(sim);
+            var alpha = sim.Ended || TutorialHold ? 1f : Mathf.Clamp01((float)(accumulated / Simulation.Dt));
+            board.Draw(sim, alpha);
             RefreshHud();
         }
 

@@ -18,5 +18,21 @@ namespace CatExpress.Tests
         {
             Assert.That(TutorialRules.ShouldRun(appSession, levelIndex, done), Is.EqualTo(expected));
         }
+
+        [Test]
+        public void NamedAndObstacleTutorialsReplayUntilMarkedDone()
+        {
+            var save = new SaveData();
+            const string obstacleId = "obstacle:blocker";
+
+            Assert.That(TutorialRules.IsTutorialDone(save, obstacleId), Is.False);
+            Assert.That(TutorialRules.ShouldRunTutorial(false, save, obstacleId), Is.False);
+            Assert.That(TutorialRules.ShouldRunTutorial(true, save, obstacleId), Is.True);
+
+            Assert.That(TutorialRules.MarkTutorialDone(save, obstacleId), Is.True);
+            Assert.That(TutorialRules.MarkTutorialDone(save, obstacleId), Is.False);
+            Assert.That(TutorialRules.IsTutorialDone(save, obstacleId), Is.True);
+            Assert.That(TutorialRules.ShouldRunTutorial(true, save, obstacleId), Is.False);
+        }
     }
 }

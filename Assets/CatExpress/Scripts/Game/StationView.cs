@@ -30,14 +30,14 @@ namespace CatExpress.Game
         private float cushionInnerTintShare = 0.28f;
         [SerializeField, Range(0f, 1f), Tooltip("How far the stitched paw print blends from the inner bed colour toward the station deck colour.")]
         private float pawPrintTintShare = 0.58f;
-        [SerializeField, Tooltip("Coat of every cat seated on a cushion, whatever the station colour.")]
-        private Color seatedCatColor = new Color(0.52f, 0.54f, 0.57f, 1f);
         [SerializeField, Range(0f, 1f), Tooltip("Reduces the brighter station deck tint to match the train paint under game lighting.")]
         private float coatBrightness = 0.70f;
         [SerializeField, Min(0.05f), Tooltip("Duration of the squash-and-bounce when a cat lands on its cushion.")]
         private float catLandDuration = 0.28f;
         [SerializeField, Min(0.05f), Tooltip("Duration of the staggered pop-in when a new station request opens.")]
         private float openPopInDuration = 0.30f;
+        [SerializeField, Min(0.05f), Tooltip("Duration of the dip-and-flash phase when Station Bell swaps an open station.")]
+        private float swapDipDuration = 0.16f;
         [SerializeField, Min(0.05f), Tooltip("Duration of the deck colour fade when a station closes with no further requests.")]
         private float closedSettleDuration = 0.34f;
         [SerializeField, Tooltip("Optional inverted-hull outline renderer shown when this station is qualified for Treat.")]
@@ -75,8 +75,12 @@ namespace CatExpress.Game
         private bool previousCompleted;
         private float previousCompletedProgress;
         private float openPopElapsed = 10f;
+        private float swapDipElapsed = 10f;
         private float closedSettleElapsed = 10f;
         private float sleepClock;
+
+        /// <summary>True while a station swap or open pop-in transition is playing.</summary>
+        public bool IsSwapAnimating => swapDipElapsed < swapDipDuration || openPopElapsed < openPopInDuration;
 
         public bool ContainsWorldPoint(Vector3 worldPoint, float padding = 0.08f)
         {
@@ -163,6 +167,7 @@ namespace CatExpress.Game
                 currentDisplayedDeckColor = deckColor;
                 transitionFromDeckColor = deckColor;
                 openPopElapsed = openPopInDuration;
+                swapDipElapsed = swapDipDuration;
                 closedSettleElapsed = closedSettleDuration;
                 sleepClock = 0f;
             }
@@ -171,6 +176,7 @@ namespace CatExpress.Game
                 if (!completed && previousCompleted)
                 {
                     transitionFromDeckColor = currentDisplayedDeckColor;
+                    swapDipElapsed = swapDipDuration;
                     if (required > 0)
                     {
                         openPopElapsed = 0f;
@@ -182,6 +188,24 @@ namespace CatExpress.Game
                         openPopElapsed = openPopInDuration;
                     }
 
+                    for (var i = 0; i < seatLandElapsed.Count; i++)
+                        seatLandElapsed[i] = catLandDuration;
+                }
+                else if (!completed && !previousCompleted && required > 0 && previousRequired > 0 &&
+                         (color != previousColor || required != previousRequired))
+                {
+                    transitionFromDeckColor = currentDisplayedDeckColor;
+                    if (ReducedMotion)
+                    {
+                        swapDipElapsed = swapDipDuration;
+                        openPopElapsed = openPopInDuration;
+                    }
+                    else
+                    {
+                        swapDipElapsed = 0f;
+                        openPopElapsed = 0f;
+                    }
+                    closedSettleElapsed = closedSettleDuration;
                     for (var i = 0; i < seatLandElapsed.Count; i++)
                         seatLandElapsed[i] = catLandDuration;
                 }
@@ -240,7 +264,7 @@ namespace CatExpress.Game
                     marker.transform.position = spots.TransformPoint(new Vector3(seats[i].x * size, 0, seats[i].y * size));
                     marker.transform.localScale = Vector3.one * size;
                     marker.ShowResting(i < have);
-                    marker.Tint(seatedCatColor);
+                    marker.Tint(color);
                     marker.TintCushion(cushionColor, innerColor, pawColor);
                 }
             }
@@ -260,7 +284,12 @@ namespace CatExpress.Game
             var reducedMotion = ReducedMotion;
             var dirty = false;
 
-            if (openPopElapsed < openPopInDuration)
+            if (swapDipElapsed < swapDipDuration)
+            {
+                swapDipElapsed = Mathf.Min(swapDipDuration, swapDipElapsed + dt);
+                dirty = true;
+            }
+            else if (openPopElapsed < openPopInDuration)
             {
                 openPopElapsed = Mathf.Min(openPopInDuration, openPopElapsed + dt);
                 dirty = true;
@@ -315,6 +344,15 @@ namespace CatExpress.Game
                     displayedDeckColor.a = targetDeckColor.a;
                 }
             }
+            else if (previousRequired > 0 && swapDipElapsed < swapDipDuration)
+            {
+                var dipT = Mathf.Clamp01(swapDipElapsed / swapDipDuration);
+                var dipPose = StationTransitionMath.EvaluateDonePlatform(dipT, reducedMotion);
+                platformScaleMul = dipPose.ScaleMul;
+                platformOffsetY = dipPose.OffsetY;
+                displayedDeckColor = Color.Lerp(transitionFromDeckColor, Color.white, dipPose.GlowBoost);
+                displayedDeckColor.a = targetDeckColor.a;
+            }
             else if (previousRequired > 0 && openPopElapsed < openPopInDuration)
             {
                 var openPose = StationTransitionMath.EvaluateOpenPopIn(openPopElapsed, openPopInDuration, 0, Mathf.Max(1, previousRequired), reducedMotion);
@@ -355,6 +393,16 @@ namespace CatExpress.Game
                         Vector3.one * seatDone.CatScale,
                         seatDone.CatHopY,
                         Vector3.one * seatDone.CushionScale);
+                }
+                else if (swapDipElapsed < swapDipDuration)
+                {
+                    var dipT = Mathf.Clamp01(swapDipElapsed / swapDipDuration);
+                    var shrinkScale = 1f - Mathf.SmoothStep(0f, 1f, dipT);
+                    marker.SetRestPose(
+                        occupied && shrinkScale > 0.001f,
+                        Vector3.one * shrinkScale,
+                        0f,
+                        Vector3.one * shrinkScale);
                 }
                 else if (openPopElapsed < openPopInDuration)
                 {

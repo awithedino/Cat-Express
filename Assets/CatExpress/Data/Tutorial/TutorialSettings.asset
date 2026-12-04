@@ -12,9 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8233932374e3783428e18e327f8dd5bb, type: 3}
   m_Name: TutorialSettings
   m_EditorClassIdentifier: 
-  tapTrainText: Tap the train to send it to the loop!
-  loopLimitText: The loop only has {0} slots, and one train fills them all. Don't
-    let it fill up!
+  tapTrainText: Tap the train - send it to the loop!
+  loopLimitText: Don't let it fill up!
   tapLastTrainText: Now tap the last train!
   goodJobText: Good Job!
   hintText: Tap to continue
@@ -25,15 +24,15 @@ MonoBehaviour:
   loopLimitBubbleCenterY: 0.56
   tapLastTrainBubbleCenterY: 0.46
   goodJobBubbleCenterY: 0.56
-  craneIntroText: Need to move a blocked train? Try the Crane!
-  craneTapBoosterText: Tap the Crane below to pick it up!
-  craneTapTrainText: Now tap this train to lift it straight out!
-  bellIntroText: Trains waiting with no matching station? Ring Station Bell!
-  bellTapBoosterText: Tap Station Bell to swap in a matching station!
-  treatIntroText: Want to fill a station right away? Serve a Treat!
-  treatTapBoosterText: Tap Treat below to serve matching cats!
-  treatTapStationText: Now tap the highlighted station to complete it!
-  boosterCelebrateText: Nice! You also got +1 bonus stock!
+  craneIntroText: Try the Crane!
+  craneTapBoosterText: Choose the Crane!
+  craneTapTrainText: Crane will pick one train up for you!
+  bellIntroText: Ring Station Bell!
+  bellTapBoosterText: Call the best station possible!
+  treatIntroText: Serve a Treat!
+  treatTapBoosterText: Serve a Treat to cats!
+  treatTapStationText: Now choose the station!
+  boosterCelebrateText: Nice job! Plus one for you!
   boosterIntroBubbleCenterY: 0.56
   boosterTapBoosterBubbleCenterY: 0.56
   craneTapTargetBubbleCenterY: 0.7

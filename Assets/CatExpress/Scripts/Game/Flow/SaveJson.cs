@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CatExpress.Core.Flow;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -54,6 +55,11 @@ namespace CatExpress.Game
                 json["tutorialTreatDone"] = false;
                 json["version"] = 4;
             }
+            if (number < 5)
+            {
+                json["completedTutorials"] = new JArray();
+                json["version"] = 5;
+            }
             if ((json["hasLaunched"] != null && json["hasLaunched"].Type != JTokenType.Boolean) ||
                 (json["currentLevelId"] != null && json["currentLevelId"].Type != JTokenType.String) ||
                 (json["playlistCompleted"] != null && json["playlistCompleted"].Type != JTokenType.Boolean))
@@ -64,10 +70,16 @@ namespace CatExpress.Game
                 "craneUnlocked", "stationBellUnlocked", "treatUnlocked", "tutorialCraneDone", "tutorialStationBellDone", "tutorialTreatDone",
                 "soundEnabled", "musicEnabled", "hapticsEnabled", "reducedMotion" })
                 if (json[key] == null || json[key].Type != JTokenType.Boolean) throw new FormatException("Invalid economy field: " + key);
+            if (json["completedTutorials"] is not JArray completedTutorialsArray)
+                throw new FormatException("Invalid save field: completedTutorials");
+            foreach (var entry in completedTutorialsArray)
+                if (entry == null || entry.Type != JTokenType.String)
+                    throw new FormatException("Invalid save field: completedTutorials");
             var result = json.ToObject<SaveData>();
             if (result == null || result.currentLevelId == null || result.coins < 0 || result.hearts < 0 ||
                 result.nextHeartUtc < 0 || result.crane < 0 || result.stationBell < 0 || result.treat < 0)
                 throw new FormatException("Invalid save data.");
+            result.completedTutorials = result.completedTutorials ?? new List<string>();
             return result;
         }
 

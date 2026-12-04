@@ -46,7 +46,7 @@ namespace CatExpress.Tests
             PlayerPrefs.SetString(key, "{\"version\":1,\"hasLaunched\":true,\"currentLevelId\":\"lvl-0026\",\"playlistCompleted\":true}");
             var store = new PlayerPrefsSave(key);
             var loaded = store.Load();
-            Assert.That(loaded.version, Is.EqualTo(4));
+            Assert.That(loaded.version, Is.EqualTo(SaveData.CurrentVersion));
             Assert.That(loaded.currentLevelId, Is.EqualTo("lvl-0026"));
             Assert.That(loaded.playlistCompleted && loaded.hasLaunched, Is.True);
             Assert.That((loaded.coins, loaded.hearts, loaded.crane, loaded.stationBell, loaded.treat), Is.EqualTo((1000, 5, 0, 0, 0)));
@@ -67,7 +67,7 @@ namespace CatExpress.Tests
                 "\"coins\":550,\"hearts\":4,\"nextHeartUtc\":0,\"firstRefillFree\":false,\"crane\":3,\"extraLoop\":7," +
                 "\"soundEnabled\":true,\"musicEnabled\":false,\"hapticsEnabled\":true,\"reducedMotion\":true}");
             var loaded = new PlayerPrefsSave(key).Load();
-            Assert.That(loaded.version, Is.EqualTo(4));
+            Assert.That(loaded.version, Is.EqualTo(SaveData.CurrentVersion));
             Assert.That((loaded.coins, loaded.hearts, loaded.crane, loaded.stationBell, loaded.treat), Is.EqualTo((550, 4, 3, 7, 0)));
             Assert.That(loaded.firstCraneFree && loaded.firstStationBellFree && loaded.firstTreatFree, Is.True);
             Assert.That(loaded.craneUnlocked || loaded.stationBellUnlocked || loaded.treatUnlocked, Is.False);
