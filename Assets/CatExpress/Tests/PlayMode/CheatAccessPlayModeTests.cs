@@ -100,7 +100,7 @@ namespace CatExpress.Tests
 
             Preview("PreviewRevive", MochiAction.ReviveCoverMouth);
             PressOutcome("GiveUp");
-            Assert.That(Object.FindObjectOfType<MochiStage>().Current, Is.EqualTo(MochiAction.LoseSitAndCry));
+            AppFlowPlayModeTests.AssertMochiPose(Object.FindObjectOfType<MochiOutcomePanel>(), MochiAction.LoseSitAndCry);
             PressOutcome("Action");
 
             Preview("PreviewLose", MochiAction.LoseSitAndCry);
@@ -118,7 +118,7 @@ namespace CatExpress.Tests
             Window().GetComponentsInChildren<Button>().Single(button => button.name == name).onClick.Invoke();
             Assert.That(Window().activeSelf, Is.False);
             Assert.That(hud.ResultVisible, Is.True);
-            Assert.That(Object.FindObjectOfType<MochiStage>().Current, Is.EqualTo(pose));
+            AppFlowPlayModeTests.AssertMochiPose(Object.FindObjectOfType<MochiOutcomePanel>(), pose);
         }
 
         private static void PressOutcome(string name) => Object.FindObjectOfType<MochiOutcomePanel>()

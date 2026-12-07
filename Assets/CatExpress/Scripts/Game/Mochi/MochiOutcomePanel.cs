@@ -9,7 +9,7 @@ namespace CatExpress.Game
     [DisallowMultipleComponent]
     public sealed class MochiOutcomePanel : MonoBehaviour
     {
-        [SerializeField, Tooltip("The shared stage in the Game scene.")]
+        [SerializeField, Tooltip("Optional 3D stage for Mochi's fallback. Empty while the avatar uses the 2D poses.")]
         private MochiStage stage;
         [SerializeField, Tooltip("Blocks board and HUD clicks even when its tint is clear.")]
         private Image backdrop;

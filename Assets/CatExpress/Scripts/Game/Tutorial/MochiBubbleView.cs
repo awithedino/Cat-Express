@@ -16,7 +16,7 @@ namespace CatExpress.Game
         private TMP_Text text;
         [SerializeField, Tooltip("Tap to continue label below the bubble.")]
         private TMP_Text hint;
-        [SerializeField, Tooltip("Mochi avatar bound to the scene's stage by the tutorial director.")]
+        [SerializeField, Tooltip("Mochi avatar shown beside the dialogue.")]
         private MochiAvatarView avatar;
         [SerializeField, Tooltip("RectTransform of the whole bubble panel used for safe-area placement.")]
         private RectTransform placement;

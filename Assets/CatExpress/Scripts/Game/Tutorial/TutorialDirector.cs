@@ -18,7 +18,7 @@ namespace CatExpress.Game
         private BoardCamera boardCamera;
         [SerializeField, Tooltip("HUD whose boosters are hidden during the tutorial.")]
         private GameHud hud;
-        [SerializeField, Tooltip("Scene stage used by the tutorial's Mochi avatar.")]
+        [SerializeField, Tooltip("Optional 3D stage for Mochi's fallback. Empty while the avatar uses the 2D poses.")]
         private MochiStage stage;
         [SerializeField, Tooltip("Tutorial canvas that stays inactive until the tutorial begins.")]
         private GameObject overlay;
@@ -53,7 +53,6 @@ namespace CatExpress.Game
             Require(board, nameof(board));
             Require(boardCamera, nameof(boardCamera));
             Require(hud, nameof(hud));
-            Require(stage, nameof(stage));
             Require(overlay, nameof(overlay));
             Require(dim, nameof(dim));
             Require(hand, nameof(hand));

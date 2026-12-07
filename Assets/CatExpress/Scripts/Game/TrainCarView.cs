@@ -15,24 +15,48 @@ namespace CatExpress.Game
 
         [SerializeField, Tooltip("Carriage 'Car' renderer. Only material slot 0 is paint; slot 1 (wheels) stays neutral.")]
         private Renderer body;
-        [SerializeField, Tooltip("Carriage 'Roof' renderer. Slot 0 is paint.")]
+        [SerializeField, Tooltip("Carriage lid renderer. Slot 0 is paint.")]
         private Renderer carriageRoof;
+        [SerializeField, Tooltip("Pivot on the long edge of the carriage lid; the lid, its outline and its emblem hang under it.")]
+        private Transform lidHinge;
+#pragma warning disable 0414 // Kept serialized for prefab compatibility after switching from hinge-open to pop-and-disappear.
+        [SerializeField, Tooltip("Legacy hinge angle (kept serialized for prefab compatibility).")]
+        private float lidOpenAngle = 110f;
+        [SerializeField, Tooltip("Legacy hinge curve (kept serialized for prefab compatibility).")]
+        private AnimationCurve lidOpenCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+#pragma warning restore 0414
+        [SerializeField, Min(1), Tooltip("Simulation ticks the lid takes to pop off after its cat hops off; 15 is 0.25 s.")]
+        private int lidOpenTicks = 15;
+        [SerializeField, Min(0f), Tooltip("Local upward lift of the carriage cap while popping off.")]
+        private float lidPopLift = 0.36f;
+        [SerializeField, Range(1f, 1.5f), Tooltip("Peak scale multiplier of the carriage cap at the pop apex before shrinking away.")]
+        private float lidPopPeakScale = 1.22f;
+        [SerializeField, Range(0f, 45f), Tooltip("Playful tilt in degrees while popping off.")]
+        private float lidPopTilt = 14f;
         [SerializeField, Tooltip("Engine model, facing local positive Z.")]
         private GameObject cab;
         [SerializeField, Tooltip("Carriage model, facing local positive Z.")]
         private GameObject carriage;
         [SerializeField, Tooltip("Engine renderers whose slot 0 is primary coat paint (Body).")]
         private Renderer[] enginePaint;
-        [SerializeField, Tooltip("Optional engine renderers tinted with a deeper/bolder shade of the coat (Roof, Chimney, NoseCap, Windshield, Chassis, Wheels).")]
+        [SerializeField, Tooltip("Optional engine renderers tinted with a deeper/bolder shade of the coat (Roof, NoseCap).")]
         private Renderer[] engineBoldPaint;
-        [SerializeField, Tooltip("Optional engine renderers tinted with a lighter highlight shade of the coat (RoofArrow, Headlamp).")]
+        [SerializeField, Tooltip("Optional engine renderers of the light details (RoofArrow, Headlamp).")]
         private Renderer[] engineLightPaint;
+        [SerializeField, Tooltip("Tone of the light details, the same warm cream on every coat.")]
+        private Color engineLightColor = new Color32(0xFF, 0xF3, 0xD6, 0xFF);
+        [SerializeField, Tooltip("Optional engine renderers of the running gear and chimney (Chassis, Wheels, Chimney).")]
+        private Renderer[] engineMetalParts;
+        [SerializeField, Tooltip("Charcoal of the running gear and chimney, the same on every coat.")]
+        private Color engineMetalColor = new Color32(0x34, 0x33, 0x3B, 0xFF);
+        [SerializeField, Tooltip("Optional engine glass renderers (Windshield).")]
+        private Renderer[] engineGlassParts;
+        [SerializeField, Tooltip("Dark blue of the engine glass, the same on every coat.")]
+        private Color engineGlassColor = new Color32(0x2C, 0x3A, 0x4A, 0xFF);
         [SerializeField, Tooltip("The RoofEmblem quads on the engine and on the carriage; each gets the emblem material of the train's coat.")]
         private Renderer[] emblems;
         [SerializeField, Tooltip("Emblem materials in coat order: M_Emblem0..4 for ginger, sky blue, black, white, cocoa.")]
         private Material[] emblemMaterials;
-        [SerializeField, Range(0.05f, 1f), Tooltip("Opacity of a carriage whose cat has left so remaining filled carriages stand out.")]
-        private float emptyOpacity = 0.30f;
         [SerializeField, Min(0f), Tooltip("Distance from the middle of the engine model to its front and rear coupling ends, in the model's own units.")]
         private float engineHitch = 0.46f;
         [SerializeField, Min(0f), Tooltip("Distance from the middle of the carriage model to its front and rear coupling ends, in the model's own units.")]
@@ -51,19 +75,22 @@ namespace CatExpress.Game
         private static readonly int WidthId = Shader.PropertyToID("_Width");
         // Material slot 0 of every painted renderer holds the baked paint ladder; other slots are neutral.
         private const int PaintSlot = 0;
-        private MaterialPropertyBlock paint;
+        private bool initialized;
         private MaterialPropertyBlock outlineBlock;
         private MaterialPropertyBlock outlineMaskBlock;
         private MeshRenderer[] meshRenderers;
         private MeshRenderer[] silhouetteRenderers;
         private MeshSlot[] cachedMeshSlots;
         private float lastOpacity = 1f;
-        private bool lastDarken = true;
         private Color coatColor;
         private bool coatSet;
         private bool shownEmpty;
         private bool paintDirty;
         private bool isEngine;
+        private Vector3 lidClosedPosition;
+        private Quaternion lidClosedRotation;
+        private Vector3 lidClosedScale;
+        private float lidOpen;
         private HighlightMode highlightMode = HighlightMode.Normal;
 
         private void Awake()
@@ -74,11 +101,15 @@ namespace CatExpress.Game
 
         private void EnsureInitialised()
         {
-            if (paint != null)
+            if (initialized)
                 return;
 
             Require(body, nameof(body));
             Require(carriageRoof, nameof(carriageRoof));
+            Require(lidHinge, nameof(lidHinge));
+            lidClosedPosition = lidHinge.localPosition;
+            lidClosedRotation = lidHinge.localRotation;
+            lidClosedScale = lidHinge.localScale;
             Require(cab, nameof(cab));
             Require(carriage, nameof(carriage));
             RequireAll(enginePaint, nameof(enginePaint));
@@ -101,7 +132,7 @@ namespace CatExpress.Game
             }
             silhouetteRenderers = silhouettes.ToArray();
             cachedMeshSlots = slots.ToArray();
-            paint = new MaterialPropertyBlock();
+            initialized = true;
             outlineBlock = new MaterialPropertyBlock();
             outlineMaskBlock = new MaterialPropertyBlock();
         }
@@ -183,10 +214,10 @@ namespace CatExpress.Game
             }
         }
 
-        internal void ApplyOpacity(RollingStockOpacity opacity, float alpha, bool darken = true)
+        internal void ApplyOpacity(RollingStockOpacity opacity, float alpha)
         {
             EnsureInitialised();
-            if (!paintDirty && alpha == lastOpacity && darken == lastDarken)
+            if (!paintDirty && alpha == lastOpacity)
                 return;
 
             // Paint changed while faded: restore the opaque state first so the fade captures the new paint cleanly.
@@ -202,19 +233,15 @@ namespace CatExpress.Game
             }
 
             lastOpacity = alpha;
-            lastDarken = darken;
             foreach (var renderer in meshRenderers)
-                opacity.Set(renderer, alpha, darken);
+                opacity.Set(renderer, alpha);
 
             // Fading out restores the paint it captured when it began; a carriage emptied meanwhile needs its empty emblem state back.
             if (alpha >= 1f && coatSet)
                 ApplyPaint(shownEmpty);
         }
 
-        /// <summary>Opacity multiplier for a carriage whose cat has hopped off.</summary>
-        public float EmptyOpacity => emptyOpacity;
-
-        /// <summary>True while this carriage is drawn grey because its cat has hopped off.</summary>
+        /// <summary>True while this carriage has lost its cat and hides its roof emblem.</summary>
         public bool ShowsEmpty
         {
             get
@@ -222,6 +249,77 @@ namespace CatExpress.Game
                 EnsureInitialised();
                 return shownEmpty;
             }
+        }
+
+        /// <summary>How far the carriage cap pop has progressed, from 0 (seated) to 1 (gone).</summary>
+        public float LidOpen => lidOpen;
+
+        /// <summary>Whether the carriage cap is currently visible.</summary>
+        public bool LidVisible
+        {
+            get
+            {
+                EnsureInitialised();
+                return lidHinge.gameObject.activeSelf;
+            }
+        }
+
+        /// <summary>World-space anchor of the carriage cap for pop burst VFX.</summary>
+        public Vector3 LidWorldPosition
+        {
+            get
+            {
+                EnsureInitialised();
+                return lidHinge.position;
+            }
+        }
+
+        /// <summary>
+        /// Poses the carriage cap from simulation time: seated over a cat, popping off with a quick lift/squash and
+        /// disappearing once <c>lidOpenTicks</c> elapse. Pass positive infinity for an already-empty carriage at load.
+        /// </summary>
+        public void PoseLid(bool hasCat, float ticksSinceHop)
+        {
+            EnsureInitialised();
+            lidOpen = hasCat ? 0f : Mathf.Clamp01(ticksSinceHop / lidOpenTicks);
+            if (lidOpen <= 0f)
+            {
+                if (!lidHinge.gameObject.activeSelf)
+                    lidHinge.gameObject.SetActive(true);
+                lidHinge.localPosition = lidClosedPosition;
+                lidHinge.localRotation = lidClosedRotation;
+                lidHinge.localScale = lidClosedScale;
+                return;
+            }
+
+            if (lidOpen >= 1f)
+            {
+                if (lidHinge.gameObject.activeSelf)
+                    lidHinge.gameObject.SetActive(false);
+                return;
+            }
+
+            if (!lidHinge.gameObject.activeSelf)
+                lidHinge.gameObject.SetActive(true);
+
+            const float apex = 0.35f;
+            float scale;
+            if (lidOpen <= apex)
+            {
+                var upT = Mathf.SmoothStep(0f, 1f, lidOpen / apex);
+                scale = Mathf.Lerp(1f, lidPopPeakScale, upT);
+            }
+            else
+            {
+                var downT = Mathf.SmoothStep(0f, 1f, (lidOpen - apex) / (1f - apex));
+                scale = Mathf.Lerp(lidPopPeakScale, 0f, downT);
+            }
+
+            var lift = lidPopLift * Mathf.Sin(lidOpen * Mathf.PI * 0.85f);
+            var tilt = lidPopTilt * Mathf.Sin(lidOpen * Mathf.PI);
+            lidHinge.localPosition = lidClosedPosition + Vector3.up * lift;
+            lidHinge.localRotation = lidClosedRotation * Quaternion.Euler(0f, 0f, tilt);
+            lidHinge.localScale = lidClosedScale * scale;
         }
 
         /// <summary>The coupling point at the end facing the head of the train, in the parent's space.</summary>
@@ -273,69 +371,34 @@ namespace CatExpress.Game
             ApplyPaint(false);
         }
 
-        /// <summary>Derives a deeper bold shade and a lighter highlight shade solely from the coat colour.</summary>
-        public static void ComputeCoatTones(Color primary, out Color bold, out Color light)
+        /// <summary>The deeper shade of a coat used on the engine roof and nose.</summary>
+        public static Color BoldTone(Color primary)
         {
             var lum = 0.2126f * primary.r + 0.7152f * primary.g + 0.0722f * primary.b;
-            if (lum < 0.14f)
-            {
-                bold = ScaleRgb(primary, 0.65f);
-                light = Color.Lerp(primary, Color.white, 0.42f);
-            }
-            else if (lum > 0.65f)
-            {
-                bold = ScaleRgb(primary, 0.68f);
-                light = new Color(0.99f, 0.99f, 1f, 1f);
-            }
-            else
-            {
-                bold = ScaleRgb(primary, 0.68f);
-                light = Color.Lerp(primary, new Color(1f, 0.98f, 0.94f, 1f), 0.60f);
-            }
+            var bold = ScaleRgb(primary, lum < 0.14f ? 0.65f : 0.68f);
             bold.a = 1f;
-            light.a = 1f;
+            return bold;
         }
 
         private static Color ScaleRgb(Color color, float factor) =>
             new Color(Mathf.Clamp01(color.r * factor), Mathf.Clamp01(color.g * factor), Mathf.Clamp01(color.b * factor), color.a);
 
-        // An empty carriage hides its roof emblem while keeping its train coat colours so ghost fading can stay bright.
+        // An empty carriage keeps its coat colours and hides its roof emblem.
         private void ApplyPaint(bool empty)
         {
             shownEmpty = empty;
             if (lastOpacity < 1f)
                 paintDirty = true;
 
-            ComputeCoatTones(coatColor, out var bold, out var light);
-
-            paint.Clear();
-            paint.SetColor(BaseColor, coatColor);
-            body.SetPropertyBlock(paint, PaintSlot);
-            carriageRoof.SetPropertyBlock(paint, PaintSlot);
+            SharedColorMaterials.Apply(body, PaintSlot, coatColor);
+            SharedColorMaterials.Apply(carriageRoof, PaintSlot, coatColor);
             foreach (var part in enginePaint)
-                part.SetPropertyBlock(paint, PaintSlot);
+                SharedColorMaterials.Apply(part, PaintSlot, coatColor);
 
-            paint.Clear();
-            paint.SetColor(BaseColor, bold);
-            if (engineBoldPaint != null)
-            {
-                foreach (var part in engineBoldPaint)
-                {
-                    if (part != null)
-                        part.SetPropertyBlock(paint, PaintSlot);
-                }
-            }
-
-            if (engineLightPaint != null && engineLightPaint.Length > 0)
-            {
-                paint.Clear();
-                paint.SetColor(BaseColor, light);
-                foreach (var part in engineLightPaint)
-                {
-                    if (part != null)
-                        part.SetPropertyBlock(paint, PaintSlot);
-                }
-            }
+            TintParts(engineBoldPaint, BoldTone(coatColor));
+            TintParts(engineLightPaint, engineLightColor);
+            TintParts(engineMetalParts, engineMetalColor);
+            TintParts(engineGlassParts, engineGlassColor);
 
             foreach (var emblem in emblems)
             {
@@ -344,7 +407,19 @@ namespace CatExpress.Game
             }
         }
 
-        /// <summary>An engine always wears its coat; an empty carriage fades as a translucent ghost of the same coat.</summary>
+        private void TintParts(Renderer[] parts, Color color)
+        {
+            if (parts == null)
+                return;
+
+            foreach (var part in parts)
+            {
+                if (part != null)
+                    SharedColorMaterials.Apply(part, PaintSlot, color);
+            }
+        }
+
+        /// <summary>Poses the car; a carriage without its cat hides the roof emblem and stays opaque.</summary>
         public void Draw(Vector3 position, Vector3 direction, float size, bool engine, bool hasCat)
         {
             EnsureInitialised();

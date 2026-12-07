@@ -90,10 +90,20 @@ namespace CatExpress.Game
             SetPawPrintVisible(!showCat && cushionVisible);
         }
 
-        internal void TintCushion(Color color, Color mark) => TintCushion(color, color, mark);
+        internal void TintCushion(Color color, Color mark) => TintCushion(color, color, mark, false);
 
-        internal void TintCushion(Color bolsterColor, Color innerBedColor, Color markColor)
+        internal void TintCushion(Color bolsterColor, Color innerBedColor, Color markColor, bool transient = false)
         {
+            if (!transient)
+            {
+                SharedColorMaterials.Apply(cushionBody, bolsterColor);
+                if (cushionInnerBed != null)
+                    SharedColorMaterials.Apply(cushionInnerBed, innerBedColor);
+                foreach (var part in pawPrint)
+                    SharedColorMaterials.Apply(part, markColor);
+                return;
+            }
+
             if (block == null)
                 block = new MaterialPropertyBlock();
 
@@ -159,8 +169,6 @@ namespace CatExpress.Game
 
             shown = color;
             tinted = true;
-            if (block == null)
-                block = new MaterialPropertyBlock();
 
             Apply(curled, color);
             Apply(jump, color);
@@ -177,9 +185,7 @@ namespace CatExpress.Game
 
         private void Paint(Renderer target, int slot, Color color)
         {
-            block.Clear();
-            block.SetColor(BaseColor, color);
-            target.SetPropertyBlock(block, slot);
+            SharedColorMaterials.Apply(target, slot, color);
         }
     }
 }

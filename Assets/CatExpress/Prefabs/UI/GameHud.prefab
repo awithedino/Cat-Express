@@ -838,7 +838,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: a90fbbc0014d0aa40afa58d195f02c05, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 54de148e5f32a614ba3bb1bd5bdbdbc9, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -2219,7 +2219,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: a90fbbc0014d0aa40afa58d195f02c05, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 54de148e5f32a614ba3bb1bd5bdbdbc9, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -2685,7 +2685,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: a90fbbc0014d0aa40afa58d195f02c05, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 54de148e5f32a614ba3bb1bd5bdbdbc9, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -3877,6 +3877,14 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 5
       objectReference: {fileID: 0}
+    - target: {fileID: 7728050199984369462, guid: 62c418f64c4e33c4a89b2525dc39c348, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 330bdd0384051044e9e56d2e38a99dd3, type: 2}
+    - target: {fileID: 7728050199984369462, guid: 62c418f64c4e33c4a89b2525dc39c348, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 2100000, guid: 1f5055402329f0c47adb6f749e07b277, type: 2}
     - target: {fileID: 7795991036039878535, guid: 62c418f64c4e33c4a89b2525dc39c348, type: 3}
       propertyPath: m_Layer
       value: 5

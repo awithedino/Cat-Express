@@ -20,12 +20,7 @@ namespace CatExpress.Tests
         /// <summary>Whether a renderer carries a colour tint. Sprite renderers always hold an internal block for their texture, so only a base colour counts.</summary>
         public static bool IsTinted(Renderer renderer)
         {
-            if (!renderer.HasPropertyBlock())
-                return false;
-
-            var block = new MaterialPropertyBlock();
-            renderer.GetPropertyBlock(block);
-            return block.HasColor("_BaseColor") || block.HasColor("_Color");
+            return SharedColorMaterials.IsTinted(renderer);
         }
 
         /// <summary>The live Attempt: a replaced one is inactive until Unity destroys it at the end of the frame.</summary>

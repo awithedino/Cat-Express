@@ -37,7 +37,6 @@ namespace CatExpress.Game
         private Vector3[] normals;
         private Vector2[] uvs;
         private int[] triangles;
-        private MaterialPropertyBlock paintBlock;
         private MaterialPropertyBlock outlineBlock;
         private MaterialPropertyBlock outlineMaskBlock;
         private TrainCarView.HighlightMode highlightMode = TrainCarView.HighlightMode.Normal;
@@ -94,11 +93,12 @@ namespace CatExpress.Game
             triangles = new int[triCount];
 
             BuildTopology();
+            mesh.SetVertices(vertices);
+            mesh.triangles = triangles;
 
             bodyFilter.sharedMesh = mesh;
             outlineFilter.sharedMesh = mesh;
 
-            paintBlock = new MaterialPropertyBlock();
             outlineBlock = new MaterialPropertyBlock();
             outlineMaskBlock = new MaterialPropertyBlock();
         }
@@ -156,9 +156,7 @@ namespace CatExpress.Game
         public void SetColor(Color color)
         {
             EnsureInitialised();
-            paintBlock.Clear();
-            paintBlock.SetColor(BaseColor, color);
-            bodyRenderer.SetPropertyBlock(paintBlock);
+            SharedColorMaterials.Apply(bodyRenderer, color);
         }
 
         /// <summary>Rebuilds the watertight curved ribbed tube mesh between two hitch points in parent space.</summary>
@@ -235,6 +233,13 @@ namespace CatExpress.Game
                 var rib = 1f + ribAmplitude * endEnvelope * Mathf.Sin(u * Mathf.PI * ribCount);
                 var ringRadius = radius * rib;
 
+                // How fast the ribbing widens the tube, which tips the surface normal along the hose.
+                var ribSlope = radius * ribAmplitude * Mathf.PI *
+                    (Mathf.Cos(u * Mathf.PI) * Mathf.Sin(u * Mathf.PI * ribCount) +
+                     ribCount * endEnvelope * Mathf.Cos(u * Mathf.PI * ribCount));
+                var speed = Mathf.Max(deriv.magnitude, 1e-4f);
+                var capLean = i == 0 ? -tangent : i == curveSegments ? tangent : Vector3.zero;
+
                 var baseVert = i * radialSegments;
                 for (var j = 0; j < radialSegments; j++)
                 {
@@ -243,26 +248,29 @@ namespace CatExpress.Game
                     var sin = Mathf.Sin(theta);
                     var radial = right * cos + up * sin;
                     vertices[baseVert + j] = center + radial * ringRadius;
+                    var side = (radial * speed - tangent * ribSlope).normalized;
+                    SetNormal(baseVert + j, (side + capLean).normalized);
                 }
+
+                if (i == 0)
+                    SetNormal(startCapIdx, -tangent);
+                else if (i == curveSegments)
+                    SetNormal(endCapIdx, tangent);
             }
 
             vertices[startCapIdx] = p0;
             vertices[endCapIdx] = p3;
 
-            mesh.vertices = vertices;
-            mesh.triangles = triangles;
-            mesh.RecalculateNormals();
-
-            var computedNormals = mesh.normals;
-            for (var i = 0; i < vertices.Length; i++)
-            {
-                var n = computedNormals[i];
-                normals[i] = n;
-                uvs[i] = new Vector2(LadderU(n.y), 0.5f);
-            }
-            mesh.normals = normals;
-            mesh.uv = uvs;
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
             mesh.RecalculateBounds();
+        }
+
+        private void SetNormal(int index, Vector3 normal)
+        {
+            normals[index] = normal;
+            uvs[index] = new Vector2(LadderU(normal.y), 0.5f);
         }
 
         /// <summary>Applies outline highlight colour and thickness when the parent train is highlighted.</summary>

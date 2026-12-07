@@ -106,7 +106,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 2b313e49100446d4ca0c3f2634f51678, type: 2}
     - target: {fileID: 2878979583180855543, guid: 328644af3b649a94782f856ef48150aa, type: 3}
       propertyPath: m_CastShadows
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2878979583180855543, guid: 328644af3b649a94782f856ef48150aa, type: 3}
       propertyPath: m_ReceiveShadows
@@ -198,7 +198,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 2b313e49100446d4ca0c3f2634f51678, type: 2}
     - target: {fileID: 6587833535208468877, guid: 328644af3b649a94782f856ef48150aa, type: 3}
       propertyPath: m_CastShadows
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6587833535208468877, guid: 328644af3b649a94782f856ef48150aa, type: 3}
       propertyPath: m_ReceiveShadows

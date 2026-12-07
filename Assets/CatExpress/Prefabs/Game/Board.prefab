@@ -201,6 +201,7 @@ MonoBehaviour:
   tunnelInteriorShader: {fileID: 4800000, guid: cd39aad1f5575b24c9795976629e15e3, type: 3}
   tunnelWidthScale: 1.3
   tunnelHeightScale: 1.65
+  tunnelPlugInset: 0.05
   tunnelInteriorCars: 0.84
   depotPrefab: {fileID: 7343813564022645698, guid: 57b4930bd1089cf409d6d193fac2f17f, type: 3}
   trainCarPrefab: {fileID: 5209775404894535137, guid: 75db8dbe8ba15bd47997b2a260820372, type: 3}
@@ -237,6 +238,7 @@ MonoBehaviour:
   couplerColor: {r: 0.95, g: 0.8, b: 0.38, a: 1}
   couplerWidthShare: 0.17
   couplerLiftShare: 0.22
+  escapedEngineGapShare: 0.045
   escapedCarGapShare: 0
   escapedPackDistanceInCars: 1.25
   boosterHighlightColor: {r: 1, g: 1, b: 1, a: 1}
@@ -275,9 +277,11 @@ MonoBehaviour:
     fieldHalfExtent: 30
     fieldColor: {r: 0.498, g: 0.69, b: 0.412, a: 1}
     grassColor: {r: 0.537, g: 0.729, b: 0.416, a: 1}
-    rockColor: {r: 0.651, g: 0.588, b: 0.51, a: 1}
-    lipColor: {r: 0.631, g: 0.8, b: 0.478, a: 1}
-    footColor: {r: 0.357, g: 0.529, b: 0.322, a: 1}
+    rockColor: {r: 0.56, g: 0.48, b: 0.41, a: 1}
+    lipColor: {r: 0.7, g: 0.855, b: 0.545, a: 1}
+    footColor: {r: 0.26, g: 0.41, b: 0.235, a: 1}
+    vergeFootShare: 0.5
+    screeRockShare: 0.5
     rockBelowNormalY: 0.93
     lipFromShare: 0.82
     footToShare: 0.14

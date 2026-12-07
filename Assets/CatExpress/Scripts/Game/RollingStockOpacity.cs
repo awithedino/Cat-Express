@@ -36,10 +36,13 @@ namespace CatExpress.Game
         }
 
         private readonly Dictionary<Renderer, Entry> entries = new Dictionary<Renderer, Entry>();
+        // One transparent clone per source material, shared by every renderer that fades with it.
+        private readonly Dictionary<(Material Source, bool Outline), Material> clones =
+            new Dictionary<(Material Source, bool Outline), Material>();
         private bool disposed;
 
         /// <summary>Sets opacity on one renderer; call after its coat and materials are assigned.</summary>
-        public void Set(Renderer renderer, float opacity, bool darken = true)
+        public void Set(Renderer renderer, float opacity)
         {
             if (disposed)
                 throw new ObjectDisposedException(nameof(RollingStockOpacity));
@@ -72,7 +75,7 @@ namespace CatExpress.Game
 
             if (entry.OutlineOnly)
             {
-                var outlineAlpha = darken ? Mathf.SmoothStep(0.30f, 1f, opacity) : opacity * 0.65f;
+                var outlineAlpha = Mathf.SmoothStep(0.30f, 1f, opacity);
                 if (outlineAlpha <= 0.01f)
                 {
                     if (renderer.enabled)
@@ -99,14 +102,14 @@ namespace CatExpress.Game
             for (var i = 0; i < entry.Slots.Length; i++)
             {
                 var slot = entry.Slots[i];
-                var color = darken ? Color.Lerp(tunnelDark, slot.Color, tunnelShade) : slot.Color;
+                var color = Color.Lerp(tunnelDark, slot.Color, tunnelShade);
                 color.a = slot.Color.a * opacity;
                 slot.Faded.SetColor(BaseColor, color);
                 renderer.SetPropertyBlock(slot.Faded, i);
             }
         }
 
-        private static Entry Create(Renderer renderer)
+        private Entry Create(Renderer renderer)
         {
             var originals = renderer.sharedMaterials;
             var outlineOnly = originals.Length > 0;
@@ -121,60 +124,65 @@ namespace CatExpress.Game
                 OutlineOnly = outlineOnly
             };
 
-            try
+            for (var i = 0; i < originals.Length; i++)
             {
-                for (var i = 0; i < originals.Length; i++)
-                {
-                    entry.Slots[i] = new Slot();
-                    var source = originals[i];
-                    if (source == null)
-                        continue;
-
-                    if (outlineOnly)
-                    {
-                        var outlineMat = new Material(source);
-                        entry.FadeMaterials[i] = outlineMat;
-                        outlineMat.SetOverrideTag("RenderType", "Transparent");
-                        outlineMat.renderQueue = (int)RenderQueue.Transparent - 1;
-                        outlineMat.SetInt(SrcBlend, (int)BlendMode.SrcAlpha);
-                        outlineMat.SetInt(DstBlend, (int)BlendMode.OneMinusSrcAlpha);
-                        outlineMat.SetInt(ZWrite, 0);
-                        continue;
-                    }
-
-                    var shaderName = source.shader.name;
-                    var tcp = shaderName.StartsWith("Toony Colors Pro 2/Hybrid Shader 2", StringComparison.Ordinal);
-                    var urp = shaderName == "Universal Render Pipeline/Lit" || shaderName == "Universal Render Pipeline/Unlit";
-                    if ((!tcp && !urp) || !source.HasProperty(BaseColor))
-                        throw new NotSupportedException($"Cannot fade material {source.name} with shader {shaderName}.");
-
-                    var material = new Material(source);
-                    entry.FadeMaterials[i] = material;
-                    material.SetOverrideTag("RenderType", "Transparent");
-                    material.renderQueue = (int)RenderQueue.Transparent;
-                    material.SetInt(SrcBlend, (int)(tcp ? BlendMode.One : BlendMode.SrcAlpha));
-                    material.SetInt(DstBlend, (int)BlendMode.OneMinusSrcAlpha);
-                    material.SetInt(ZWrite, 0);
-                    if (tcp)
-                        material.EnableKeyword("_ALPHAPREMULTIPLY_ON");
-                    else
-                    {
-                        if (material.HasProperty(Surface)) material.SetFloat(Surface, 1f);
-                        if (material.HasProperty(Blend)) material.SetFloat(Blend, 0f);
-                        if (material.HasProperty(SrcBlendAlpha)) material.SetInt(SrcBlendAlpha, (int)BlendMode.One);
-                        if (material.HasProperty(DstBlendAlpha)) material.SetInt(DstBlendAlpha, (int)BlendMode.OneMinusSrcAlpha);
-                        material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                        material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-                        material.SetShaderPassEnabled("DepthOnly", false);
-                    }
-                }
-            }
-            catch
-            {
-                DestroyMaterials(entry.FadeMaterials);
-                throw;
+                entry.Slots[i] = new Slot();
+                if (originals[i] != null)
+                    entry.FadeMaterials[i] = FadeClone(originals[i], outlineOnly);
             }
             return entry;
+        }
+
+        private Material FadeClone(Material source, bool outline)
+        {
+            if (clones.TryGetValue((source, outline), out var clone))
+                return clone;
+
+            clone = outline ? CreateOutlineClone(source) : CreatePaintClone(source);
+            clones.Add((source, outline), clone);
+            return clone;
+        }
+
+        private static Material CreateOutlineClone(Material source)
+        {
+            var material = new Material(source);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = (int)RenderQueue.Transparent - 1;
+            material.SetInt(SrcBlend, (int)BlendMode.SrcAlpha);
+            material.SetInt(DstBlend, (int)BlendMode.OneMinusSrcAlpha);
+            material.SetInt(ZWrite, 0);
+            return material;
+        }
+
+        private static Material CreatePaintClone(Material source)
+        {
+            var shaderName = source.shader.name;
+            var tcp = shaderName.StartsWith("Toony Colors Pro 2/Hybrid Shader 2", StringComparison.Ordinal);
+            var urp = shaderName == "Universal Render Pipeline/Lit" || shaderName == "Universal Render Pipeline/Unlit";
+            if ((!tcp && !urp) || !source.HasProperty(BaseColor))
+                throw new NotSupportedException($"Cannot fade material {source.name} with shader {shaderName}.");
+
+            var material = new Material(source);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = (int)RenderQueue.Transparent;
+            material.SetInt(SrcBlend, (int)(tcp ? BlendMode.One : BlendMode.SrcAlpha));
+            material.SetInt(DstBlend, (int)BlendMode.OneMinusSrcAlpha);
+            material.SetInt(ZWrite, 0);
+            if (tcp)
+            {
+                material.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+            }
+            else
+            {
+                if (material.HasProperty(Surface)) material.SetFloat(Surface, 1f);
+                if (material.HasProperty(Blend)) material.SetFloat(Blend, 0f);
+                if (material.HasProperty(SrcBlendAlpha)) material.SetInt(SrcBlendAlpha, (int)BlendMode.One);
+                if (material.HasProperty(DstBlendAlpha)) material.SetInt(DstBlendAlpha, (int)BlendMode.OneMinusSrcAlpha);
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+                material.SetShaderPassEnabled("DepthOnly", false);
+            }
+            return material;
         }
 
         private static void Capture(Renderer renderer, Entry entry)
@@ -217,13 +225,14 @@ namespace CatExpress.Game
             {
                 if (pair.Key != null && pair.Value.Fading)
                     Restore(pair.Key, pair.Value);
-                DestroyMaterials(pair.Value.FadeMaterials);
             }
             entries.Clear();
+            DestroyMaterials(clones.Values);
+            clones.Clear();
             disposed = true;
         }
 
-        private static void DestroyMaterials(Material[] materials)
+        private static void DestroyMaterials(IEnumerable<Material> materials)
         {
             foreach (var material in materials)
             {

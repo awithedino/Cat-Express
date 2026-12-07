@@ -20,7 +20,6 @@ namespace CatExpress.Tests
     public sealed class TutorialViewsPlayModeTests
     {
         private const string OverlayPath = "Assets/CatExpress/Prefabs/UI/Tutorial/TutorialOverlay.prefab";
-        private const string StagePath = "Assets/CatExpress/Prefabs/UI/MochiStage.prefab";
         private const string TransitionPath = "Assets/CatExpress/Prefabs/UI/Flow/TransitionScreen.prefab";
         private const float ViewTimeout = 3f;
 
@@ -31,7 +30,6 @@ namespace CatExpress.Tests
         private TutorialDimView dim;
         private PointerHandView hand;
         private MochiBubbleView bubble;
-        private MochiStage stage;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -61,7 +59,6 @@ namespace CatExpress.Tests
         public IEnumerator TearDown()
         {
             if (overlay != null) Object.Destroy(overlay);
-            if (stage != null) Object.Destroy(stage.gameObject);
             if (ownedEventSystem != null) Object.Destroy(ownedEventSystem);
             yield return AppFlowPlayModeTests.CleanUpFlow();
         }
@@ -147,12 +144,7 @@ namespace CatExpress.Tests
         [UnityTest]
         public IEnumerator BubbleReceivesClicksShowsItsHintAndReleasesInputOnHide()
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(StagePath);
-            Assert.That(prefab, Is.Not.Null, StagePath);
-            var prefabStage = prefab.GetComponent<MochiStage>();
-            Assert.That(prefabStage, Is.Not.Null);
-            stage = Object.Instantiate(prefabStage);
-            Find<MochiAvatarView>().Bind(stage);
+            var image = Part<RawImage>(Part<MochiAvatarView>(bubble, "avatar"), "image");
             var group = Part<CanvasGroup>(bubble, "group");
             var hint = Part<TMP_Text>(bubble, "hint");
             var placement = Part<RectTransform>(bubble, "placement");
@@ -164,7 +156,7 @@ namespace CatExpress.Tests
             yield return WaitFor(() => group.alpha == 1f, "The bubble did not finish fading in.");
             Assert.That(group.blocksRaycasts, Is.True);
             Assert.That(group.interactable, Is.True);
-            Assert.That(stage.Current, Is.EqualTo(MochiAction.TalkPointUpRight));
+            AppFlowPlayModeTests.AssertMochiPose(bubble, MochiAction.TalkPointUpRight);
 
             var center = RectTransformUtility.WorldToScreenPoint(null, placement.TransformPoint(placement.rect.center));
             var pointer = PointerAt(center);
@@ -186,14 +178,14 @@ namespace CatExpress.Tests
 
             bubble.HideText();
             yield return WaitFor(() => group.alpha == 0f, "The dialogue did not finish fading out.");
-            Assert.That(stage.IsShowing, Is.True);
+            Assert.That(image.isActiveAndEnabled, Is.True, "Mochi stays while the dialogue text is hidden.");
             bubble.ShowProud("Good Job!");
-            Assert.That(stage.Current, Is.EqualTo(MochiAction.ToastProudHands));
+            AppFlowPlayModeTests.AssertMochiPose(bubble, MochiAction.ToastProudHands);
             yield return WaitFor(() => group.alpha == 1f, "The proud bubble did not finish fading in.");
             bubble.Hide();
             Assert.That(group.blocksRaycasts, Is.False);
             Assert.That(group.interactable, Is.False);
-            yield return WaitFor(() => !stage.IsShowing, "Hiding the bubble did not release the Mochi stage.");
+            yield return WaitFor(() => !image.enabled && image.texture == null, "Hiding the bubble did not clear the Mochi image.");
             Assert.That(bubble.IsVisible, Is.False);
         }
 

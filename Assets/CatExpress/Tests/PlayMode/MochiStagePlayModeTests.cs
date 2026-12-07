@@ -42,6 +42,10 @@ namespace CatExpress.Tests
             var bubble = Object.Instantiate(bubblePrefab, canvas.transform, false);
             view = bubble.GetComponent<MochiAvatarView>();
             Assert.That(view, Is.Not.Null);
+            // The bubble ships with the 2D poses; without them its avatar uses the 3D stage these tests cover.
+            var serialized = new SerializedObject(view);
+            serialized.FindProperty("poseSet").objectReferenceValue = null;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
             view.Bind(stage);
 
             stageCamera = stage.GetComponentInChildren<Camera>(true);
@@ -258,6 +262,7 @@ namespace CatExpress.Tests
                 confetti.GetComponent<ParticleSystemRenderer>().enabled = false;
 
             var serialized = new SerializedObject(view);
+            serialized.Update();
             serialized.FindProperty("fullBody").boolValue = true;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 

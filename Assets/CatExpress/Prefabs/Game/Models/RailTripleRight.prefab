@@ -81,16 +81,24 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2100000, guid: 2b313e49100446d4ca0c3f2634f51678, type: 2}
     - target: {fileID: 762956833722096071, guid: 496275e6c205a92479e9dad3a6f79d0e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 762956833722096071, guid: 496275e6c205a92479e9dad3a6f79d0e, type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 
       objectReference: {fileID: 2100000, guid: f9c6301f01973614a97bc2a504fc704a, type: 2}
+    - target: {fileID: 1257994680886589534, guid: 496275e6c205a92479e9dad3a6f79d0e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1257994680886589534, guid: 496275e6c205a92479e9dad3a6f79d0e, type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 
       objectReference: {fileID: 2100000, guid: f9c6301f01973614a97bc2a504fc704a, type: 2}
     - target: {fileID: 1264956405122015426, guid: 496275e6c205a92479e9dad3a6f79d0e, type: 3}
       propertyPath: m_CastShadows
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1264956405122015426, guid: 496275e6c205a92479e9dad3a6f79d0e, type: 3}
       propertyPath: m_ReceiveShadows
@@ -136,6 +144,10 @@ PrefabInstance:
       propertyPath: m_Materials.Array.data[0]
       value: 
       objectReference: {fileID: 2100000, guid: 2b313e49100446d4ca0c3f2634f51678, type: 2}
+    - target: {fileID: 3988267645083823349, guid: 496275e6c205a92479e9dad3a6f79d0e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3988267645083823349, guid: 496275e6c205a92479e9dad3a6f79d0e, type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 
@@ -221,6 +233,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2100000, guid: 2b313e49100446d4ca0c3f2634f51678, type: 2}
     - target: {fileID: 6686363141455532786, guid: 496275e6c205a92479e9dad3a6f79d0e, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6686363141455532786, guid: 496275e6c205a92479e9dad3a6f79d0e, type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 
       objectReference: {fileID: 2100000, guid: f9c6301f01973614a97bc2a504fc704a, type: 2}
@@ -230,7 +246,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7180774648771825826, guid: 496275e6c205a92479e9dad3a6f79d0e, type: 3}
       propertyPath: m_CastShadows
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7180774648771825826, guid: 496275e6c205a92479e9dad3a6f79d0e, type: 3}
       propertyPath: m_ReceiveShadows

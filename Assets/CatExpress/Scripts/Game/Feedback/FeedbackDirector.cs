@@ -65,12 +65,14 @@ namespace CatExpress.Game.Feedback
         {
             controller.EventDispatched += OnEvent;
             controller.TickCompleted += OnTick;
+            board.LidPopped += OnLidPopped;
         }
 
         private void OnDisable()
         {
             controller.EventDispatched -= OnEvent;
             controller.TickCompleted -= OnTick;
+            board.LidPopped -= OnLidPopped;
             ResetAttempt();
             current = null;
         }
@@ -93,6 +95,15 @@ namespace CatExpress.Game.Feedback
         }
 
         private void OnTick(Simulation simulation) => SyncSimulation();
+
+        private void OnLidPopped(Vector3 position, float carScale)
+        {
+            if (ReducedMotion)
+                return;
+
+            steam.PopBurst(position, carScale, 5);
+            sparkles.Emit(position, 6);
+        }
 
         private void OnEvent(SimEvent e)
         {

@@ -4,7 +4,7 @@ namespace CatExpress.Game
 {
     public sealed class StationView : MonoBehaviour
     {
-        [SerializeField, Tooltip("Platform renderer tinted to match the current station request.")]
+        [SerializeField, Tooltip("Platform deck renderer, drawn in the neutral deck colour.")]
         private Renderer platform;
         [SerializeField, Tooltip("Platform model, scaled independently of passengers.")]
         private Transform platformModel;
@@ -22,23 +22,31 @@ namespace CatExpress.Game
         private float usableWidth = 0.92f;
         [SerializeField, Range(0.3f, 1.2f), Tooltip("Share of the platform depth the seats may use.")]
         private float usableDepth = 1.1f;
-        [SerializeField, Tooltip("Outer bolster colour of the plush cat beds.")]
-        private Color cushionColor = new Color(1.00f, 0.96f, 0.89f, 1f);
-        [SerializeField, Tooltip("Warm cream base of the recessed inner mattress inside each cat bed.")]
-        private Color cushionInnerBaseColor = new Color(0.93f, 0.88f, 0.80f, 1f);
-        [SerializeField, Range(0f, 1f), Tooltip("How much of the station coat tint blends into the recessed inner bed.")]
-        private float cushionInnerTintShare = 0.28f;
-        [SerializeField, Range(0f, 1f), Tooltip("How far the stitched paw print blends from the inner bed colour toward the station deck colour.")]
-        private float pawPrintTintShare = 0.58f;
-        [SerializeField, Range(0f, 1f), Tooltip("Reduces the brighter station deck tint to match the train paint under game lighting.")]
-        private float coatBrightness = 0.70f;
+        [SerializeField, Tooltip("Neutral colour of the deck, the same for every station.")]
+        private Color deckColor = new Color32(0xF4, 0xEE, 0xDD, 0xFF);
+        [SerializeField, Tooltip("Colour sign behind the platform, a child of the platform model; hidden while the station is closed.")]
+        private GameObject sign;
+        [SerializeField, Tooltip("Sign face tinted with the station's coat.")]
+        private Renderer signPanel;
+        [SerializeField, Tooltip("Quad on the sign face that shows the coat emblem.")]
+        private Renderer signEmblem;
+        [SerializeField, Tooltip("Emblem materials in coat order, the same list the train cars use.")]
+        private Material[] emblemMaterials;
+        [SerializeField, Range(0.3f, 1f), Tooltip("Reduces the brighter sign tint to match the train paint under game lighting.")]
+        private float signBrightness = 0.70f;
+        [SerializeField, Range(0.3f, 1f), Tooltip("Shade of the coat on the outer ring of each cat seat.")]
+        private float seatRimShade = 0.90f;
+        [SerializeField, Tooltip("Light centre of each cat seat, so a cat of the same coat stays readable.")]
+        private Color seatCentreColor = new Color32(0xFF, 0xF8, 0xEC, 0xFF);
+        [SerializeField, Range(0f, 1f), Tooltip("How far the stitched paw print blends from the seat centre toward the coat.")]
+        private float pawPrintTintShare = 0.60f;
         [SerializeField, Min(0.05f), Tooltip("Duration of the squash-and-bounce when a cat lands on its cushion.")]
         private float catLandDuration = 0.28f;
         [SerializeField, Min(0.05f), Tooltip("Duration of the staggered pop-in when a new station request opens.")]
         private float openPopInDuration = 0.30f;
         [SerializeField, Min(0.05f), Tooltip("Duration of the dip-and-flash phase when Station Bell swaps an open station.")]
         private float swapDipDuration = 0.16f;
-        [SerializeField, Min(0.05f), Tooltip("Duration of the deck colour fade when a station closes with no further requests.")]
+        [SerializeField, Min(0.05f), Tooltip("Duration of the settle when a station closes with no further requests.")]
         private float closedSettleDuration = 0.34f;
         [SerializeField, Tooltip("Optional inverted-hull outline renderer shown when this station is qualified for Treat.")]
         private Renderer highlightOutline;
@@ -65,9 +73,9 @@ namespace CatExpress.Game
         private Vector3 basePlatformScale;
         private bool initialized;
         private Color previousColor;
-        private Color targetDeckColor;
-        private Color currentDisplayedDeckColor;
-        private Color transitionFromDeckColor;
+        private Color targetCoat;
+        private Color displayedCoat;
+        private Color transitionFromCoat;
         private int previousRequired = -1;
         private int previousHave = -1;
         private bool previousHighlighted;
@@ -78,6 +86,20 @@ namespace CatExpress.Game
         private float swapDipElapsed = 10f;
         private float closedSettleElapsed = 10f;
         private float sleepClock;
+        private Color tintedSeatCoat;
+        private bool seatsNeedTint;
+
+        /// <summary>Shows the emblem of a coat on the colour sign.</summary>
+        public void SetEmblem(int coat)
+        {
+            Require(signEmblem, nameof(signEmblem));
+            if (emblemMaterials == null || emblemMaterials.Length == 0)
+                throw new System.InvalidOperationException($"StationView.emblemMaterials is empty on {name}.");
+
+            var material = emblemMaterials[EmblemIndex.For(coat, emblemMaterials.Length)];
+            if (signEmblem.sharedMaterial != material)
+                signEmblem.sharedMaterial = material;
+        }
 
         /// <summary>True while a station swap or open pop-in transition is playing.</summary>
         public bool IsSwapAnimating => swapDipElapsed < swapDipDuration || openPopElapsed < openPopInDuration;
@@ -102,6 +124,12 @@ namespace CatExpress.Game
             platformModel.localPosition = basePlatformPos + platformModel.parent.InverseTransformVector(deckCenter - platform.bounds.center);
             basePlatformScale = platformModel.localScale;
             basePlatformPos = platformModel.localPosition;
+            if (sign != null && depth > 0f)
+            {
+                var signScale = sign.transform.localScale;
+                signScale.z /= depth;
+                sign.transform.localScale = signScale;
+            }
         }
 
         public Vector3 Spot(int index, int required)
@@ -157,15 +185,14 @@ namespace CatExpress.Game
                 completed == previousCompleted && (!completed || Mathf.Approximately(completedProgress, previousCompletedProgress)))
                 return;
 
-            var deckColor = required > 0 ? color * coatBrightness : color;
-            deckColor.a = color.a;
-
             if (!initialized)
             {
+                Require(sign, nameof(sign));
+                Require(signPanel, nameof(signPanel));
                 initialized = true;
-                targetDeckColor = deckColor;
-                currentDisplayedDeckColor = deckColor;
-                transitionFromDeckColor = deckColor;
+                targetCoat = color;
+                displayedCoat = color;
+                transitionFromCoat = color;
                 openPopElapsed = openPopInDuration;
                 swapDipElapsed = swapDipDuration;
                 closedSettleElapsed = closedSettleDuration;
@@ -175,7 +202,7 @@ namespace CatExpress.Game
             {
                 if (!completed && previousCompleted)
                 {
-                    transitionFromDeckColor = currentDisplayedDeckColor;
+                    transitionFromCoat = displayedCoat;
                     swapDipElapsed = swapDipDuration;
                     if (required > 0)
                     {
@@ -194,7 +221,7 @@ namespace CatExpress.Game
                 else if (!completed && !previousCompleted && required > 0 && previousRequired > 0 &&
                          (color != previousColor || required != previousRequired))
                 {
-                    transitionFromDeckColor = currentDisplayedDeckColor;
+                    transitionFromCoat = displayedCoat;
                     if (ReducedMotion)
                     {
                         swapDipElapsed = swapDipDuration;
@@ -223,7 +250,7 @@ namespace CatExpress.Game
                         seatLandElapsed[i] = catLandDuration;
                 }
 
-                targetDeckColor = deckColor;
+                targetCoat = color;
             }
 
             var rebuildSeats = required != previousRequired || have != previousHave || color != previousColor ||
@@ -249,11 +276,6 @@ namespace CatExpress.Game
 
                 var size = SeatWidth(required);
                 var seats = StationSeats.Offsets(required, columnPitch, rowPitch);
-                var innerColor = Color.Lerp(cushionInnerBaseColor, deckColor, cushionInnerTintShare);
-                innerColor.a = cushionColor.a;
-                var pawColor = Color.Lerp(innerColor, deckColor, pawPrintTintShare);
-                pawColor.a = cushionColor.a;
-
                 for (var i = 0; i < markers.Count; i++)
                 {
                     var marker = markers[i];
@@ -265,8 +287,9 @@ namespace CatExpress.Game
                     marker.transform.localScale = Vector3.one * size;
                     marker.ShowResting(i < have);
                     marker.Tint(color);
-                    marker.TintCushion(cushionColor, innerColor, pawColor);
                 }
+
+                seatsNeedTint = true;
             }
 
             ApplyVisualPose(ReducedMotion);
@@ -283,6 +306,7 @@ namespace CatExpress.Game
 
             var reducedMotion = ReducedMotion;
             var dirty = false;
+            var breathing = false;
 
             if (swapDipElapsed < swapDipDuration)
             {
@@ -316,12 +340,14 @@ namespace CatExpress.Game
                 if (!reducedMotion)
                 {
                     sleepClock += dt;
-                    dirty = true;
+                    breathing = true;
                 }
             }
 
             if (dirty)
                 ApplyVisualPose(reducedMotion);
+            else if (breathing)
+                ApplySeats(reducedMotion, Mathf.Min(previousHave, previousRequired));
         }
 
         private void ApplyVisualPose(bool reducedMotion)
@@ -329,7 +355,7 @@ namespace CatExpress.Game
             if (properties == null)
                 properties = new MaterialPropertyBlock();
 
-            var displayedDeckColor = targetDeckColor;
+            var coat = targetCoat;
             var platformScaleMul = Vector3.one;
             var platformOffsetY = 0f;
 
@@ -340,8 +366,8 @@ namespace CatExpress.Game
                 platformOffsetY = donePose.OffsetY;
                 if (donePose.GlowBoost > 0f)
                 {
-                    displayedDeckColor = Color.Lerp(targetDeckColor, Color.white, donePose.GlowBoost);
-                    displayedDeckColor.a = targetDeckColor.a;
+                    coat = Color.Lerp(targetCoat, Color.white, donePose.GlowBoost);
+                    coat.a = targetCoat.a;
                 }
             }
             else if (previousRequired > 0 && swapDipElapsed < swapDipDuration)
@@ -350,27 +376,26 @@ namespace CatExpress.Game
                 var dipPose = StationTransitionMath.EvaluateDonePlatform(dipT, reducedMotion);
                 platformScaleMul = dipPose.ScaleMul;
                 platformOffsetY = dipPose.OffsetY;
-                displayedDeckColor = Color.Lerp(transitionFromDeckColor, Color.white, dipPose.GlowBoost);
-                displayedDeckColor.a = targetDeckColor.a;
+                coat = Color.Lerp(transitionFromCoat, Color.white, dipPose.GlowBoost);
+                coat.a = targetCoat.a;
             }
             else if (previousRequired > 0 && openPopElapsed < openPopInDuration)
             {
                 var openPose = StationTransitionMath.EvaluateOpenPopIn(openPopElapsed, openPopInDuration, 0, Mathf.Max(1, previousRequired), reducedMotion);
                 platformScaleMul = openPose.PlatformScaleMul;
                 platformOffsetY = openPose.PlatformOffsetY;
-                displayedDeckColor = Color.Lerp(transitionFromDeckColor, targetDeckColor, openPose.ColorBlend);
+                coat = Color.Lerp(transitionFromCoat, targetCoat, openPose.ColorBlend);
             }
             else if (previousRequired == 0 && closedSettleElapsed < closedSettleDuration)
             {
                 var closedPose = StationTransitionMath.EvaluateClosedSettle(closedSettleElapsed, closedSettleDuration);
                 platformScaleMul = closedPose.PlatformScaleMul;
                 platformOffsetY = closedPose.PlatformOffsetY;
-                displayedDeckColor = Color.Lerp(transitionFromDeckColor, targetDeckColor, closedPose.ColorBlend);
+                coat = Color.Lerp(transitionFromCoat, targetCoat, closedPose.ColorBlend);
             }
 
-            currentDisplayedDeckColor = displayedDeckColor;
-            properties.SetColor(BaseColor, displayedDeckColor);
-            platform.SetPropertyBlock(properties);
+            displayedCoat = coat;
+            ApplyColours(coat);
 
             if (platformModel != null)
             {
@@ -378,7 +403,50 @@ namespace CatExpress.Game
                 platformModel.localPosition = basePlatformPos + new Vector3(0f, platformOffsetY, 0f);
             }
 
+            ApplySeats(reducedMotion, previousRequired);
+        }
+
+        // The deck stays neutral; the coat shows on the sign and the seat rings, which carry the flashes and blends.
+        private void ApplyColours(Color coat)
+        {
+            SharedColorMaterials.Apply(platform, deckColor);
+
+            var open = previousRequired > 0;
+            if (sign.activeSelf != open)
+                sign.SetActive(open);
+
+            if (!open)
+                return;
+
+            var transient = coat != targetCoat;
+            var lit = coat * signBrightness;
+            lit.a = coat.a;
+            if (transient)
+            {
+                properties.SetColor(BaseColor, lit);
+                signPanel.SetPropertyBlock(properties);
+            }
+            else
+            {
+                SharedColorMaterials.Apply(signPanel, lit);
+            }
+
+            if (!seatsNeedTint && coat == tintedSeatCoat)
+                return;
+
+            seatsNeedTint = false;
+            tintedSeatCoat = coat;
+            var rim = coat * seatRimShade;
+            rim.a = coat.a;
+            var paw = Color.Lerp(seatCentreColor, coat, pawPrintTintShare);
+            paw.a = seatCentreColor.a;
             for (var i = 0; i < previousRequired && i < markers.Count; i++)
+                markers[i].TintCushion(rim, seatCentreColor, paw, transient);
+        }
+
+        private void ApplySeats(bool reducedMotion, int count)
+        {
+            for (var i = 0; i < count && i < markers.Count; i++)
             {
                 var marker = markers[i];
                 if (marker == null)
@@ -447,6 +515,12 @@ namespace CatExpress.Game
         {
             while (seatLandElapsed.Count < required)
                 seatLandElapsed.Add(catLandDuration);
+        }
+
+        private void Require(Object value, string field)
+        {
+            if (value == null)
+                throw new System.InvalidOperationException($"StationView.{field} is not set on {name}.");
         }
 
         private static bool ReducedMotion => AppFlow.IsSessionActive && AppFlow.ReducedMotion;

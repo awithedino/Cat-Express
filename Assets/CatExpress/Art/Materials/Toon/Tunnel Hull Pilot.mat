@@ -25,7 +25,10 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Width: 0.0145
+    - _DstBlend: 0
+    - _SrcBlend: 1
+    - _Width: 0.01
+    - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.1254902, g: 0.10980392, b: 0.12941177, a: 1}
+    - _BaseColor: {r: 0.3529412, g: 0.30588236, b: 0.33333334, a: 1}
   m_BuildTextureStacks: []

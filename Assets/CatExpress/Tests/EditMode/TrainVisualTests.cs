@@ -144,20 +144,27 @@ namespace CatExpress.Tests
         }
 
         [Test]
-        public void WorldAndOutlineSettings_EnableSmaaAndWatertightWidth()
+        public void WorldAndOutlineSettings_MobileUrpAndWatertightWidth()
         {
-            var renderer = AssetDatabase.LoadAssetAtPath<ScriptableObject>(RendererAssetPath);
-            Assert.That(renderer, Is.Not.Null, RendererAssetPath);
-            var rendererSo = new SerializedObject(renderer);
-            Assert.That(rendererSo.FindProperty("postProcessData").objectReferenceValue, Is.Not.Null,
-                "the renderer needs PostProcessData for SMAA");
+            var urp = AssetDatabase.LoadAssetAtPath<ScriptableObject>(UrpAssetPath);
+            Assert.That(urp, Is.Not.Null, UrpAssetPath);
+            var urpSo = new SerializedObject(urp);
+            Assert.IsFalse(urpSo.FindProperty("m_SupportsHDR").boolValue, "URP disables HDR on mobile");
+            Assert.AreEqual(2, urpSo.FindProperty("m_MSAA").intValue, "URP uses 2x MSAA on mobile");
+            Assert.AreEqual(1024, urpSo.FindProperty("m_MainLightShadowmapResolution").intValue, "URP uses 1024px shadow map");
+            Assert.IsFalse(urpSo.FindProperty("m_SoftShadowsSupported").boolValue, "URP disables soft shadows on mobile");
 
             var outlineMaterial = AssetDatabase.LoadAssetAtPath<Material>(OutlineMaterialPath);
             Assert.That(outlineMaterial, Is.Not.Null, OutlineMaterialPath);
-            Assert.AreEqual(0.0145f, outlineMaterial.GetFloat("_Width"), 0.001f);
+            Assert.AreEqual(0.010f, outlineMaterial.GetFloat("_Width"), 0.001f);
 
             var cameraPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoardCameraPrefabPath);
             Assert.That(cameraPrefab, Is.Not.Null, BoardCameraPrefabPath);
+            var camera = cameraPrefab.GetComponent<Camera>();
+            Assert.That(camera, Is.Not.Null, "BoardCamera.prefab has Camera");
+            Assert.IsFalse(camera.allowHDR, "BoardCamera disables HDR");
+            Assert.IsTrue(camera.allowMSAA, "BoardCamera keeps MSAA enabled");
+
             var foundCameraData = false;
             foreach (var component in cameraPrefab.GetComponentsInChildren<Component>(true))
             {
@@ -171,8 +178,8 @@ namespace CatExpress.Tests
                     continue;
 
                 foundCameraData = true;
-                Assert.IsTrue(pp.boolValue, "BoardCamera renders post processing");
-                Assert.AreEqual(2, aa.intValue, "BoardCamera uses SMAA (SubpixelMorphologicalAntiAliasing)");
+                Assert.IsFalse(pp.boolValue, "BoardCamera disables unused post processing");
+                Assert.AreEqual(0, aa.intValue, "BoardCamera disables SMAA in favor of 2x MSAA");
             }
 
             Assert.IsTrue(foundCameraData, "BoardCamera.prefab has UniversalAdditionalCameraData");
@@ -217,9 +224,7 @@ namespace CatExpress.Tests
                 var bodySlot = curled.FindPropertyRelative("bodySlot").intValue;
                 Assert.That(body, Is.Not.Null);
 
-                var block = new MaterialPropertyBlock();
-                body.GetPropertyBlock(block, bodySlot);
-                var actual = block.GetColor("_BaseColor");
+                var actual = CatExpress.Game.SharedColorMaterials.ReadColor(body, bodySlot);
                 Assert.AreEqual(orange.r, actual.r, 1e-3f);
                 Assert.AreEqual(orange.g, actual.g, 1e-3f);
                 Assert.AreEqual(orange.b, actual.b, 1e-3f);
@@ -396,6 +401,31 @@ namespace CatExpress.Tests
         }
 
         [Test]
+        public void StationView_SetDepth_KeepsSignScaleUniform()
+        {
+            var stationPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(StationPrefabPath);
+            Assert.That(stationPrefab, Is.Not.Null, StationPrefabPath);
+
+            var instance = Object.Instantiate(stationPrefab);
+            try
+            {
+                var station = instance.GetComponent<StationView>();
+                Assert.That(station, Is.Not.Null);
+                var sign = (GameObject)new SerializedObject(station).FindProperty("sign").objectReferenceValue;
+                Assert.That(sign, Is.Not.Null, "Station.sign");
+
+                station.SetDepth(2f);
+                var lossy = sign.transform.lossyScale;
+                Assert.AreEqual(lossy.x, lossy.y, 1e-3f, "Sign lossyScale X and Y should stay equal after SetDepth.");
+                Assert.AreEqual(lossy.y, lossy.z, 1e-3f, "Sign lossyScale Y and Z should stay equal after SetDepth.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
         public void BoardView_EscapingTrain_PacksCarriagesCloserAndHidesCouplers()
         {
             var boardPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoardPrefabPath);
@@ -434,11 +464,312 @@ namespace CatExpress.Tests
                 Assert.IsTrue(engineView.gameObject.activeSelf && firstCar.gameObject.activeSelf);
                 var escapedHitchGap = Vector3.Distance(engineView.RearHitch, firstCar.FrontHitch);
                 Assert.Less(escapedHitchGap, parkedHitchGap * 0.5f, "Carriages pack tight behind the escaping engine.");
+                Assert.Greater(escapedHitchGap, 0.01f, "Escaped engine keeps a visible breathing gap before the first carriage.");
+                if (cars.childCount >= 3)
+                {
+                    var secondCar = cars.GetChild(2).GetComponent<TrainCarView>();
+                    var escapedCarGap = Vector3.Distance(firstCar.RearHitch, secondCar.FrontHitch);
+                    Assert.Less(escapedCarGap, escapedHitchGap, "Carriage-to-carriage packs tighter than engine-to-first-carriage.");
+                }
             }
             finally
             {
                 Object.DestroyImmediate(instance);
             }
+        }
+
+        [TestCase(TrainCarPrefabPath)]
+        [TestCase(TrainEngineLongPrefabPath)]
+        public void Gdd3_3_EngineRunningGearAndGlassKeepOneToneOnEveryCoat(string prefabPath)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            Assert.That(prefab, Is.Not.Null, prefabPath);
+            var board = AssetDatabase.LoadAssetAtPath<GameObject>(BoardPrefabPath).GetComponent<BoardView>();
+            var palette = new SerializedObject(board).FindProperty("palette");
+
+            var instance = Object.Instantiate(prefab);
+            try
+            {
+                var car = instance.GetComponent<TrainCarView>();
+                var so = new SerializedObject(car);
+                var metal = Renderers(so, "engineMetalParts");
+                var glass = Renderers(so, "engineGlassParts");
+                var bold = Renderers(so, "engineBoldPaint");
+                CollectionAssert.AreEquivalent(new[] { "Chassis", "Wheels", "Chimney" }, metal.ConvertAll(r => r.name), prefabPath);
+                CollectionAssert.AreEquivalent(new[] { "Windshield" }, glass.ConvertAll(r => r.name), prefabPath);
+                CollectionAssert.AreEquivalent(new[] { "Roof", "NoseCap" }, bold.ConvertAll(r => r.name), prefabPath);
+
+                var metalColor = so.FindProperty("engineMetalColor").colorValue;
+                var glassColor = so.FindProperty("engineGlassColor").colorValue;
+                for (var coat = 0; coat < palette.arraySize; coat++)
+                {
+                    var color = palette.GetArrayElementAtIndex(coat).colorValue;
+                    car.SetCoat(coat, color);
+                    foreach (var part in metal)
+                        AssertTint(metalColor, part, $"coat {coat} {part.name}");
+                    foreach (var part in glass)
+                        AssertTint(glassColor, part, $"coat {coat} {part.name}");
+                    foreach (var part in bold)
+                        AssertTint(TrainCarView.BoldTone(color), part, $"coat {coat} {part.name}");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
+        public void BoardView_EmptyCarriageStaysOpaqueAndTunnelsStillFade()
+        {
+            var boardPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoardPrefabPath);
+            Assert.That(boardPrefab, Is.Not.Null, BoardPrefabPath);
+
+            var issues = new List<ValidationIssue>();
+            var doc = LevelReader.Read(File.ReadAllText("Assets/CatExpress/Data/Levels/lvl-0017.json"), issues);
+            var sim = new Simulation(doc.Def, ReferenceLayout.ComputePaired(doc.Def), treatBoosters: 1);
+            var instance = Object.Instantiate(boardPrefab);
+            try
+            {
+                var board = instance.GetComponent<BoardView>();
+                board.Build(sim);
+
+                var treated = false;
+                for (var i = 0; i < sim.Stations.Count && !treated; i++)
+                    treated = sim.UseTreat(i);
+                Assert.IsTrue(treated, "Treat pulls cats into an open station.");
+
+                board.Draw(sim);
+                var empties = 0;
+                foreach (var car in instance.GetComponentsInChildren<TrainCarView>(false))
+                {
+                    if (!car.ShowsEmpty)
+                        continue;
+
+                    empties++;
+                    Assert.IsFalse(IsFaded(car), $"{car.name}: an empty carriage on open track is opaque");
+                }
+                Assert.Greater(empties, 0);
+
+                var faded = false;
+                for (var t = 0; t < 900 && !faded; t++)
+                {
+                    foreach (var train in sim.Trains)
+                    {
+                        if (train.State == TrainState.Idle)
+                            sim.Tap(train.Id);
+                    }
+                    board.CaptureTick(sim);
+                    sim.Tick();
+                    board.Draw(sim);
+                    foreach (var car in instance.GetComponentsInChildren<TrainCarView>(false))
+                        faded |= IsFaded(car);
+                }
+                Assert.IsTrue(faded, "A car in a tunnel mouth or the cat house still fades.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
+        public void Gdd8_CarriageLidFollowsTheHopTickAndStandsOpenWhenAlreadyEmpty()
+        {
+            var boardPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoardPrefabPath);
+            var issues = new List<ValidationIssue>();
+            var doc = LevelReader.Read(File.ReadAllText("Assets/CatExpress/Data/Levels/lvl-0017.json"), issues);
+            var sim = new Simulation(doc.Def, ReferenceLayout.ComputePaired(doc.Def), treatBoosters: 1);
+            var instance = Object.Instantiate(boardPrefab);
+            GameObject late = null;
+            try
+            {
+                var board = instance.GetComponent<BoardView>();
+                var popCount = 0;
+                board.LidPopped += (_, __) => popCount++;
+                board.Build(sim);
+
+                var treated = false;
+                for (var i = 0; i < sim.Stations.Count && !treated; i++)
+                    treated = sim.UseTreat(i);
+                Assert.IsTrue(treated, "Treat pulls cats into an open station.");
+
+                board.Draw(sim);
+                var emptied = ActiveCarriages(instance, empty: true);
+                Assert.Greater(emptied.Count, 0);
+                foreach (var car in emptied)
+                {
+                    Assert.Less(car.LidOpen, 0.01f, $"{car.name}: the cap starts seated on the hop tick");
+                    Assert.IsTrue(car.LidVisible, $"{car.name}: cap stays visible on the hop tick");
+                }
+                foreach (var car in ActiveCarriages(instance, empty: false))
+                {
+                    Assert.AreEqual(0f, car.LidOpen, $"{car.name}: a cat keeps the cap seated");
+                    Assert.IsTrue(car.LidVisible, $"{car.name}: a cat keeps the cap visible");
+                }
+
+                for (var t = 0; t < 8; t++)
+                {
+                    board.CaptureTick(sim);
+                    sim.Tick();
+                }
+                board.Draw(sim);
+                Assert.AreEqual(emptied.Count, popCount, "LidPopped fires once per newly emptied carriage.");
+                foreach (var car in ActiveCarriages(instance, empty: true))
+                {
+                    Assert.That(car.LidOpen, Is.GreaterThan(0f).And.LessThan(1f), $"{car.name}: half way through pop");
+                    Assert.IsTrue(car.LidVisible, $"{car.name}: cap stays visible while popping");
+                }
+
+                for (var t = 0; t < 22; t++)
+                {
+                    board.CaptureTick(sim);
+                    sim.Tick();
+                }
+                board.Draw(sim);
+                Assert.AreEqual(emptied.Count, popCount, "LidPopped does not refire once finished.");
+                foreach (var car in ActiveCarriages(instance, empty: true))
+                {
+                    Assert.AreEqual(1f, car.LidOpen, $"{car.name}: pop finishes");
+                    Assert.IsFalse(car.LidVisible, $"{car.name}: cap disappears after popping");
+                }
+
+                // A view built after the hops have landed has no record of them.
+                late = Object.Instantiate(boardPrefab);
+                var lateBoard = late.GetComponent<BoardView>();
+                var latePopCount = 0;
+                lateBoard.LidPopped += (_, __) => latePopCount++;
+                lateBoard.Build(sim);
+                var alreadyEmpty = ActiveCarriages(late, empty: true);
+                Assert.Greater(alreadyEmpty.Count, 0);
+                Assert.AreEqual(0, latePopCount, "Already-empty carriages do not fire LidPopped at load.");
+                foreach (var car in alreadyEmpty)
+                {
+                    Assert.AreEqual(1f, car.LidOpen, $"{car.name}: empty at load is finished");
+                    Assert.IsFalse(car.LidVisible, $"{car.name}: empty at load hides the cap");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+                if (late != null)
+                    Object.DestroyImmediate(late);
+            }
+        }
+
+        private static List<TrainCarView> ActiveCarriages(GameObject board, bool empty)
+        {
+            var list = new List<TrainCarView>();
+            foreach (var car in board.GetComponentsInChildren<TrainCarView>(false))
+            {
+                if (car.name.StartsWith("Carriage") && car.ShowsEmpty == empty)
+                    list.Add(car);
+            }
+            return list;
+        }
+
+        [Test]
+        public void Gdd19_CouplerNormalsPointOutOfTheHoseWithoutARecalculation()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/CatExpress/Prefabs/Game/TrainCoupler.prefab");
+            var instance = Object.Instantiate(prefab);
+            try
+            {
+                var coupler = instance.GetComponent<TrainCouplerView>();
+                coupler.UpdateCurve(new Vector3(0f, 0.3f, 0f), Vector3.forward, new Vector3(0.2f, 0.3f, 0.5f),
+                    Vector3.back, 0.05f, 0.04f);
+                var mesh = instance.GetComponentInChildren<MeshFilter>().sharedMesh;
+                var vertices = mesh.vertices;
+                var normals = mesh.normals;
+                var radial = new SerializedObject(coupler).FindProperty("radialSegments").intValue;
+                var rings = (vertices.Length - 2) / radial;
+                for (var ring = 0; ring < rings; ring++)
+                {
+                    var centre = Vector3.zero;
+                    for (var j = 0; j < radial; j++)
+                        centre += vertices[ring * radial + j] / radial;
+                    for (var j = 0; j < radial; j++)
+                    {
+                        var index = ring * radial + j;
+                        Assert.AreEqual(1f, normals[index].magnitude, 0.001f, $"normal {index}");
+                        Assert.Greater(Vector3.Dot(normals[index], (vertices[index] - centre).normalized), 0.5f,
+                            $"normal {index} points out");
+                    }
+                }
+                var first = vertices.Length - 2;
+                Assert.Less(Vector3.Dot(normals[first], vertices[radial * (rings - 1)] - vertices[0]), 0f, "start cap");
+                Assert.Greater(Vector3.Dot(normals[first + 1], vertices[radial * (rings - 1)] - vertices[0]), 0f, "end cap");
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
+        public void Gdd19_FadingCarsShareOneCloneForEachSourceMaterial()
+        {
+            var source = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            var first = GameObject.CreatePrimitive(PrimitiveType.Cube).GetComponent<MeshRenderer>();
+            var second = GameObject.CreatePrimitive(PrimitiveType.Cube).GetComponent<MeshRenderer>();
+            var opacity = new RollingStockOpacity();
+            try
+            {
+                first.sharedMaterial = source;
+                second.sharedMaterial = source;
+                opacity.Set(first, 0.5f);
+                opacity.Set(second, 0.25f);
+                var clone = first.sharedMaterial;
+                Assert.AreNotSame(source, clone);
+                Assert.AreSame(clone, second.sharedMaterial);
+
+                opacity.Set(first, 1f);
+                Assert.AreSame(source, first.sharedMaterial);
+                Assert.AreSame(clone, second.sharedMaterial, "the other car is still fading");
+
+                opacity.Dispose();
+                Assert.AreSame(source, second.sharedMaterial);
+                Assert.IsTrue(clone == null, "the shared clone is destroyed");
+            }
+            finally
+            {
+                opacity.Dispose();
+                Object.DestroyImmediate(first.gameObject);
+                Object.DestroyImmediate(second.gameObject);
+                Object.DestroyImmediate(source);
+            }
+        }
+
+        private static bool IsFaded(TrainCarView car)
+        {
+            foreach (var renderer in car.GetComponentsInChildren<MeshRenderer>(false))
+            {
+                // RollingStockOpacity creates transparent fade clones; SharedColorMaterials creates opaque runtime tint clones.
+                foreach (var material in renderer.sharedMaterials)
+                {
+                    if (material != null && !AssetDatabase.Contains(material) && !SharedColorMaterials.IsTintMaterial(material))
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        private static List<Renderer> Renderers(SerializedObject so, string field)
+        {
+            var property = so.FindProperty(field);
+            Assert.That(property, Is.Not.Null, field);
+            var list = new List<Renderer>();
+            for (var i = 0; i < property.arraySize; i++)
+                list.Add((Renderer)property.GetArrayElementAtIndex(i).objectReferenceValue);
+            return list;
+        }
+
+        private static void AssertTint(Color expected, Renderer renderer, string message)
+        {
+            var actual = CatExpress.Game.SharedColorMaterials.ReadColor(renderer, 0);
+            Assert.AreEqual(expected.r, actual.r, 1e-3f, message);
+            Assert.AreEqual(expected.g, actual.g, 1e-3f, message);
+            Assert.AreEqual(expected.b, actual.b, 1e-3f, message);
         }
     }
 }

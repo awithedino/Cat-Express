@@ -72,6 +72,33 @@ namespace CatExpress.Game.Feedback
             EmitDueBursts(0f);
         }
 
+        /// <summary>Emits a short radial puff ring when a carriage cap pops off.</summary>
+        public void PopBurst(Vector3 position, float carScale, int count = 5)
+        {
+            if (steam == null || config == null || count <= 0)
+                return;
+
+            steam.gameObject.SetActive(true);
+            var radialSpeed = carScale * 1.15f;
+            var upSpeed = carScale * 0.95f;
+            var size = carScale * config.PuffSizeScale * 0.85f;
+            var lifetime = config.PuffLifetime * 0.65f;
+            var phase = Random.value * Mathf.PI * 2f;
+
+            for (var i = 0; i < count; i++)
+            {
+                var angle = phase + i * (Mathf.PI * 2f / count);
+                var outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                steam.Emit(new ParticleSystem.EmitParams
+                {
+                    position = position + outward * (carScale * 0.08f),
+                    velocity = outward * radialSpeed + Vector3.up * upSpeed,
+                    startSize = size,
+                    startLifetime = lifetime
+                }, 1);
+            }
+        }
+
         public void Clear()
         {
             schedule.Clear();

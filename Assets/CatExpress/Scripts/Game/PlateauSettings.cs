@@ -66,6 +66,10 @@ namespace CatExpress.Game
         private Color lipColor = new Color(0.72f, 0.88f, 0.45f);
         [SerializeField, Tooltip("Dark grass at the foot of a cliff.")]
         private Color footColor = new Color(0.36f, 0.54f, 0.27f);
+        [SerializeField, Range(0f, 1f), Tooltip("Share of the foot colour in the mountain's verge band; the rest is grass.")]
+        private float vergeFootShare = 0.5f;
+        [SerializeField, Range(0f, 1f), Tooltip("Share of the rock colour in the mountain's scree band; the rest is foot.")]
+        private float screeRockShare = 0.5f;
         [SerializeField, Range(0.3f, 0.99f), Tooltip("Surface normal height below which a cliff band shows rock instead of grass.")]
         private float rockBelowNormalY = 0.93f;
         [SerializeField, Range(0.5f, 1f), Tooltip("Share of the cliff height above which the bright grass lip starts.")]
@@ -97,6 +101,8 @@ namespace CatExpress.Game
         public Color RockColor => rockColor;
         public Color LipColor => lipColor;
         public Color FootColor => footColor;
+        public Color VergeColor => Color.Lerp(grassColor, footColor, vergeFootShare);
+        public Color ScreeColor => Color.Lerp(footColor, rockColor, screeRockShare);
         public float RockBelowNormalY => rockBelowNormalY;
         public float LipFromShare => lipFromShare;
         public float FootToShare => footToShare;

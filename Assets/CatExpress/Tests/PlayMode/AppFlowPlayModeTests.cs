@@ -127,12 +127,12 @@ namespace CatExpress.Tests
             var sim = PlayLostAttempt(game);
 
             Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(AppFlow.Economy.MaxHearts));
-            Assert.That(Find<MochiStage>().Current, Is.EqualTo(MochiAction.ReviveCoverMouth));
+            AssertMochiPose(Find<MochiOutcomePanel>(), MochiAction.ReviveCoverMouth);
             var giveUp = ButtonNamed("GiveUp");
             giveUp.onClick.Invoke();
             giveUp.onClick.Invoke();
             Assert.That(AppFlow.Economy.Hearts, Is.EqualTo(AppFlow.Economy.MaxHearts - 1));
-            Assert.That(Find<MochiStage>().Current, Is.EqualTo(MochiAction.LoseSitAndCry));
+            AssertMochiPose(Find<MochiOutcomePanel>(), MochiAction.LoseSitAndCry);
             Assert.That(ButtonNamed("Action").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Restart"));
             ButtonNamed("Action").onClick.Invoke();
             yield return WaitForScene("Game");
@@ -502,12 +502,9 @@ namespace CatExpress.Tests
             Assert.That(camera.WorldToViewportPoint(sections.Last().position).x, Is.GreaterThanOrEqualTo(1f));
 
             var paintRenderer = Part<Renderer>(cars[0], "enginePaint", 0);
-            var paintBlock = new MaterialPropertyBlock();
-            var baseColor = Shader.PropertyToID("_BaseColor");
             Color ReadPaint()
             {
-                paintRenderer.GetPropertyBlock(paintBlock, 0);
-                return paintBlock.GetColor(baseColor);
+                return SharedColorMaterials.ReadColor(paintRenderer, 0);
             }
 
             float ViewportX() => camera.WorldToViewportPoint(train.position).x;
@@ -672,6 +669,16 @@ namespace CatExpress.Tests
             var value = (T)(index >= 0 ? property.GetArrayElementAtIndex(index) : property).objectReferenceValue;
             Assert.That(value, Is.Not.Null, owner.name + "." + field);
             return value;
+        }
+
+        /// <summary>The player sees the pose's illustration on the owner's Mochi avatar.</summary>
+        internal static void AssertMochiPose(Component owner, MochiAction pose)
+        {
+            var avatar = Part<MochiAvatarView>(owner, "avatar");
+            var image = Part<RawImage>(avatar, "image");
+            var poses = Part<MochiPoseSet>(avatar, "poseSet");
+            Assert.That(image.isActiveAndEnabled, Is.True, $"Mochi is hidden; expected {pose}.");
+            Assert.That(image.texture, Is.SameAs(poses.GetTexture(pose)), pose.ToString());
         }
 
         internal static void UseSave(ISaveService save)

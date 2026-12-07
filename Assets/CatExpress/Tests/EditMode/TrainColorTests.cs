@@ -15,8 +15,8 @@ namespace CatExpress.Tests
     public class TrainColorTests
     {
         private const string BoardPrefab = "Assets/CatExpress/Prefabs/Game/Board.prefab";
-        private const string StationBakeSpec = "Assets/CatExpress/Art/Textures/Palettes/StationPlatform.asset";
-        private const double MaxDeckAgainstRoof = 6;
+        private const string StationPrefab = "Assets/CatExpress/Prefabs/Game/Station.prefab";
+        private const double MaxSignAgainstRoof = 6;
         private const int Loop = 0;
         private const int Yard = 1;
         // Greys of the baked train ladder (up-facing paint 1.0, sides, underside), as the sRGB texture holds them.
@@ -112,41 +112,74 @@ namespace CatExpress.Tests
             }
         }
 
-        private static (double R, double G, double B) StationDeckPaint()
+        private static (double R, double G, double B) StationSignPaint()
         {
-            var spec = AssetDatabase.LoadAssetAtPath<ScriptableObject>(StationBakeSpec);
-            Assert.That(spec, Is.Not.Null, StationBakeSpec);
-            // The deck is the 'blue' mask region of the platform bake (checked against a render: deck pixels = tint x this paint).
-            var rgba = (uint)new SerializedObject(spec).FindProperty("blue.rgba").intValue;
-            return ((rgba & 255) / 255.0, ((rgba >> 8) & 255) / 255.0, ((rgba >> 16) & 255) / 255.0);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(StationPrefab);
+            Assert.That(prefab, Is.Not.Null, StationPrefab);
+            var panel = (Renderer)new SerializedObject(prefab.GetComponent<StationView>()).FindProperty("signPanel").objectReferenceValue;
+            Assert.That(panel, Is.Not.Null, "Station.signPanel");
+            var material = panel.sharedMaterial;
+            Assert.That(!material.HasProperty("_BaseMap") || material.GetTexture("_BaseMap") == null, Is.True,
+                "a texture on the sign face would shift the coat colour");
+            var paint = material.GetColor("_BaseColor");
+            return (paint.r, paint.g, paint.b);
         }
 
         [Test]
-        public void Gdd3_3_EachStationDeckIsTheSameColourAsTheRoofOfItsCoat()
+        public void Gdd3_3_EachStationSignIsTheSameColourAsTheRoofOfItsCoat()
         {
-            var paint = StationDeckPaint();
+            var paint = StationSignPaint();
             for (var coat = 0; coat < Palette.Length; coat++)
             {
-                var deck = ColorMetrics.Multiply(Palette[coat], paint);
-                Assert.That(ColorMetrics.DeltaE76(deck, Palette[coat]), Is.LessThanOrEqualTo(MaxDeckAgainstRoof),
-                    $"coat {coat}: the baked deck paint must be neutral white so the tint is the roof colour");
+                var sign = ColorMetrics.Multiply(Palette[coat], paint);
+                Assert.That(ColorMetrics.DeltaE76(sign, Palette[coat]), Is.LessThanOrEqualTo(MaxSignAgainstRoof),
+                    $"coat {coat}: the sign face must be neutral white so the tint is the roof colour");
             }
         }
 
         [Test]
-        public void Gdd3_3_EachStationDeckIsNearestToItsOwnCoatAndNoOther()
+        public void Gdd5_3_EveryStationWearsItsCoatOnTheSignAndKeepsANeutralDeck()
         {
-            var paint = StationDeckPaint();
-            for (var coat = 0; coat < Palette.Length; coat++)
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(StationPrefab);
+            var board = AssetDatabase.LoadAssetAtPath<GameObject>(BoardPrefab).GetComponent<BoardView>();
+            var palette = new SerializedObject(board).FindProperty("palette");
+            for (var coat = 0; coat < palette.arraySize; coat++)
             {
-                var deck = ColorMetrics.Multiply(Palette[coat], paint);
-                var own = ColorMetrics.DeltaE76(deck, Palette[coat]);
-                for (var other = 0; other < Palette.Length; other++)
+                var instance = UnityEngine.Object.Instantiate(prefab);
+                try
                 {
-                    if (other != coat)
-                        Assert.That(ColorMetrics.DeltaE76(deck, Palette[other]), Is.GreaterThan(own), $"deck {coat} looks more like coat {other}");
+                    var station = instance.GetComponent<StationView>();
+                    var so = new SerializedObject(station);
+                    var deck = (Renderer)so.FindProperty("platform").objectReferenceValue;
+                    var panel = (Renderer)so.FindProperty("signPanel").objectReferenceValue;
+                    var sign = (GameObject)so.FindProperty("sign").objectReferenceValue;
+                    var deckColor = so.FindProperty("deckColor").colorValue;
+                    var brightness = so.FindProperty("signBrightness").floatValue;
+                    var color = palette.GetArrayElementAtIndex(coat).colorValue;
+
+                    station.SetEmblem(coat);
+                    station.Draw(color, 3, 0);
+                    Assert.IsTrue(sign.activeSelf, $"coat {coat}: an open station shows its sign");
+                    AssertTint(color * brightness, panel, $"coat {coat} sign");
+                    AssertTint(deckColor, deck, $"coat {coat} deck");
+
+                    station.Draw(Color.gray, 0, 0);
+                    Assert.IsFalse(sign.activeSelf, $"coat {coat}: a closed station hides its sign");
+                    AssertTint(deckColor, deck, $"coat {coat} closed deck");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(instance);
                 }
             }
+        }
+
+        private static void AssertTint(Color expected, Renderer renderer, string message)
+        {
+            var actual = CatExpress.Game.SharedColorMaterials.ReadColor(renderer);
+            Assert.AreEqual(expected.r, actual.r, 1e-3f, message);
+            Assert.AreEqual(expected.g, actual.g, 1e-3f, message);
+            Assert.AreEqual(expected.b, actual.b, 1e-3f, message);
         }
 
         [TestCase(0, 5, 0)]

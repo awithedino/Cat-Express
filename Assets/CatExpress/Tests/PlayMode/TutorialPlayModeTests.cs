@@ -108,7 +108,7 @@ namespace CatExpress.Tests
             Assert.That(sim.TreatBoosters, Is.EqualTo(simTreat));
 
             yield return WaitForStep(tutorial, TutorialStep.GoodJob);
-            Assert.That(Find<MochiStage>().Current, Is.EqualTo(MochiAction.ToastProudHands));
+            AppFlowPlayModeTests.AssertMochiPose(bubble, MochiAction.ToastProudHands);
             Assert.That(bubble.IsVisible, Is.True);
             AssertBoosters(hud, false);
             Assert.That(game.HoldResult, Is.True);

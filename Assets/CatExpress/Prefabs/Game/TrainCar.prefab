@@ -25,8 +25,8 @@ Transform:
   m_GameObject: {fileID: 173333974913957820}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.00337088, y: -0.057739303, z: -0.0002773929}
-  m_LocalScale: {x: 1.0025593, y: 1.0025593, z: 1.0025593}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6588663160929175885}
@@ -77,31 +77,65 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5c28c009fa9d5aa4d9f9f8922150fb70, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  body: {fileID: 3330561178421229183}
-  carriageRoof: {fileID: 6561375093078538078}
+  body: {fileID: 4778199562095532959}
+  carriageRoof: {fileID: 762166901375379423}
+  lidHinge: {fileID: 3275511459414877526}
+  lidOpenAngle: 110
+  lidOpenCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  lidOpenTicks: 15
+  lidPopLift: 0.36
+  lidPopPeakScale: 1.22
+  lidPopTilt: 14
   cab: {fileID: 7848899150018728041}
   carriage: {fileID: 173333974913957820}
   enginePaint:
   - {fileID: 2798027869417116142}
   engineBoldPaint:
   - {fileID: 5449438664686075273}
-  - {fileID: 6995916954517896733}
   - {fileID: 3504445552891272597}
-  - {fileID: 5054472330293714835}
-  - {fileID: 3950303484911843901}
-  - {fileID: 3433631962347597643}
   engineLightPaint:
   - {fileID: 8234808535281575484}
   - {fileID: 8748394806131392687}
+  engineLightColor: {r: 1, g: 0.9529412, b: 0.8392157, a: 1}
+  engineMetalParts:
+  - {fileID: 3950303484911843901}
+  - {fileID: 3433631962347597643}
+  - {fileID: 6995916954517896733}
+  engineMetalColor: {r: 0.20392157, g: 0.2, b: 0.23137255, a: 1}
+  engineGlassParts:
+  - {fileID: 5054472330293714835}
+  engineGlassColor: {r: 0.17254902, g: 0.22745098, b: 0.2901961, a: 1}
   emblems:
-  - {fileID: 6671838998256545891}
+  - {fileID: 3206991957368415937}
   emblemMaterials:
   - {fileID: 2100000, guid: 0d6bdc06e7770714780f0467e7cd5a7e, type: 2}
   - {fileID: 2100000, guid: 39c0dab31f5171744929b2cc4469c42c, type: 2}
   - {fileID: 2100000, guid: 74879c4e6d395964a8fb07121bf205b0, type: 2}
   - {fileID: 2100000, guid: 501f0356a55f80e418c7cee2782e2eae, type: 2}
   - {fileID: 2100000, guid: 7c47848115b0edb4bb803264d56d5518, type: 2}
-  emptyOpacity: 0.3
   engineHitch: 0.46
   carriageHitch: 0.44
   steamAnchor: {fileID: 0}
@@ -184,15 +218,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7088437099949554785, guid: 9834c76a0f8f9674fbcab67c8856d457, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.0026340187
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7088437099949554785, guid: 9834c76a0f8f9674fbcab67c8856d457, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.05746457
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7088437099949554785, guid: 9834c76a0f8f9674fbcab67c8856d457, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.00027671456
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7088437099949554785, guid: 9834c76a0f8f9674fbcab67c8856d457, type: 3}
       propertyPath: m_LocalRotation.w
@@ -227,24 +261,29 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 9834c76a0f8f9674fbcab67c8856d457, type: 3}
---- !u!23 &3330561178421229183 stripped
+--- !u!23 &762166901375379423 stripped
 MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 1659587999208522579, guid: 9834c76a0f8f9674fbcab67c8856d457, type: 3}
+  m_CorrespondingSourceObject: {fileID: 3720904590650610419, guid: 9834c76a0f8f9674fbcab67c8856d457, type: 3}
   m_PrefabInstance: {fileID: 4120949518723429676}
   m_PrefabAsset: {fileID: 0}
---- !u!23 &6561375093078538078 stripped
+--- !u!23 &3206991957368415937 stripped
 MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 7079133197016564338, guid: 9834c76a0f8f9674fbcab67c8856d457, type: 3}
+  m_CorrespondingSourceObject: {fileID: 1563043676608336877, guid: 9834c76a0f8f9674fbcab67c8856d457, type: 3}
+  m_PrefabInstance: {fileID: 4120949518723429676}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &3275511459414877526 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1460425845217071226, guid: 9834c76a0f8f9674fbcab67c8856d457, type: 3}
+  m_PrefabInstance: {fileID: 4120949518723429676}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &4778199562095532959 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 8898865402238611123, guid: 9834c76a0f8f9674fbcab67c8856d457, type: 3}
   m_PrefabInstance: {fileID: 4120949518723429676}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &6588663160929175885 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7088437099949554785, guid: 9834c76a0f8f9674fbcab67c8856d457, type: 3}
-  m_PrefabInstance: {fileID: 4120949518723429676}
-  m_PrefabAsset: {fileID: 0}
---- !u!23 &6671838998256545891 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 7325016801740211535, guid: 9834c76a0f8f9674fbcab67c8856d457, type: 3}
   m_PrefabInstance: {fileID: 4120949518723429676}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &5031153796966165228

@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from terrain_common import HERE, make_mesh, render_views, reset_scene, write_asset
+from terrain_common import HERE, SLOTS, make_mesh, render_views, reset_scene, write_asset
 
 
 FIELD = -0.07
@@ -26,14 +26,20 @@ SHELF = (-2.10, 3.50, 1.767, 3.850)
 HOUSE = (2.74, 2.45, 3.24, 2.95)
 WIDE_HALF_WIDTH = 4.20
 LEVELS = HERE.parents[2] / "Assets" / "CatExpress" / "Data" / "Levels"
+# Mountain-only blend bands for the curved foot (PlateauSettings mixes the matching game colours). TunnelDark stays last.
+SLOTS["Verge"] = tuple((a + b) / 2 for a, b in zip(SLOTS["Grass"], SLOTS["Foot"]))
+SLOTS["Scree"] = tuple((a + b) / 2 for a, b in zip(SLOTS["Foot"], SLOTS["Rock"]))
+SLOTS["TunnelDark"] = SLOTS.pop("TunnelDark")
 ART = [
     # Z, height, core left/right, side run, depth relief, height relief, incoming slot.
     (1.045, FIELD, -1.86, 2.75, .74, .00, .000, "Grass"),
-    (1.075, -.055, -1.86, 2.75, .73, .00, .003, "Grass"),
-    (1.132,  .025, -1.86, 2.75, .72, .02, .012, "Foot"),
-    (1.200,  .145, -1.87, 2.75, .70, .04, .030, "Foot"),
-    (1.285,  .300, -1.87, 2.75, .67, .08, .069, "Rock"),
-    (1.370,  .470, -1.87, 2.75, .63, .12, .078, "Rock"),
+    # The foot bends up out of the field on an ease-in curve before the rock face.
+    (1.117, -.058, -1.86, 2.75, .73, .01, .001, "Grass"),
+    (1.189, -.022, -1.86, 2.75, .72, .04, .008, "Grass"),
+    (1.261,  .038, -1.87, 2.75, .70, .07, .018, "Verge"),
+    (1.333,  .122, -1.87, 2.75, .67, .09, .030, "Foot"),
+    (1.405,  .230, -1.87, 2.75, .63, .11, .043, "Scree"),
+    (1.432,  .430, -1.87, 2.75, .61, .12, .052, "Rock"),
     (1.460,  .650, -1.87, 2.75, .59, .13, .059, "Rock"),
     (1.530,  .752, -1.85, 2.75, .57, .10, .043, "Rock"),
     (1.615,  .801, -1.83, 2.75, .54, .09, .024, "Rock"),
@@ -45,9 +51,9 @@ ART = [
     (3.090, TERRACE, *ROUND2_SHELF[:2], .49, .00, .000, "Grass"),
     (ROUND2_SHELF[3], TERRACE, *ROUND2_SHELF[:2], .51, .00, .000, "Grass"),
     (3.474, .820, -1.79, 2.70, .51, .00, .010, "Grass"),
-    (3.522, .925, -1.83, 2.61, .53, .03, .033, "Foot"),
-    (3.600, 1.143, -1.86, 2.46, .54, .06, .064, "Rock"),
-    (3.675, 1.409, -1.89, 2.26, .54, .07, .080, "Rock"),
+    (3.522, .925, -1.83, 2.61, .53, .03, .033, "Verge"),
+    (3.600, 1.143, -1.86, 2.46, .54, .06, .064, "Foot"),
+    (3.675, 1.409, -1.89, 2.26, .54, .07, .080, "Scree"),
     (3.760, 1.563, -1.92, 2.09, .53, .09, .087, "Rock"),
     (3.884, 1.781, -1.94, 1.99, .50, .11, .082, "Rock"),
     (4.008, 1.963, -1.92, 1.93, .47, .12, .077, "Rock"),
@@ -203,7 +209,7 @@ def build():
             for i in range(samples):
                 faces.append((prev[i], prev[i + 1], ring[i + 1], ring[i]))
                 edge_faces = min(i, samples - 1 - i)
-                slots.append("Foot" if edge_faces < 3 and slot == "Rock" else slot)
+                slots.append("Foot" if edge_faces < 3 and slot in ("Rock", "Scree") else slot)
         rings.append(ring)
 
     # Close the volume just under the field so the feathered ground edge cannot overlap its underside.
