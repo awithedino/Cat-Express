@@ -91,7 +91,8 @@ namespace CatExpress.Game
         public event Action<BoosterType, bool> BoosterArmedChanged;
         public event Action<int, int> AutoplayTapped;
 
-        private bool Frozen => pendingExit != null || IsPaused || TutorialHold || previewingOutcome;
+        private bool IsCraneAnimating => board != null && board.IsCraneAnimating;
+        private bool Frozen => pendingExit != null || IsPaused || TutorialHold || previewingOutcome || IsCraneAnimating;
         private bool CanOpenSettings => CurrentSimulation != null && !CurrentSimulation.Ended &&
             !Frozen && !AppFlow.IsTransitioning && !hud.ResultVisible && !hud.SettingsOpen && !hud.HasOpenPopup;
 
@@ -748,8 +749,16 @@ namespace CatExpress.Game
 
         public void AdvanceFrame(double seconds)
         {
-            if (CurrentSimulation == null || Frozen || AppFlow.IsTransitioning)
+            if (CurrentSimulation == null || pendingExit != null || IsPaused || TutorialHold || previewingOutcome || AppFlow.IsTransitioning)
                 return;
+
+            if (IsCraneAnimating)
+            {
+                board.TickCraneCarry(seconds, CurrentSimulation);
+                board.Draw(CurrentSimulation, 1f);
+                RefreshHud();
+                return;
+            }
 
             if (feedbackRemaining > 0)
             {
@@ -848,6 +857,8 @@ namespace CatExpress.Game
                         break;
                     case SimEventKind.CraneLifted:
                         attemptInteracted = true;
+                        if (autoplay == null)
+                            board.StartCraneCarry(cue.Subject, CurrentSimulation);
                         if (appSession && autoplay == null)
                             AppFlow.SpendBooster(BoosterType.Crane);
                         break;

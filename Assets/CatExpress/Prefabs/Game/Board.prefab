@@ -250,6 +250,7 @@ MonoBehaviour:
   highlightBodyMaskMaterial: {fileID: 2100000, guid: 41c8da668113dd24e88c9122c124a59f, type: 2}
   highlightOutlineMaskMaterial: {fileID: 2100000, guid: c471f393b4b27124fb8c3c51190e4499, type: 2}
   highlightDimMaterial: {fileID: 2100000, guid: c3fbc6c45a671c24587b1787dc30269d, type: 2}
+  craneHandPrefab: {fileID: 2440415131724922228, guid: dc011e66e78eff340aa6226c46c69e71, type: 3}
   plateauSettings:
     height: 0.5
     rampDepth: 32
@@ -275,11 +276,13 @@ MonoBehaviour:
     shoulderBlend: 14
     gridStep: 4
     fieldHalfExtent: 30
-    fieldColor: {r: 0.498, g: 0.69, b: 0.412, a: 1}
-    grassColor: {r: 0.537, g: 0.729, b: 0.416, a: 1}
+    fieldColor: {r: 0.44, g: 0.64, b: 0.34, a: 1}
+    grassColor: {r: 0.58, g: 0.78, b: 0.42, a: 1}
     rockColor: {r: 0.56, g: 0.48, b: 0.41, a: 1}
-    lipColor: {r: 0.7, g: 0.855, b: 0.545, a: 1}
+    lipColor: {r: 0.76, g: 0.9, b: 0.54, a: 1}
     footColor: {r: 0.26, g: 0.41, b: 0.235, a: 1}
+    rockShadowColor: {r: 0.56, g: 0.43, b: 0.34, a: 1}
+    lipRimColor: {r: 0.92, g: 0.98, b: 0.72, a: 0.35}
     vergeFootShare: 0.5
     screeRockShare: 0.5
     rockBelowNormalY: 0.93
@@ -350,6 +353,18 @@ MonoBehaviour:
     terraceHeight: 0.87
     heightCell: 0.04
     maxDressingSlope: 28
+    terrainMaterial: {fileID: 2100000, guid: a9c8237d5f3c53346a76013eb9b66e76, type: 2}
+    rockMaterial: {fileID: 2100000, guid: 3b3927390c2269b459ebfa209e77a1ce, type: 2}
+    mountainDecorMinZ: 3.92
+    mountainDecorMaxZ: 4.65
+    mountainDecorHalfWidth: 2.6
+    mountainMaxSlopeDecor: 72
+    mountainSlopeSink: 0.03
+    mountainTreeCount: 8
+    mountainBushCount: 10
+    mountainRockCount: 12
+    mountainGrassCount: 14
+    mountainFlowerCount: 8
   loopSign:
     prefab: {fileID: 21754641366390044, guid: cc99890be6bde744493b550d1b137cca, type: 3}
     gap: 10

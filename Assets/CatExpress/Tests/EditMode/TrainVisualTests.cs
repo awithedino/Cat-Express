@@ -426,6 +426,48 @@ namespace CatExpress.Tests
         }
 
         [Test]
+        public void BoardView_MountainBackDressing_PopulatesBehindUpperTunnelsDeterministically()
+        {
+            var boardPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoardPrefabPath);
+            Assert.That(boardPrefab, Is.Not.Null, BoardPrefabPath);
+
+            var issues = new List<ValidationIssue>();
+            var doc = LevelReader.Read(File.ReadAllText("Assets/CatExpress/Data/Levels/lvl-0017.json"), issues);
+            var sim = new Simulation(doc.Def, ReferenceLayout.ComputePaired(doc.Def));
+            var instance = Object.Instantiate(boardPrefab);
+            try
+            {
+                var board = instance.GetComponent<BoardView>();
+                board.Build(sim);
+                var firstPositions = CollectBackDressingPositions(instance.transform.Find("Attempt/Terrain/Dressing"));
+                Assert.GreaterOrEqual(firstPositions.Count, 5, "Expected multiple dressing pieces behind the upper tunnels.");
+
+                board.Build(sim);
+                var secondPositions = CollectBackDressingPositions(instance.transform.Find("Attempt/Terrain/Dressing"));
+                Assert.AreEqual(firstPositions.Count, secondPositions.Count);
+                for (var i = 0; i < firstPositions.Count; i++)
+                    Assert.LessOrEqual(Vector3.Distance(firstPositions[i], secondPositions[i]), 1e-4f, $"Dressing item {i} moved across rebuild.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        private static List<Vector3> CollectBackDressingPositions(Transform dressing)
+        {
+            Assert.That(dressing, Is.Not.Null, "Attempt/Terrain/Dressing");
+            var list = new List<Vector3>();
+            for (var i = 0; i < dressing.childCount; i++)
+            {
+                var pos = dressing.GetChild(i).position;
+                if (pos.z > 3.9f)
+                    list.Add(pos);
+            }
+            return list;
+        }
+
+        [Test]
         public void BoardView_EscapingTrain_PacksCarriagesCloserAndHidesCouplers()
         {
             var boardPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoardPrefabPath);
@@ -737,6 +779,59 @@ namespace CatExpress.Tests
                 Object.DestroyImmediate(first.gameObject);
                 Object.DestroyImmediate(second.gameObject);
                 Object.DestroyImmediate(source);
+            }
+        }
+
+        [Test]
+        public void BoardView_CraneLiftedTrain_StaysVisibleAndCarriesToUpperLoop()
+        {
+            var boardPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(BoardPrefabPath);
+            Assert.That(boardPrefab, Is.Not.Null, BoardPrefabPath);
+
+            var issues = new List<ValidationIssue>();
+            var doc = LevelReader.Read(File.ReadAllText("Assets/CatExpress/Data/Levels/lvl-0017.json"), issues);
+            var sim = new Simulation(doc.Def, ReferenceLayout.ComputePaired(doc.Def), craneBoosters: 1);
+            var instance = Object.Instantiate(boardPrefab);
+            try
+            {
+                var board = instance.GetComponent<BoardView>();
+                board.Build(sim);
+
+                var train = sim.Trains[0];
+                var attempt = instance.transform.Find("Attempt");
+                var cars = attempt.Find($"Trains/Train{train.Id}/Cars");
+                var engineView = cars.GetChild(0).GetComponent<TrainCarView>();
+                var startY = engineView.transform.position.y;
+
+                Assert.That(sim.ArmCrane(), Is.True);
+                Assert.That(sim.Tap(train.Id), Is.EqualTo(TapResult.CraneLifted));
+                Assert.That(train.State, Is.EqualTo(TrainState.Loop));
+
+                board.StartCraneCarry(train.Id, sim);
+                Assert.IsTrue(board.IsCraneAnimating, "Crane carry animation starts active.");
+
+                var lastCarryPos = Vector3.zero;
+                var sawCarry = false;
+                for (var step = 0; step < 80 && board.IsCraneAnimating; step++)
+                {
+                    board.TickCraneCarry(0.05, sim);
+                    board.Draw(sim);
+                    for (var c = 0; c < cars.childCount; c++)
+                        Assert.IsTrue(cars.GetChild(c).gameObject.activeSelf, $"Car {c} vanished at carry step {step}.");
+                    lastCarryPos = engineView.transform.position;
+                    sawCarry = true;
+                }
+
+                Assert.IsTrue(sawCarry);
+                Assert.IsFalse(board.IsCraneAnimating, "Crane carry finished and cleaned up within 4 s.");
+
+                board.Draw(sim);
+                Assert.Greater(engineView.transform.position.y, startY + 0.1f, "Lifted train moved up onto the upper loop plateau.");
+                Assert.Less(Vector3.Distance(lastCarryPos, engineView.transform.position), 0.35f, "Landing on loop stays continuous after release.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
             }
         }
 

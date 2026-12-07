@@ -15,16 +15,16 @@ MonoBehaviour:
   sourceMask: {fileID: 2800000, guid: 30fbfc7e384411745b00758e76770460, type: 3}
   red:
     serializedVersion: 2
-    rgba: 4289048241
+    rgba: 4285563544
   green:
     serializedVersion: 2
-    rgba: 4288584076
+    rgba: 4286942356
   blue:
     serializedVersion: 2
-    rgba: 4285951072
+    rgba: 4284244843
   neutral:
     serializedVersion: 2
-    rgba: 4287864221
+    rgba: 4284576647
   linework:
     serializedVersion: 2
     rgba: 4280228381
@@ -32,3 +32,6 @@ MonoBehaviour:
   lineworkCutoff: 9
   valuePower: 0.56
   outputPath: Assets/CatExpress/Art/Textures/Baked/TunnelStone.png
+  paintedParts: []
+  sideGray: 0.7
+  undersideGray: 0.45

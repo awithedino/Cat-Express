@@ -1,0 +1,6 @@
+Grab.png
+size:780,932
+filter:Linear,Linear
+tay3
+bounds:2,2,776,927
+offsets:2,16,778,943

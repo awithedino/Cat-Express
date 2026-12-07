@@ -25,6 +25,8 @@ namespace CatExpress.Game
         private float pitch = 58f;
         [SerializeField, Min(1f), Tooltip("Distance from the camera to the board origin along its view direction, in world units.")]
         private float distance = 18f;
+        [SerializeField, Tooltip("World-space Z offset applied after bottom framing. Negative shifts the camera south to show less of the top mountain.")]
+        private float zOffset = 0f;
 
         [SerializeField, Range(0f, 1f), Tooltip("Height above the yard at which a tap is matched to a cell, in world units. Between the floor and the train roofs, so tapping a roof picks its own cell.")]
         private float pickHeight = 0.3f;
@@ -33,9 +35,11 @@ namespace CatExpress.Game
         public float PickHeight => pickHeight;
         public float Pitch => pitch;
         public float Distance => distance;
+        public float ZOffset => zOffset;
 
         public bool IsValid =>
             pitch >= 40f && pitch <= 80f && distance >= 1f && pickHeight >= 0f && pickHeight <= 1f &&
+            !float.IsNaN(zOffset) && !float.IsInfinity(zOffset) &&
             bottomViewport >= 0 && bottomViewport <= 0.4f &&
             minimumSize > 0 && baseSize >= minimumSize && baseSize <= maximumSize && maximumSize < float.PositiveInfinity &&
             targetAspect > 0 && targetAspect <= BoardProjection.ColumnAspect &&

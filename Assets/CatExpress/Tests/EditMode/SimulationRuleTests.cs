@@ -102,7 +102,7 @@ namespace CatExpress.Tests
         }
 
         [Test]
-        public void Crane_8_LiftsABlockedTrainOverItsBlocker_ForSixTenthsOfASecond()
+        public void Crane_8_PlacesABlockedTrainDirectlyOntoUpperLoop()
         {
             var sim = CreateSimulation(TinyLevel());
             Assert.IsTrue(sim.ArmCrane());
@@ -111,20 +111,44 @@ namespace CatExpress.Tests
             Assert.AreEqual(0, sim.CraneBoosters);
             Assert.IsFalse(sim.CraneArmed);
             Assert.IsTrue(sim.Trains[0].Lifted);
+            Assert.AreEqual(TrainState.Loop, sim.Trains[0].State);
+            Assert.GreaterOrEqual(sim.Trains[0].LoopDistance, sim.Trains[0].Length * sim.Layout.Car - 1e-6);
 
-            var ticks = 0;
-            while (sim.Trains[0].State == TrainState.Exit && ticks < 100)
-            {
-                sim.Tick();
-                ticks++;
-            }
-
-            // On an empty loop the train enters the tunnel and comes straight out again in the same tick.
-            Assert.AreEqual(36, ticks, "0.6 s is 36 ticks (plan S5)");
-            var inTunnel = Drain(sim).Single(e => e.Kind == SimEventKind.TrainInTunnel);
-            Assert.AreEqual(0, inTunnel.Subject);
-            Assert.AreEqual(36, inTunnel.Tick);
+            var events = Drain(sim);
+            var lifted = events.Single(e => e.Kind == SimEventKind.CraneLifted);
+            Assert.AreEqual(0, lifted.Subject);
             Assert.IsFalse(sim.ArmCrane(), "the crane is used up");
+        }
+
+        [Test]
+        public void Crane_PlacesTrainInLargestEmptyLoopSpot_WhenLoopIsOccupied()
+        {
+            var sim = CreateSimulation(TinyLevel(cap: 4));
+            Assert.AreEqual(TapResult.Departed, sim.Tap(1));
+            for (var i = 0; i < 200 && sim.Trains[1].State != TrainState.Loop; i++)
+                sim.Tick();
+            Assert.AreEqual(TrainState.Loop, sim.Trains[1].State);
+
+            Assert.IsTrue(sim.ArmCrane());
+            Assert.AreEqual(TapResult.CraneLifted, sim.Tap(0));
+            var t0 = sim.Trains[0];
+            var t1 = sim.Trains[1];
+            Assert.AreEqual(TrainState.Loop, t0.State);
+
+            var l = sim.Layout;
+            for (var i = 0; i < t0.Length; i++)
+            {
+                var s0 = ((t0.HeadS - i * l.Car) % l.P + l.P) % l.P;
+                for (var j = 0; j < t1.Length; j++)
+                {
+                    if (t1.LoopDistance < j * l.Car)
+                        continue;
+                    var s1 = ((t1.HeadS - j * l.Car) % l.P + l.P) % l.P;
+                    var diff = System.Math.Abs(s0 - s1);
+                    var arcDist = System.Math.Min(diff, l.P - diff);
+                    Assert.Greater(arcDist, l.Car * 0.9, $"Car {i} of Crane train overlapped occupied loop car {j}.");
+                }
+            }
         }
 
         // A 6 x 3 yard with two mirror-image trains on row 1: train 0 leaves to the left, train 1 to the right. Their exit

@@ -94,6 +94,13 @@ namespace CatExpress.Game
         private Material highlightOutlineMaskMaterial;
         [SerializeField, Tooltip("Stencil-tested dim scrim material (CatExpress/UI/BoosterHighlightDim).")]
         private Material highlightDimMaterial;
+        [Header("Crane Visual")]
+        [SerializeField, Tooltip("Animated Spine hand prefab that grabs and lifts a train when Crane is used.")]
+        private CraneHandVisual craneHandPrefab;
+        [SerializeField, Min(0.2f), Tooltip("Seconds for the Crane hand to lift a train from the yard and set it down on the upper loop.")]
+        private float craneCarryDuration = 0.85f;
+        [SerializeField, Min(0.1f), Tooltip("Height above the upper loop rail while the Crane hand carries and hovers a lifted train before setting it down.")]
+        private float craneHoverHeight = 0.85f;
         [SerializeField, Tooltip("Size of the raised grass plateau under the station loop.")]
         private PlateauSettings plateauSettings = new PlateauSettings();
         [SerializeField, Tooltip("Trees, bushes, rocks, grass and flowers around the board.")]
@@ -117,6 +124,12 @@ namespace CatExpress.Game
         private readonly List<PassengerView> hopping = new List<PassengerView>();
         private readonly List<Flyer> expiredHops = new List<Flyer>();
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+        private static readonly int ShadowColor = Shader.PropertyToID("_SColor");
+        private static readonly int UseRim = Shader.PropertyToID("_UseRim");
+        private static readonly int RimColor = Shader.PropertyToID("_RimColor");
+        private static readonly int RimMin = Shader.PropertyToID("_RimMin");
+        private static readonly int RimMax = Shader.PropertyToID("_RimMax");
+        private static readonly int UseRimLightMask = Shader.PropertyToID("_UseRimLightMask");
         // The fitted rail mesh is normalized to the full width of the curated tile's sleepers.
         private const double SleeperWidthShare = 0.649;
         private const string AttemptName = "Attempt";
@@ -170,7 +183,17 @@ namespace CatExpress.Game
             public double Lift;
         }
 
+        private sealed class CraneCarryState
+        {
+            public CraneHandVisual Hand;
+            public float Elapsed;
+            public float CarryDuration;
+            public bool Releasing;
+        }
+
         private readonly Dictionary<int, TrainSnapshot> prevTrains = new Dictionary<int, TrainSnapshot>();
+        private readonly Dictionary<int, CraneCarryState> craneCarries = new Dictionary<int, CraneCarryState>();
+        private readonly List<int> craneCarryKeys = new List<int>();
         private Mesh tunnelInteriorMesh;
         private Mesh tunnelPlugMesh;
         private Material tunnelInteriorMaterial;
@@ -276,6 +299,8 @@ namespace CatExpress.Game
             tutorialDimBackground = false;
             rollingStock.Clear();
             prevTrains.Clear();
+            craneCarries.Clear();
+            craneCarryKeys.Clear();
             glow = null;
             LoopSign = null;
             hopping.Clear();
@@ -640,6 +665,7 @@ namespace CatExpress.Game
             var highlightMode = isQualified
                 ? TrainCarView.HighlightMode.Qualified
                 : TrainCarView.HighlightMode.Normal;
+            var craneCarried = craneCarries.TryGetValue(train.Id, out var craneCarry);
             var hidden = train.State == TrainState.Tunnel || train.State == TrainState.Gone;
             var parked = train.State == TrainState.Idle || (train.State == TrainState.Exit && train.Lifted);
             var spacing = parked || train.State == TrainState.Exit ? layout.Cs : layout.Car;
@@ -669,9 +695,23 @@ namespace CatExpress.Game
             var placeProgress = Mathf.Clamp01((float)lift);
             var placeEase = Mathf.SmoothStep(0f, 1f, placeProgress);
             var placeArcHeight = 0.06f + Mathf.Sin(placeProgress * Mathf.PI) * 0.85f;
+            var craneMoveT = 0f;
+            var craneExtraLiftY = 0f;
+            if (craneCarried)
+            {
+                var progress = Mathf.Clamp01(craneCarry.Elapsed / Mathf.Max(0.05f, craneCarry.CarryDuration));
+                craneMoveT = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((progress - 0.18f) / 0.64f));
+                var liftUpT = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(progress / 0.22f));
+                var setDownT = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((progress - 0.80f) / 0.20f));
+                craneExtraLiftY = craneHoverHeight * liftUpT * (1f - setDownT) +
+                    Mathf.Sin(craneMoveT * Mathf.PI) * 0.35f * (1f - setDownT);
+            }
+
             var exitingYard = train.State == TrainState.Idle || (train.State == TrainState.Exit && !train.Lifted);
             var packBlend = 0f;
-            if (placingOnRail)
+            if (craneCarried)
+                packBlend = craneMoveT;
+            else if (placingOnRail)
                 packBlend = placeEase;
             else if (!parked && train.State == TrainState.Exit)
                 packBlend = train.TreatEscaping ? 1f : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((float)(routeDist / (spacing * escapedPackDistanceInCars))));
@@ -680,6 +720,10 @@ namespace CatExpress.Game
 
             var tunnelFadeSpan = Math.Max(interiorCars * 1.45f, 0.85f) * (float)spacing;
             var prevPackedOffset = 0.0;
+            var prevPackedLoopOffset = 0.0;
+            var trainCenter = Vector3.zero;
+            var visibleCars = 0;
+            var linkSize = 0f;
             for (var i = 0; i < views.Length; i++)
             {
                 var view = views[i];
@@ -701,9 +745,27 @@ namespace CatExpress.Game
                 prevPackedOffset = packedOffset;
                 var offset = unpackedOffset + (packedOffset - unpackedOffset) * packBlend;
 
+                var unpackedLoopOffset = (slot + centreSlots) * layout.Car;
+                double packedLoopOffset;
+                if (i == 0)
+                {
+                    packedLoopOffset = unpackedLoopOffset;
+                }
+                else
+                {
+                    var gapShare = i == 1 ? escapedEngineGapShare : escapedCarGapShare;
+                    var packedLoopStep = (views[i - 1].HitchHalfLength(i - 1 == 0) + view.HitchHalfLength(false) + gapShare) * layout.Car;
+                    packedLoopOffset = Math.Min(unpackedLoopOffset, prevPackedLoopOffset + packedLoopStep);
+                }
+                prevPackedLoopOffset = packedLoopOffset;
+
                 var point = default(Point2);
                 var opacity = hidden ? 0f : 1f;
-                if (!hidden)
+                if (craneCarried)
+                {
+                    opacity = 1f;
+                }
+                else if (!hidden)
                 {
                     point = SampleCar(train, parked, offset, routeDist, headS, loopDist, depotDist);
                     if (train.State == TrainState.Exit && !parked)
@@ -731,7 +793,37 @@ namespace CatExpress.Game
                 var backOffset = offset + reach;
                 Vector3 position;
                 Vector3 direction;
-                if (placingOnRail)
+                float carSize;
+                if (craneCarried)
+                {
+                    var yardOffset = (slot + centreSlots) * layout.Cs;
+                    var yardReach = centreSlots > 0 ? centreSlots * layout.Cs : layout.Cs * 0.34;
+                    var yardPt = TrainPath.Parked(train, layout, yardOffset);
+                    var yardFrontPt = TrainPath.Parked(train, layout, Math.Max(0, yardOffset - yardReach));
+                    var yardBackPt = TrainPath.Parked(train, layout, yardOffset + yardReach);
+                    drawZone = yardZone;
+                    var yardPos = Project(yardPt.X, yardPt.Y, 0.06f);
+                    yardPos.z -= parkedTrainSouthOffset;
+                    var yardDir = Project(yardFrontPt.X, yardFrontPt.Y) - Project(yardBackPt.X, yardBackPt.Y);
+                    var yardSize = Px(layout.Cs);
+
+                    var loopReach = centreSlots > 0 ? centreSlots * layout.Car : layout.Car * 0.34;
+                    var endPt = layout.LoopPointAt(headS - packedLoopOffset);
+                    var endFrontPt = layout.LoopPointAt(headS - Math.Max(0, packedLoopOffset - loopReach));
+                    var endBackPt = layout.LoopPointAt(headS - (packedLoopOffset + loopReach));
+                    drawZone = loopZone;
+                    var loopPos = Project(endPt.X, endPt.Y, 0.06f);
+                    var loopDir = Project(endFrontPt.X, endFrontPt.Y) - Project(endBackPt.X, endBackPt.Y);
+                    var loopSize = Px(layout.Car);
+
+                    position = Vector3.Lerp(yardPos, loopPos, craneMoveT) + Vector3.up * craneExtraLiftY;
+                    direction = Vector3.Lerp(yardDir, loopDir, craneMoveT);
+                    if (direction.sqrMagnitude < 0.0001f)
+                        direction = loopDir;
+                    carSize = Mathf.Lerp(yardSize, loopSize, craneMoveT);
+                    linkSize = carSize;
+                }
+                else if (placingOnRail)
                 {
                     // The train arcs from its parked cells onto the rail, turning from the yard heading to the rail heading.
                     var startPoint = TrainPath.Parked(train, layout, unpackedOffset);
@@ -749,6 +841,8 @@ namespace CatExpress.Game
                     if (direction.sqrMagnitude < 0.0001f)
                         direction = endDirection;
                     position.z -= parkedTrainSouthOffset * (1f - placeEase);
+                    carSize = Px(spacing);
+                    linkSize = carSize;
                 }
                 else
                 {
@@ -770,23 +864,28 @@ namespace CatExpress.Game
                     }
 
                     direction = frontPos - backPos;
+                    carSize = Px(spacing);
+                    linkSize = carSize;
                 }
 
                 view.Draw(position, direction,
-                    Px(spacing), i == 0, train.HasCat(slot));
+                    carSize, i == 0, train.HasCat(slot));
+                trainCenter += position;
+                visibleCars++;
                 if (i > 0)
                 {
                     var ticksSinceHop = TicksSinceHop(simulation, train.Id, slot, alpha);
                     view.PoseLid(train.HasCat(slot), ticksSinceHop);
                     if (!train.HasCat(slot) && !float.IsPositiveInfinity(ticksSinceHop) && poppedLids.Add((train.Id, slot)))
-                        LidPopped?.Invoke(view.LidWorldPosition, Px(spacing));
+                        LidPopped?.Invoke(view.LidWorldPosition, carSize);
                 }
                 view.SetHighlight(highlightMode, outlineColor, outlineWidth);
                 view.ApplyOpacity(trainOpacity, opacity);
             }
 
             var couplerVisibility = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(packBlend / 0.6f));
-            var linkSize = Px(spacing);
+            if (linkSize <= 0f)
+                linkSize = Px(spacing);
             var liftVec = Vector3.up * (linkSize * couplerLiftShare);
             var tubeRadius = linkSize * couplerWidthShare * 0.45f;
             var overlap = linkSize * CouplerOverlapShare;
@@ -811,6 +910,114 @@ namespace CatExpress.Game
                 link.SetHighlight(highlightMode, outlineColor, outlineWidth);
                 link.ApplyOpacity(trainOpacity, Mathf.Min(opacities[i], opacities[i + 1]) * couplerVisibility);
             }
+
+            if (craneCarried && visibleCars > 0 && !craneCarry.Releasing && craneCarry.Hand != null)
+                craneCarry.Hand.Follow(trainCenter / visibleCars, Camera.main);
+        }
+
+        /// <summary>True while any Crane carry/release animation is still active.</summary>
+        public bool IsCraneAnimating => craneCarries.Count > 0;
+
+        /// <summary>Starts a Crane hand carry animation from the train's parked yard cells onto its placed upper-loop spot.</summary>
+        public void StartCraneCarry(int trainId, Simulation simulation)
+        {
+            if (attempt == null || simulation == null || (AppFlow.IsSessionActive && AppFlow.ReducedMotion))
+                return;
+            if (!rollingStock.TryGetValue(trainId, out var stock))
+                return;
+
+            RemoveCraneCarry(trainId);
+
+            var train = stock.Train;
+            var views = stock.Cars;
+            var yardCenter = Vector3.zero;
+            drawZone = yardZone;
+            for (var i = 0; i < views.Length; i++)
+            {
+                var slot = SlotOf(train, i);
+                var centreSlots = i == 0 ? (train.EngineCells - 1) * 0.5 : 0.0;
+                var pt = TrainPath.Parked(train, layout, (slot + centreSlots) * layout.Cs);
+                var pos = Project(pt.X, pt.Y, 0.06f);
+                pos.z -= parkedTrainSouthOffset;
+                yardCenter += pos;
+            }
+            if (views.Length > 0)
+                yardCenter /= views.Length;
+
+            CraneHandVisual hand = null;
+            if (craneHandPrefab != null)
+            {
+                hand = Instantiate(craneHandPrefab, attempt);
+                hand.name = $"CraneHand{trainId}";
+                if ((attempt.gameObject.hideFlags & HideFlags.DontSave) != 0)
+                {
+                    foreach (var t in hand.GetComponentsInChildren<Transform>(true))
+                        t.gameObject.hideFlags |= HideFlags.DontSave;
+                }
+                hand.BeginGrab(yardCenter, Camera.main);
+            }
+
+            craneCarries[trainId] = new CraneCarryState
+            {
+                Hand = hand,
+                Elapsed = 0f,
+                CarryDuration = craneCarryDuration,
+                Releasing = false
+            };
+        }
+
+        /// <summary>Advances active Crane carry animations and triggers the Spine release clip once set down on the loop.</summary>
+        public void TickCraneCarry(double seconds, Simulation simulation)
+        {
+            if (craneCarries.Count == 0)
+                return;
+
+            craneCarryKeys.Clear();
+            foreach (var key in craneCarries.Keys)
+                craneCarryKeys.Add(key);
+
+            var dt = (float)Math.Max(0.0, seconds);
+            for (var i = 0; i < craneCarryKeys.Count; i++)
+            {
+                var id = craneCarryKeys[i];
+                if (!craneCarries.TryGetValue(id, out var state))
+                    continue;
+
+                if (state.Releasing)
+                {
+                    if (state.Hand == null)
+                        craneCarries.Remove(id);
+                    else
+                        state.Hand.TickRelease(dt);
+                    continue;
+                }
+
+                state.Elapsed += dt;
+                if (state.Elapsed >= state.CarryDuration)
+                {
+                    if (state.Hand == null)
+                    {
+                        craneCarries.Remove(id);
+                        continue;
+                    }
+
+                    state.Releasing = true;
+                    var capturedId = id;
+                    state.Hand.Release(_ => RemoveCraneCarry(capturedId));
+                }
+            }
+
+            craneCarryKeys.Clear();
+        }
+
+        private void RemoveCraneCarry(int trainId)
+        {
+            if (!craneCarries.TryGetValue(trainId, out var state))
+                return;
+
+            craneCarries.Remove(trainId);
+            if (state.Hand != null)
+                ObjectDiscard.Of(state.Hand.gameObject);
         }
 
         private float YardSouthWeight(Point2 point) => ComputeYardSouthWeight(point, layout, level);
@@ -1327,17 +1534,46 @@ namespace CatExpress.Game
             {
                 var slots = renderer.sharedMaterials;
                 var materials = new Material[slots.Length];
+                var baseMaterial = TerrainBaseMaterial;
                 for (var i = 0; i < materials.Length; i++)
                 {
-                    materials[i] = new Material(blockPrefab.sharedMaterial) { name = slots[i].name };
-                    materials[i].SetColor(BaseColor, KitColor(slots[i].name));
-                    terrainAssets.Add(materials[i]);
+                    var slotName = slots[i].name;
+                    var slotBase = slotName == "Rock" && terrainKit.RockMaterial != null
+                        ? terrainKit.RockMaterial
+                        : baseMaterial;
+                    var mat = new Material(slotBase) { name = slotName };
+                    mat.SetColor(BaseColor, KitColor(slotName));
+                    ConfigureTerrainSlotMaterial(mat, slotName);
+                    materials[i] = mat;
+                    terrainAssets.Add(mat);
                 }
 
                 renderer.sharedMaterials = materials;
             }
 
             return piece;
+        }
+
+        private void ConfigureTerrainSlotMaterial(Material mat, string slot)
+        {
+            if ((slot == "Rock" || slot == "Scree") && mat.HasProperty(ShadowColor))
+            {
+                mat.SetColor(ShadowColor, plateauSettings.RockShadowColor);
+            }
+            else if (slot == "Lip" && mat.HasProperty(UseRim))
+            {
+                mat.EnableKeyword("TCP2_RIM_LIGHTING");
+                mat.EnableKeyword("TCP2_RIM_LIGHTING_LIGHTMASK");
+                mat.SetFloat(UseRim, 1f);
+                if (mat.HasProperty(UseRimLightMask))
+                    mat.SetFloat(UseRimLightMask, 1f);
+                if (mat.HasProperty(RimMin))
+                    mat.SetFloat(RimMin, 0.65f);
+                if (mat.HasProperty(RimMax))
+                    mat.SetFloat(RimMax, 0.82f);
+                if (mat.HasProperty(RimColor))
+                    mat.SetColor(RimColor, plateauSettings.LipRimColor);
+            }
         }
 
         private Color KitColor(string slot)
@@ -1416,8 +1652,10 @@ namespace CatExpress.Game
 
         private void BuildDressing(Transform parent)
         {
-            var items = TerrainDressing.Place(layout, plateau, dressing.ToSpec(plateauSettings.SideSlope,
-                (float)shape.OutputShellRear + plateauSettings.FaceDepth));
+            var spec = dressing.ToSpec(plateauSettings.SideSlope,
+                (float)shape.OutputShellRear + plateauSettings.FaceDepth);
+            var items = TerrainDressing.Place(layout, plateau, spec);
+            var placed = terrainKit.IsComplete ? new List<Vector3>(items.Count + 48) : null;
             foreach (var item in items)
             {
                 var prefab = dressing.For(item.Kind).Pick(item.Variant);
@@ -1441,20 +1679,134 @@ namespace CatExpress.Game
                 }
 
                 var piece = Instantiate(prefab, parent).transform;
-                piece.localPosition = BoardProjection.World(mappedX, mappedY, ground);
+                var pos = BoardProjection.World(mappedX, mappedY, ground);
+                piece.localPosition = pos;
                 piece.localRotation = Quaternion.Euler(0f, (float)item.YawDegrees, 0f);
                 piece.localScale = Vector3.one * (float)(item.Scale * map.ScaleAt(item.Y));
+                if (placed != null)
+                {
+                    var worldRadius = (float)(item.Radius * map.ScaleAt(item.Y)) * BoardProjection.WorldUnitsPerPixel;
+                    placed.Add(new Vector3(pos.x, pos.z, Mathf.Max(0.12f, worldRadius)));
+                }
+            }
+
+            if (terrainKit.IsComplete && kitHeights != null)
+                BuildMountainBackDressing(parent, spec.Seed, placed);
+        }
+
+        private void BuildMountainBackDressing(Transform parent, uint seed, List<Vector3> placed)
+        {
+            var hash = 2166136261u;
+            var id = layout.LevelId ?? string.Empty;
+            for (var i = 0; i < id.Length; i++)
+                hash = (hash ^ id[i]) * 16777619u;
+
+            var rng = hash ^ seed ^ 0x51A7C3u;
+            if (rng == 0u)
+                rng = 0x6D2B79F5u;
+
+            float NextUnit()
+            {
+                rng ^= rng << 13;
+                rng ^= rng >> 17;
+                rng ^= rng << 5;
+                return rng / 4294967296f;
+            }
+
+            var portalCount = layout.PairedTunnels ? 2 : 1;
+            for (var p = 0; p < portalCount; p++)
+            {
+                var px = layout.PairedTunnels ? layout.LoopPortalX(p) : layout.OutX;
+                var portalPos = loopZone.Apply(Stage(px, layout.OutMouth));
+                placed.Add(new Vector3(portalPos.x, portalPos.z + 0.15f, 0.52f));
+            }
+
+            var baseScale = (float)map.ScaleAt(plateau.BackHillside.MinY);
+            var minZ = terrainKit.MountainDecorMinZ;
+            var maxZ = Mathf.Max(minZ, terrainKit.MountainDecorMaxZ);
+            var halfWidth = terrainKit.MountainDecorHalfWidth;
+            var minHeight = PlateauTerrain.FieldHeight + 0.2f;
+            var flankSlope = Mathf.Max(terrainKit.MaxDressingSlope, 45f);
+            var rules = new (DressKind Kind, int Count, float Radius, float MaxSlope)[]
+            {
+                (DressKind.Tree, terrainKit.MountainTreeCount, 0.28f, flankSlope),
+                (DressKind.Bush, terrainKit.MountainBushCount, 0.18f, terrainKit.MountainMaxSlopeDecor),
+                (DressKind.Rock, terrainKit.MountainRockCount, 0.14f, terrainKit.MountainMaxSlopeDecor),
+                (DressKind.Grass, terrainKit.MountainGrassCount, 0.10f, terrainKit.MountainMaxSlopeDecor),
+                (DressKind.Flower, terrainKit.MountainFlowerCount, 0.10f, flankSlope),
+            };
+
+            foreach (var rule in rules)
+            {
+                var kindSettings = dressing.For(rule.Kind);
+                var variantCount = kindSettings.Prefabs != null ? kindSettings.Prefabs.Length : 0;
+                if (rule.Count <= 0 || variantCount == 0)
+                    continue;
+
+                for (var i = 0; i < rule.Count; i++)
+                {
+                    var scale = 0.85f + 0.35f * NextUnit();
+                    var radius = rule.Radius * scale * baseScale;
+                    var yaw = NextUnit() * 360f;
+                    var variant = (int)(NextUnit() * variantCount);
+
+                    for (var attempt = 0; attempt < 64; attempt++)
+                    {
+                        var x = (NextUnit() * 2f - 1f) * halfWidth;
+                        var z = minZ + (maxZ - minZ) * NextUnit();
+                        if (!kitHeights.TryHeight(x, z, out var height) || height <= minHeight)
+                            continue;
+
+                        var slope = kitHeights.SlopeDegrees(x, z);
+                        if (slope > rule.MaxSlope)
+                            continue;
+
+                        if (!IsMountainSpotClear(x, z, radius, placed))
+                            continue;
+
+                        var prefab = kindSettings.Pick(variant);
+                        if (prefab == null)
+                            break;
+
+                        var sink = Mathf.InverseLerp(20f, 60f, slope) * terrainKit.MountainSlopeSink * scale;
+                        var piece = Instantiate(prefab, parent).transform;
+                        piece.localPosition = new Vector3(x, height - sink, z);
+                        piece.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                        piece.localScale = Vector3.one * (scale * baseScale);
+                        placed.Add(new Vector3(x, z, radius));
+                        break;
+                    }
+                }
             }
         }
+
+        private static bool IsMountainSpotClear(float x, float z, float radius, List<Vector3> placed)
+        {
+            for (var i = 0; i < placed.Count; i++)
+            {
+                var other = placed[i];
+                var dx = x - other.x;
+                var dz = z - other.y;
+                var gap = radius + other.z;
+                if (dx * dx + dz * dz < gap * gap)
+                    return false;
+            }
+
+            return true;
+        }
+
+        private Material TerrainBaseMaterial =>
+            terrainKit.TerrainMaterial != null ? terrainKit.TerrainMaterial : blockPrefab.sharedMaterial;
 
         private Renderer Surface(Transform parent, string label, Mesh mesh, params Color[] colors)
         {
             var surface = Group(label, parent);
             surface.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var baseMaterial = TerrainBaseMaterial;
             var materials = new Material[colors.Length];
             for (var i = 0; i < materials.Length; i++)
             {
-                materials[i] = new Material(blockPrefab.sharedMaterial) { name = $"{label} {i}" };
+                materials[i] = new Material(baseMaterial) { name = $"{label} {i}" };
                 materials[i].SetColor(BaseColor, colors[i]);
                 terrainAssets.Add(materials[i]);
             }

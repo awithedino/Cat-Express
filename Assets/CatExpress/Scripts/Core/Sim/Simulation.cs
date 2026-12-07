@@ -281,8 +281,15 @@ namespace CatExpress.Core.Sim
             {
                 _craneArmed = false;
                 ConsumeBooster(ref _craneBoosters, ref _freeCrane);
-                StartExit(t, true);
-                t.Lift = CraneStartLift;
+                t.Portal = _layout.PortalFor(t.Def);
+                t.State = TrainState.Loop;
+                t.Lifted = true;
+                t.PlacingOnRail = false;
+                t.Lift = 1;
+                t.Route = null;
+                t.RouteDistance = 0;
+                t.HeadS = FindEmptyLoopSpot(t);
+                t.LoopDistance = t.Length * _layout.Car;
                 Emit(SimEventKind.CraneLifted, t.Id);
                 return TapResult.CraneLifted;
             }
@@ -1470,6 +1477,61 @@ namespace CatExpress.Core.Sim
         {
             var window = (t.Length + LoopSizing.GapCars + LoopSizing.SpareCars) * _layout.Car;
             return LargestLoopGap() >= window;
+        }
+
+        /// <summary>Finds the centre of the largest unoccupied loop span so a Crane-lifted train fits cleanly without overlapping active cars.</summary>
+        double FindEmptyLoopSpot(Train t)
+        {
+            var positions = new List<double>();
+            for (var n = 0; n < _trains.Count; n++)
+            {
+                var o = _trains[n];
+                if (o == t)
+                {
+                    continue;
+                }
+
+                if (o.State == TrainState.Loop || o.State == TrainState.Depot)
+                {
+                    for (var i = 0; i < o.Length; i++)
+                    {
+                        if (TryCarLoopS(o, i, out var s))
+                        {
+                            positions.Add(s);
+                        }
+                    }
+                }
+                else if (o.State == TrainState.Emerge)
+                {
+                    var joinS = _layout.LoopJoin(o.Portal);
+                    for (var i = 0; i < o.Length; i++)
+                    {
+                        positions.Add(Mod(joinS - i * _layout.Car, _layout.P));
+                    }
+                }
+            }
+
+            if (positions.Count == 0)
+            {
+                return Mod(_layout.LoopJoin(t.Portal), _layout.P);
+            }
+
+            positions.Sort();
+            var gapStart = positions[positions.Count - 1];
+            var gapLen = positions[0] + _layout.P - gapStart;
+            for (var i = 0; i + 1 < positions.Count; i++)
+            {
+                var len = positions[i + 1] - positions[i];
+                if (len > gapLen)
+                {
+                    gapLen = len;
+                    gapStart = positions[i];
+                }
+            }
+
+            var trainSpan = Math.Max(0, t.Length - 1) * _layout.Car;
+            var margin = Math.Max(0.0, (gapLen - trainSpan) * 0.5);
+            return Mod(gapStart + margin + trainSpan, _layout.P);
         }
 
         /// <summary>The largest gap between consecutive cars round the loop, in pixels (the whole loop if it is empty).</summary>

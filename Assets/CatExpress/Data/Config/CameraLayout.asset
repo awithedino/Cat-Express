@@ -21,4 +21,5 @@ MonoBehaviour:
   bottomViewport: 0.085
   pitch: 58
   distance: 18
+  zOffset: -0.64
   pickHeight: 0.3

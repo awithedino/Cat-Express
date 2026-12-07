@@ -58,15 +58,18 @@ namespace CatExpress.Game
             var frame = BoardProjection.FrameFor(safe, size);
             var orthographicSize = layout.SizeFor(frame.Aspect) / frame.Height;
             boardCamera.orthographicSize = orthographicSize;
-            transform.position = basePosition;
+            var offset = new Vector3(0f, 0f, layout.ZOffset);
             if (!hasAnchor)
+            {
+                transform.position = basePosition + offset;
                 return;
+            }
 
             // Orthographic: moving along the view's up axis only shifts the picture, it does not change it.
             var up = transform.up;
             var viewportY = frame.Bottom + layout.BottomViewport * frame.Height;
             transform.position = basePosition + up * BoardProjection.AnchorShift(
-                Vector3.Dot(anchor - basePosition, up), orthographicSize, viewportY);
+                Vector3.Dot(anchor - basePosition, up), orthographicSize, viewportY) + offset;
         }
 
         public bool TryBoardPoint(Vector2 screenPoint, out Vector3 point)

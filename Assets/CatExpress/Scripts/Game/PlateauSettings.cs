@@ -66,6 +66,10 @@ namespace CatExpress.Game
         private Color lipColor = new Color(0.72f, 0.88f, 0.45f);
         [SerializeField, Tooltip("Dark grass at the foot of a cliff.")]
         private Color footColor = new Color(0.36f, 0.54f, 0.27f);
+        [SerializeField, Tooltip("Cooler, deeper TCP2 shadow colour used for the Rock and Scree cliff slots.")]
+        private Color rockShadowColor = new Color(0.56f, 0.43f, 0.34f, 1f);
+        [SerializeField, Tooltip("Warm TCP2 rim highlight applied to the upper plateau Lip edge.")]
+        private Color lipRimColor = new Color(0.95f, 1.00f, 0.75f, 0.65f);
         [SerializeField, Range(0f, 1f), Tooltip("Share of the foot colour in the mountain's verge band; the rest is grass.")]
         private float vergeFootShare = 0.5f;
         [SerializeField, Range(0f, 1f), Tooltip("Share of the rock colour in the mountain's scree band; the rest is foot.")]
@@ -101,6 +105,8 @@ namespace CatExpress.Game
         public Color RockColor => rockColor;
         public Color LipColor => lipColor;
         public Color FootColor => footColor;
+        public Color RockShadowColor => rockShadowColor;
+        public Color LipRimColor => lipRimColor;
         public Color VergeColor => Color.Lerp(grassColor, footColor, vergeFootShare);
         public Color ScreeColor => Color.Lerp(footColor, rockColor, screeRockShare);
         public float RockBelowNormalY => rockBelowNormalY;

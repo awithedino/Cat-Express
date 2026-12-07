@@ -8,7 +8,9 @@
         "Unity.TextMeshPro",
         "DOTween.Modules",
         "MoreMountains.Feedbacks",
-        "MoreMountains.Feedbacks.NiceVibrations"
+        "MoreMountains.Feedbacks.NiceVibrations",
+        "spine-csharp",
+        "spine-unity"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
