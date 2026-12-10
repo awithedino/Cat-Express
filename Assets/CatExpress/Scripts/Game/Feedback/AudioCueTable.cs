@@ -11,6 +11,7 @@ namespace CatExpress.Game.Feedback
         private const string TrainFamily = "train";
         private const string CatFamily = "cat";
         private const string ResultFamily = "result";
+        private const string LockFamily = "lock";
 
         [SerializeField, Min(1), Tooltip("Number of audio voices created once and reused. A cue is dropped when all are busy.")]
         private int voicePoolSize = 12;
@@ -113,6 +114,9 @@ namespace CatExpress.Game.Feedback
             new AudioCueEntry(CueKeys.Bell, null, 0.5f, 1f, 1f, ResultFamily, 2, 0f),
             new AudioCueEntry(CueKeys.Win, null, 0.55f, 1f, 1f, ResultFamily, 2, 0f),
             new AudioCueEntry(CueKeys.Jam, null, 0.5f, 1f, 1f, ResultFamily, 2, 0f),
+            new AudioCueEntry(CueKeys.KeyFly, null, 0.5f, 1f, 1f, LockFamily, 2, 0f),
+            new AudioCueEntry(CueKeys.LockOpen, null, 0.5f, 1f, 1f, LockFamily, 2, 0f),
+            new AudioCueEntry(CueKeys.LockedTap, null, 0.5f, 1f, 1f, LockFamily, 2, 0.05f),
         };
 
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);

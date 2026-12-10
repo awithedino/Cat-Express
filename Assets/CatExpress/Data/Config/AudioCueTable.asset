@@ -94,3 +94,27 @@ MonoBehaviour:
     family: result
     familyVoiceLimit: 2
     cooldownSeconds: 0
+  - key: keyFly
+    clip: {fileID: 8300000, guid: 5c729b1669fb5494b8ff3cc2e9015766, type: 3}
+    volume: 0.5
+    pitchMin: 1
+    pitchMax: 1
+    family: lock
+    familyVoiceLimit: 2
+    cooldownSeconds: 0
+  - key: lockOpen
+    clip: {fileID: 8300000, guid: 50527329d4b572a45af7efd7075e32c6, type: 3}
+    volume: 0.5
+    pitchMin: 1
+    pitchMax: 1
+    family: lock
+    familyVoiceLimit: 2
+    cooldownSeconds: 0
+  - key: lockedTap
+    clip: {fileID: 8300000, guid: fcb794c4a010037418504bd94eebb082, type: 3}
+    volume: 0.5
+    pitchMin: 1
+    pitchMax: 1
+    family: lock
+    familyVoiceLimit: 2
+    cooldownSeconds: 0.05

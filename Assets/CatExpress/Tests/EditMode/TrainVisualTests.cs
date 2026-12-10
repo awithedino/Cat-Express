@@ -801,7 +801,8 @@ namespace CatExpress.Tests
                 var attempt = instance.transform.Find("Attempt");
                 var cars = attempt.Find($"Trains/Train{train.Id}/Cars");
                 var engineView = cars.GetChild(0).GetComponent<TrainCarView>();
-                var startY = engineView.transform.position.y;
+                var startPos = engineView.transform.position;
+                var startY = startPos.y;
 
                 Assert.That(sim.ArmCrane(), Is.True);
                 Assert.That(sim.Tap(train.Id), Is.EqualTo(TapResult.CraneLifted));
@@ -818,6 +819,8 @@ namespace CatExpress.Tests
                     board.Draw(sim);
                     for (var c = 0; c < cars.childCount; c++)
                         Assert.IsTrue(cars.GetChild(c).gameObject.activeSelf, $"Car {c} vanished at carry step {step}.");
+                    if (step < 4)
+                        Assert.Less(Vector3.Distance(startPos, engineView.transform.position), 0.05f, "Train waits in yard during the In grab clip.");
                     lastCarryPos = engineView.transform.position;
                     sawCarry = true;
                 }

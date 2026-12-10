@@ -50,6 +50,12 @@ namespace CatExpress.Game
         [SerializeField, Tooltip("Leaves a debug level and loads the level the save is on.")]
         private Button myLevelButton;
 
+        [Header("Trial levels")]
+        [SerializeField, Tooltip("Loads the standalone locked-train trial level without changing progress.")]
+        private Button lockedTrialButton;
+        [SerializeField, Tooltip("Standalone serialized level JSON asset for the locked-train trial.")]
+        private TextAsset lockedTrialLevel;
+
         [Header("Outcome previews")]
         [SerializeField, Tooltip("Preview the win screen.")]
         private Button previewWin;
@@ -97,6 +103,7 @@ namespace CatExpress.Game
             Require(stepForward1, nameof(stepForward1)); Require(stepForward10, nameof(stepForward10));
             Require(restartButton, nameof(restartButton)); Require(autoplayButton, nameof(autoplayButton));
             Require(myLevelButton, nameof(myLevelButton)); Require(input, nameof(input));
+            Require(lockedTrialButton, nameof(lockedTrialButton)); Require(lockedTrialLevel, nameof(lockedTrialLevel));
             Require(previewWin, nameof(previewWin)); Require(previewRevive, nameof(previewRevive));
             Require(previewLose, nameof(previewLose));
             Require(goButton, nameof(goButton)); Require(listContent, nameof(listContent));
@@ -111,6 +118,7 @@ namespace CatExpress.Game
             restartButton.onClick.AddListener(Restart);
             autoplayButton.onClick.AddListener(Autoplay);
             myLevelButton.onClick.AddListener(() => Say(game.DebugLoadProgress() ?? "Back on your progress level."));
+            lockedTrialButton.onClick.AddListener(LoadLockedTrial);
             previewWin.onClick.AddListener(() => Preview(MochiAction.WinPaperPopper));
             previewRevive.onClick.AddListener(() => Preview(MochiAction.ReviveCoverMouth));
             previewLose.onClick.AddListener(() => Preview(MochiAction.LoseSitAndCry));
@@ -147,7 +155,7 @@ namespace CatExpress.Game
             {
                 nextRefresh = Time.unscaledTime + refreshSeconds;
                 var index = game.LevelIndex;
-                var id = index >= 0 && index < ids.Count ? ids[index] : "-";
+                var id = game.CurrentLevelId ?? (index >= 0 && index < ids.Count ? ids[index] : "-");
                 stateText.text = $"{fps:0} fps   level {index + 1}/{game.LevelCount}   {id}{(game.IsAutoplaying ? "   autoplay" : string.Empty)}";
             }
         }
@@ -174,8 +182,14 @@ namespace CatExpress.Game
 
         private void Restart()
         {
-            var refusal = game.DebugLoad(game.LevelIndex);
+            var refusal = game.DebugRestart();
             Say(refusal ?? "Restarted.");
+        }
+
+        private void LoadLockedTrial()
+        {
+            var refusal = game.DebugLoadAsset(lockedTrialLevel);
+            Say(refusal ?? $"Loaded trial {lockedTrialLevel.name} (your progress is unchanged).");
         }
 
         private void Autoplay()

@@ -176,7 +176,7 @@ namespace CatExpress.Tests
         }
 
         [Test]
-        public void EveryMappedSoundKeyIsOneOfTheTenCues()
+        public void EveryMappedSoundKeyIsAKnownCue()
         {
             foreach (SimEventKind kind in System.Enum.GetValues(typeof(SimEventKind)))
             {
@@ -186,6 +186,24 @@ namespace CatExpress.Tests
                         CollectionAssert.Contains(CueKeys.All, r.SoundKey, kind.ToString());
                 }
             }
+        }
+
+        [Test]
+        public void LockedTap_JigglesTheLockOnly()
+        {
+            var r = Map(SimEventKind.TrainLocked, subject: 2, other: 0);
+            Assert.AreEqual(CueKeys.LockedTap, r.SoundKey);
+            Assert.AreEqual(FeedbackVisuals.JiggleLock, r.Visuals);
+            Assert.AreEqual(HapticMoment.Warning, r.Haptic);
+            Assert.AreEqual(2, r.TrainId);
+        }
+
+        [Test]
+        public void Unlock_PlaysTheKeyFlightCue()
+        {
+            var r = Map(SimEventKind.TrainUnlocked, subject: 2, other: 0);
+            Assert.AreEqual(CueKeys.KeyFly, r.SoundKey);
+            Assert.AreEqual(FeedbackVisuals.None, r.Visuals);
         }
 
         [Test]

@@ -73,6 +73,11 @@ namespace CatExpress.Levels
                     tj["color"] = t.Color;
                 }
 
+                if (t.LockedBy != TrainDef.NoKey)
+                {
+                    tj["lockedBy"] = t.LockedBy;
+                }
+
                 var cells = new JArray();
                 foreach (var c in t.Cells)
                 {

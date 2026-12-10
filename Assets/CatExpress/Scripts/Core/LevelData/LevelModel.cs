@@ -57,6 +57,12 @@ namespace CatExpress.Core.LevelData
 
         public List<Cell> Cells = new List<Cell>();
 
+        /// <summary>The value of <see cref="LockedBy"/> for a train without a padlock.</summary>
+        public const int NoKey = -1;
+
+        /// <summary>Id of the key train. This train cannot leave while that train is parked (Key &amp; Padlock).</summary>
+        public int LockedBy = NoKey;
+
         /// <summary>Passenger carriages. The engine carries no cat and takes no loop space (GDD section 5.5).</summary>
         public int Carriages(int engineCells) => CountCarriages(Cells.Count, engineCells);
 

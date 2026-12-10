@@ -35,7 +35,7 @@ namespace CatExpress.Core.Bots
 
         public bool Finished => _next >= _solution.Count;
 
-        /// <summary>True if the last tap was refused (no room or blocked): the stored solution does not work.</summary>
+        /// <summary>True if the last tap was refused (locked, no room or blocked): the stored solution does not work.</summary>
         public bool Refused { get; private set; }
 
         /// <summary>Taps the next solution train if the policy allows it now. Returns its id, or -1 if it did not tap.</summary>
@@ -70,7 +70,7 @@ namespace CatExpress.Core.Bots
             }
             else
             {
-                go = sim.Load + t.Carriages <= sim.Cap && sim.Probe(t, out _);
+                go = sim.Load + t.Carriages <= sim.Cap && !sim.IsLocked(t) && sim.Probe(t, out _);
             }
 
             if (!go)

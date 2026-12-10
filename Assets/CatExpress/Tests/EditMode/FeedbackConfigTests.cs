@@ -55,12 +55,12 @@ namespace CatExpress.Tests
         }
 
         [Test]
-        public void AudioCueTable_Default_IsValidAndHasAllTenCues()
+        public void AudioCueTable_Default_IsValidAndHasEveryCue()
         {
             var errors = new List<string>();
             Assert.IsTrue(AudioCueTable.Validate(table.VoicePoolSize, table.Entries, errors), string.Join(" ", errors));
             Assert.IsTrue(table.IsValid);
-            Assert.AreEqual(10, table.Entries.Count);
+            Assert.AreEqual(13, table.Entries.Count, "ten GDD cues and three for locked trains");
             Assert.IsEmpty(table.MissingKeys());
         }
 

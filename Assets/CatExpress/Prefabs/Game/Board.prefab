@@ -206,6 +206,7 @@ MonoBehaviour:
   depotPrefab: {fileID: 7343813564022645698, guid: 57b4930bd1089cf409d6d193fac2f17f, type: 3}
   trainCarPrefab: {fileID: 5209775404894535137, guid: 75db8dbe8ba15bd47997b2a260820372, type: 3}
   longEnginePrefab: {fileID: 5063147815552460456, guid: e5c791cf6946cb24890987f1d948b1c2, type: 3}
+  lockKeyPrefab: {fileID: 7734204417236964995, guid: d650773f53b023d40b6a9419e989f1a2, type: 3}
   stationPrefab: {fileID: 8792158596757780222, guid: 188210bee8e446442ba981183998122c, type: 3}
   passengerPrefab: {fileID: 3489511825922262877, guid: 0e5f020aaaf6e1a44be85569ad60f753, type: 3}
   hopPopShare: 0.2
@@ -243,14 +244,19 @@ MonoBehaviour:
   escapedPackDistanceInCars: 1.25
   boosterHighlightColor: {r: 1, g: 1, b: 1, a: 1}
   boosterHighlightPulseColor: {r: 0.95, g: 0.98, b: 1, a: 1}
+  stationHighlightColor: {r: 1, g: 0.824, b: 0.247, a: 1}
   trainOutlineHighlightWidth: 0.028
-  stationOutlineHighlightWidth: 0.03
+  stationOutlineHighlightWidth: 0.015
   boosterHighlightPulseSpeed: 4.5
   boosterDimColor: {r: 0.003, g: 0.004, b: 0.014, a: 0.91}
   highlightBodyMaskMaterial: {fileID: 2100000, guid: 41c8da668113dd24e88c9122c124a59f, type: 2}
   highlightOutlineMaskMaterial: {fileID: 2100000, guid: c471f393b4b27124fb8c3c51190e4499, type: 2}
   highlightDimMaterial: {fileID: 2100000, guid: c3fbc6c45a671c24587b1787dc30269d, type: 2}
   craneHandPrefab: {fileID: 2440415131724922228, guid: dc011e66e78eff340aa6226c46c69e71, type: 3}
+  craneCarryDuration: 0.55
+  craneDropDuration: 0.22
+  craneHoverHeight: 0.85
+  treatDropPrefab: {fileID: 4255578449667606223, guid: 97aaee002fdc53e429f75bd0d77dafee, type: 3}
   plateauSettings:
     height: 0.5
     rampDepth: 32

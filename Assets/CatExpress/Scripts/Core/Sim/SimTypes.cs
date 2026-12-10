@@ -53,6 +53,9 @@ namespace CatExpress.Core.Sim
 
         /// <summary>The train left the yard.</summary>
         Departed = 4,
+
+        /// <summary>The train's padlock is shut: its key train is still parked.</summary>
+        Locked = 5,
     }
 
     /// <summary>Kinds of events the simulation queues for the views. Append only.</summary>
@@ -81,6 +84,12 @@ namespace CatExpress.Core.Sim
         StationBellUsed = 20,
         TreatArmed = 21,
         TreatUsed = 22,
+
+        /// <summary>A locked train was tapped. Subject is that train, Other its key train.</summary>
+        TrainLocked = 23,
+
+        /// <summary>A key train left the yard. Subject is the train that is now unlocked, Other the key train.</summary>
+        TrainUnlocked = 24,
     }
 
     /// <summary>One event. The meaning of <see cref="Other"/> and <see cref="Value"/> depends on the kind.</summary>
@@ -132,6 +141,9 @@ namespace CatExpress.Core.Sim
 
         /// <summary>Loop cars the +2 loop booster adds.</summary>
         public int ExtraLoopCars = 2;
+
+        /// <summary>How long a Treat-emptied parked train still waits after its cats have landed, 0.25 s.</summary>
+        public int TreatSettleTicks = 15;
 
         /// <summary>Seconds for Treat to lift a blocked emptied train onto the yard rail.</summary>
         public double TreatRailPlaceSeconds = 0.45;
@@ -195,6 +207,15 @@ namespace CatExpress.Core.Sim
 
         /// <summary>True when this train was emptied by Treat and escapes swiftly with zero loop cost.</summary>
         public bool TreatEscaping { get; internal set; }
+
+        /// <summary>True while a Treat-emptied train is still parked, waiting for its cats to land. It cannot be tapped.</summary>
+        public bool WaitingForTreatCats => State == TrainState.Idle && TreatEscaping;
+
+        /// <summary>The tick a waiting Treat-emptied train leaves its cells.</summary>
+        internal int TreatDepartTick { get; set; }
+
+        /// <summary>True when that train had a clear path and drove out, so it packs up like any departure.</summary>
+        public bool DroveOutAfterTreat { get; internal set; }
 
         /// <summary>True when a Treat-emptied train bypassed a physically full loop straight into the depot.</summary>
         public bool SkippedLoopToDepot { get; internal set; }

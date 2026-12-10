@@ -18,6 +18,13 @@ namespace CatExpress.Game.Feedback
                         FeedbackVisuals.WiggleTrain | FeedbackVisuals.BubbleToot | FeedbackVisuals.BubbleBlocker | FeedbackVisuals.WiggleBlocker,
                         HapticMoment.Warning, e.Subject, e.Other, -1);
                     return true;
+                case SimEventKind.TrainLocked:
+                    request = Make(e, CueKeys.LockedTap, FeedbackVisuals.JiggleLock, HapticMoment.Warning, e.Subject);
+                    return true;
+                case SimEventKind.TrainUnlocked:
+                    // The second sound plays from the board, when the flying key reaches the padlock.
+                    request = Make(e, CueKeys.KeyFly, FeedbackVisuals.None, HapticMoment.LightClick, e.Subject);
+                    return true;
                 case SimEventKind.CraneLifted:
                     // The prototype plays the departure whistle for a crane lift.
                     request = Make(e, CueKeys.Whistle, FeedbackVisuals.None, HapticMoment.None, e.Subject);

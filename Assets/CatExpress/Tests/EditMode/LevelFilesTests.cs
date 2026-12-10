@@ -20,18 +20,22 @@ namespace CatExpress.Tests
             var docs = LevelFolder.CheckAll(TestLevels.LevelsDir, issues, out var playlist);
             Assert.IsEmpty(issues, TestLevels.Codes(issues));
             Assert.IsNotNull(playlist);
-            Assert.AreEqual(20, docs.Count);
+            Assert.AreEqual(35, docs.Count);
             Assert.IsTrue(docs.Values.All(doc => doc.Def.EngineCells == 2 && doc.Stage == LevelStage.Ready));
         }
 
         [Test]
-        public void ThePlaylistListsTheTwentyLevelsInOrder()
+        public void ThePlaylistListsTheThirtyFiveLevelsInOrder()
         {
             LevelFolder.CheckAll(TestLevels.LevelsDir, new List<ValidationIssue>(), out var playlist);
-            var expected = new[] { 17, 18, 19, 27, 28, 29, 30, 31, 32, 21, 33, 20, 36, 22, 23, 34, 24, 25, 35, 26 };
+            var expected = new[]
+            {
+                17, 18, 19, 27, 28, 29, 30, 31, 32, 21, 33, 20, 36, 22, 23, 34, 24, 25, 35, 26,
+                38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52
+            };
             CollectionAssert.AreEqual(expected.Select(n => "lvl-" + n.ToString("0000")),
                 playlist.Levels.Select(e => e.Id));
-            CollectionAssert.AreEqual(new[] { 10, 20 }, playlist.Levels.Select((entry, index) => (entry, index))
+            CollectionAssert.AreEqual(new[] { 10, 20, 30 }, playlist.Levels.Select((entry, index) => (entry, index))
                 .Where(pair => pair.entry.Boss).Select(pair => pair.index + 1));
         }
 

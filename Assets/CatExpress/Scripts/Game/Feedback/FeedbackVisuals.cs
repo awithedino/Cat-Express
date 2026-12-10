@@ -18,5 +18,6 @@ namespace CatExpress.Game.Feedback
         SparklesStation = 1 << 8,
         StationThanks = 1 << 9,
         WiggleBlocker = 1 << 10,
+        JiggleLock = 1 << 11,
     }
 }

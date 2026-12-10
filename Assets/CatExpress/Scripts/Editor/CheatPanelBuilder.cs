@@ -11,6 +11,7 @@ namespace CatExpress.EditorTools
     public static class CheatPanelBuilder
     {
         public const string PrefabPath = "Assets/CatExpress/Prefabs/UI/Debug/CheatPanel.prefab";
+        private const string LockedTrialPath = "Assets/CatExpress/Data/Levels/Drafts/lvl-0037.json";
 
         private static readonly Color Dark = new Color(0.09f, 0.10f, 0.14f, 0.94f);
         private static readonly Color Bar = new Color(0.17f, 0.19f, 0.27f, 1f);
@@ -85,6 +86,7 @@ namespace CatExpress.EditorTools
             var restart = Button(res, quick.transform, "RestartButton", "Restart", 34, Blue); Layout(restart.gameObject, flexW: 1f);
             var autoplay = Button(res, quick.transform, "AutoplayButton", "Autoplay", 34, Green); Layout(autoplay.gameObject, flexW: 1f);
             var mine = Button(res, quick.transform, "MyLevelButton", "My level", 34, Grey); Layout(mine.gameObject, flexW: 1f);
+            var lockTrial = Button(res, quick.transform, "LockTrialButton", "Lock trial", 32, Blue); Layout(lockTrial.gameObject, flexW: 1f);
 
             var outcomes = Row(body.transform, "OutcomeRow", 10, 80f);
             var win = Button(res, outcomes.transform, "PreviewWin", "Win screen", 34, Green); Layout(win.gameObject, flexW: 1f);
@@ -144,6 +146,8 @@ namespace CatExpress.EditorTools
             so.FindProperty("restartButton").objectReferenceValue = restart;
             so.FindProperty("autoplayButton").objectReferenceValue = autoplay;
             so.FindProperty("myLevelButton").objectReferenceValue = mine;
+            so.FindProperty("lockedTrialButton").objectReferenceValue = lockTrial;
+            so.FindProperty("lockedTrialLevel").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(LockedTrialPath);
             so.FindProperty("previewWin").objectReferenceValue = win;
             so.FindProperty("previewRevive").objectReferenceValue = revive;
             so.FindProperty("previewLose").objectReferenceValue = lose;

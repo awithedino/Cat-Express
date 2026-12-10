@@ -114,6 +114,19 @@ namespace CatExpress.Game
                    worldPoint.z >= bounds.min.z - padding && worldPoint.z <= bounds.max.z + padding;
         }
 
+        /// <summary>World centre of the deck's top face.</summary>
+        public Vector3 DeckCentre
+        {
+            get
+            {
+                var bounds = platform.bounds;
+                return new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+            }
+        }
+
+        /// <summary>World width of the deck.</summary>
+        public float DeckWidth => platform.bounds.size.x;
+
         public void SetDepth(float depth)
         {
             EnsurePlatformBaseCached();

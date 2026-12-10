@@ -48,8 +48,8 @@ MonoBehaviour:
   skeletonAnimation: {fileID: 4952820839241895475}
   inClipName: In
   outClipName: Out
-  inTimeScale: 1.8
-  outTimeScale: 2
+  inTimeScale: 2
+  outTimeScale: 1.8
   worldOffset: {x: 0, y: 0, z: 0}
   cameraPull: 3.5
   rotationOffset: {x: 0, y: 0, z: 0}

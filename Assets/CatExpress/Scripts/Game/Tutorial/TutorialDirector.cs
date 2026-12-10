@@ -43,6 +43,8 @@ namespace CatExpress.Game
         private bool started;
         private bool finishing;
         private bool handShown;
+        // The tick the Treat's cats land, while the celebration waits for them; -1 otherwise.
+        private int treatCatsLandTick = -1;
 
         public TutorialStep Step => presentedStep;
         public BoosterTutorialStep BoosterStep => presentedBoosterStep;
@@ -69,6 +71,7 @@ namespace CatExpress.Game
             game.LevelLoaded += OnLevelLoaded;
             game.EventDispatched += OnGameEvent;
             game.BoosterArmedChanged += OnBoosterArmedChanged;
+            game.TreatDropStarted += OnTreatDropStarted;
             bubble.Tapped += OnTapped;
             dim.Tapped += OnTapped;
 
@@ -94,6 +97,7 @@ namespace CatExpress.Game
                 game.LevelLoaded -= OnLevelLoaded;
                 game.EventDispatched -= OnGameEvent;
                 game.BoosterArmedChanged -= OnBoosterArmedChanged;
+                game.TreatDropStarted -= OnTreatDropStarted;
             }
 
             if (bubble != null) bubble.Tapped -= OnTapped;
@@ -231,6 +235,16 @@ namespace CatExpress.Game
             else if (!game.IsPaused && stepFrame != Time.frameCount)
                 boosterFlow.Tick(Time.unscaledDeltaTime);
 
+            if (treatCatsLandTick >= 0)
+            {
+                var sim = game.CurrentSimulation;
+                if (!sim.Ended && sim.Ticks < treatCatsLandTick)
+                    return;
+
+                treatCatsLandTick = -1;
+                boosterFlow.BoosterUsed(BoosterType.Treat);
+            }
+
             ApplyBoosterStep();
             if (boosterFlow != null && boosterFlow.Step == BoosterTutorialStep.Intro)
                 bubble.SetHint(boosterFlow.HintVisible);
@@ -261,7 +275,8 @@ namespace CatExpress.Game
                 return;
             }
 
-            if (boosterFlow == null || !boosterFlow.IsActive || !TryBoosterHoles(out var bTarget))
+            if (boosterFlow == null || !boosterFlow.IsActive || game.IsTreatDropping || treatCatsLandTick >= 0 ||
+                !TryBoosterHoles(out var bTarget))
                 return;
 
             if (boosterFlow.SpotlightBooster || boosterFlow.SpotlightTrain || boosterFlow.SpotlightStation)
@@ -323,8 +338,8 @@ namespace CatExpress.Game
                     boosterFlow.BoosterUsed(BoosterType.StationBell);
                     break;
                 case SimEventKind.TreatUsed:
-                    boosterFlow.BoosterUsed(BoosterType.Treat);
-                    break;
+                    WaitForTreatCats(cue.Tick);
+                    return;
                 default:
                     return;
             }
@@ -334,11 +349,36 @@ namespace CatExpress.Game
 
         private void OnBoosterArmedChanged(BoosterType booster, bool armed)
         {
-            if (boosterFlow == null)
+            if (boosterFlow == null || treatCatsLandTick >= 0)
                 return;
 
             boosterFlow.BoosterArmedChanged(booster, armed);
             ApplyBoosterStep();
+        }
+
+        // The hand, bubble and screen dim would cover the fish and the cats; the board keeps the station spotlit.
+        private void OnTreatDropStarted(int stationIndex)
+        {
+            if (boosterFlow == null || !boosterFlow.IsActive || boosterFlow.Booster != BoosterType.Treat)
+                return;
+
+            HideHand();
+            dim.Hide();
+            bubble.Hide();
+            board.SetTutorialStationHighlight(stationIndex, dimBackground: true);
+        }
+
+        private void WaitForTreatCats(int treatTick)
+        {
+            if (!boosterFlow.IsActive || boosterFlow.Booster != BoosterType.Treat)
+                return;
+
+            treatCatsLandTick = treatTick + game.CurrentSimulation.Tuning.HopTicks;
+            game.SetTapPolicy(TutorialTaps.None, -1, -1);
+            board.ClearTutorialHighlight();
+            dim.Hide();
+            HideHand();
+            bubble.Hide();
         }
 
         private void OnTapped()
@@ -554,6 +594,7 @@ namespace CatExpress.Game
                 }
                 case BoosterTutorialStep.Celebrate:
                 {
+                    board.ClearTutorialHighlight();
                     dim.SetPassThrough(false);
                     dim.Hide();
                     HideHand();
@@ -660,6 +701,7 @@ namespace CatExpress.Game
         private void ResetTutorial()
         {
             waitingForStationBellTutorial = false;
+            treatCatsLandTick = -1;
             if (flow == null && boosterFlow == null)
                 return;
 

@@ -254,13 +254,49 @@ namespace CatExpress.Core.Sim
             }
         }
 
-        /// <summary>A tap on a parked train (GDD 6.1): no room, crane lift, blocked, or departure, in that order.</summary>
+        /// <summary>True while this parked train has a padlock and its key train is still parked too.</summary>
+        public bool IsLocked(Train t)
+        {
+            if (t == null || t.State != TrainState.Idle || t.Def.LockedBy == TrainDef.NoKey)
+            {
+                return false;
+            }
+
+            var key = Find(t.Def.LockedBy);
+            return key != null && key.State == TrainState.Idle;
+        }
+
+        /// <summary>True if this parked train could drive out now: no padlock holds it and its path is clear. Loop room is separate.</summary>
+        public bool CanLeaveYard(Train t) =>
+            t != null && t.State == TrainState.Idle && !t.WaitingForTreatCats && !IsLocked(t) && Probe(t, out _);
+
+        /// <summary>Every way out of the yard calls this once the key train is no longer parked.</summary>
+        void AnnounceUnlocks(Train key)
+        {
+            for (var i = 0; i < _trains.Count; i++)
+            {
+                var t = _trains[i];
+                if (t.State == TrainState.Idle && t.Def.LockedBy == key.Id)
+                {
+                    Emit(SimEventKind.TrainUnlocked, t.Id, key.Id);
+                }
+            }
+        }
+
+        /// <summary>A tap on a parked train (GDD 6.1): locked, no room, crane lift, blocked, or departure, in that order.</summary>
         public TapResult Tap(int trainId)
         {
             var t = Find(trainId);
-            if (Ended || t == null || t.State != TrainState.Idle)
+            if (Ended || t == null || t.State != TrainState.Idle || t.WaitingForTreatCats)
             {
                 return TapResult.Ignored;
+            }
+
+            // Before anything else, so a locked tap spends nothing and leaves boosters and the hint as they were.
+            if (IsLocked(t))
+            {
+                Emit(SimEventKind.TrainLocked, t.Id, t.Def.LockedBy);
+                return TapResult.Locked;
             }
 
             _hintTrain = -1;
@@ -291,6 +327,7 @@ namespace CatExpress.Core.Sim
                 t.HeadS = FindEmptyLoopSpot(t);
                 t.LoopDistance = t.Length * _layout.Car;
                 Emit(SimEventKind.CraneLifted, t.Id);
+                AnnounceUnlocks(t);
                 return TapResult.CraneLifted;
             }
 
@@ -303,6 +340,7 @@ namespace CatExpress.Core.Sim
 
             StartExit(t, false);
             Emit(SimEventKind.TrainDeparted, t.Id);
+            AnnounceUnlocks(t);
             return TapResult.Departed;
         }
 
@@ -347,12 +385,16 @@ namespace CatExpress.Core.Sim
             }
         }
 
-        /// <summary>True if Crane can lift this parked train right now (idle and loop has space).</summary>
+        /// <summary>True if Crane can lift this parked train right now (idle, no padlock and loop has space).</summary>
         public bool CanCraneLift(Train train) =>
-            !Ended && train != null && train.State == TrainState.Idle && Load + train.LoopCost <= Cap;
+            !Ended && train != null && train.State == TrainState.Idle && !train.WaitingForTreatCats && !IsLocked(train) &&
+            Load + train.LoopCost <= Cap;
 
-        /// <summary>True if Treat can currently complete at least part of this open station from any committed or idle train.</summary>
-        public bool CanTreatStation(int stationIndex)
+        /// <summary>
+        /// True if Treat must refuse this station: the cats it may take cannot finish it and a locked train holds some of
+        /// that colour. Without locks Treat serves what it can, as before.
+        /// </summary>
+        public bool IsTreatBlockedByLocks(int stationIndex)
         {
             if (Ended || stationIndex < 0 || stationIndex >= _stations.Count)
             {
@@ -365,10 +407,47 @@ namespace CatExpress.Core.Sim
                 return false;
             }
 
+            var available = 0;
+            var locked = 0;
             for (var i = 0; i < _trains.Count; i++)
             {
                 var t = _trains[i];
-                if (t.Color == st.Color && t.Pass > 0 && (Committed(t) || t.State == TrainState.Idle))
+                if (t.Color != st.Color || t.Pass <= 0)
+                {
+                    continue;
+                }
+
+                if (IsLocked(t))
+                {
+                    locked += t.Pass;
+                }
+                else if (Committed(t) || t.State == TrainState.Idle)
+                {
+                    available += t.Pass;
+                }
+            }
+
+            return locked > 0 && available < st.Need;
+        }
+
+        /// <summary>True if Treat can currently complete at least part of this open station from any committed or idle train.</summary>
+        public bool CanTreatStation(int stationIndex)
+        {
+            if (Ended || stationIndex < 0 || stationIndex >= _stations.Count)
+            {
+                return false;
+            }
+
+            var st = _stations[stationIndex];
+            if (st.State != StationState.Open || st.Need <= 0 || IsTreatBlockedByLocks(stationIndex))
+            {
+                return false;
+            }
+
+            for (var i = 0; i < _trains.Count; i++)
+            {
+                var t = _trains[i];
+                if (t.Color == st.Color && t.Pass > 0 && !IsLocked(t) && (Committed(t) || t.State == TrainState.Idle))
                 {
                     return true;
                 }
@@ -502,6 +581,34 @@ namespace CatExpress.Core.Sim
             return swappable.Count > 0;
         }
 
+        /// <summary>The station <see cref="ArmTreat"/> would serve at once without arming; -1 when it would arm or do nothing.</summary>
+        public int AutoTreatStationIndex()
+        {
+            if (Ended || !CanUseTreat || _treatArmed)
+            {
+                return -1;
+            }
+
+            return CountStationsNeedingCats(out var onlyOpen) == 1 ? onlyOpen : -1;
+        }
+
+        int CountStationsNeedingCats(out int lastIndex)
+        {
+            var count = 0;
+            lastIndex = -1;
+            for (var i = 0; i < _stations.Count; i++)
+            {
+                var st = _stations[i];
+                if (st.State == StationState.Open && st.Need > 0)
+                {
+                    count++;
+                    lastIndex = st.Index;
+                }
+            }
+
+            return count;
+        }
+
         /// <summary>Arms or disarms Treat; auto-fires immediately when only one station is open.</summary>
         public bool ArmTreat()
         {
@@ -517,18 +624,7 @@ namespace CatExpress.Core.Sim
                 return true;
             }
 
-            var openCount = 0;
-            var onlyOpen = -1;
-            for (var i = 0; i < _stations.Count; i++)
-            {
-                var st = _stations[i];
-                if (st.State == StationState.Open && st.Need > 0)
-                {
-                    openCount++;
-                    onlyOpen = st.Index;
-                }
-            }
-
+            var openCount = CountStationsNeedingCats(out var onlyOpen);
             if (openCount == 0)
             {
                 return false;
@@ -560,7 +656,7 @@ namespace CatExpress.Core.Sim
             }
 
             var st = _stations[stationIndex];
-            if (st.State != StationState.Open || st.Need <= 0)
+            if (st.State != StationState.Open || st.Need <= 0 || IsTreatBlockedByLocks(stationIndex))
             {
                 return false;
             }
@@ -571,7 +667,7 @@ namespace CatExpress.Core.Sim
             for (var i = 0; i < _trains.Count; i++)
             {
                 var t = _trains[i];
-                if (t.Color != st.Color || t.Pass <= 0)
+                if (t.Color != st.Color || t.Pass <= 0 || IsLocked(t))
                 {
                     continue;
                 }
@@ -615,24 +711,51 @@ namespace CatExpress.Core.Sim
                 return false;
             }
 
-            var emptiedYard = new List<(Train Train, bool IsFree)>();
+            // Emptied parked trains stay put until their cats have landed.
             for (var i = 0; i < _trains.Count; i++)
             {
                 var t = _trains[i];
-                if (t.State == TrainState.Idle && t.Pass == 0)
+                if (t.State == TrainState.Idle && t.Pass == 0 && !t.TreatEscaping)
                 {
-                    emptiedYard.Add((t, Probe(t, out _)));
+                    t.TreatEscaping = true;
+                    t.TreatDepartTick = Ticks + _tuning.HopTicks + _tuning.TreatSettleTicks;
                 }
+            }
+
+            DisarmBoosters();
+            ConsumeBooster(ref _treatBoosters, ref _freeTreat);
+            _stuckSince = -1;
+            _hintTrain = -1;
+            Emit(SimEventKind.TreatUsed, st.Index, -1, pulled);
+            return true;
+        }
+
+        // All due trains are probed before any leaves, so one emptied train still counts as blocking another.
+        void SendOutTreatTrains()
+        {
+            List<(Train Train, bool IsFree)> due = null;
+            for (var i = 0; i < _trains.Count; i++)
+            {
+                var t = _trains[i];
+                if (t.WaitingForTreatCats && Ticks >= t.TreatDepartTick)
+                {
+                    (due ??= new List<(Train, bool)>()).Add((t, Probe(t, out _)));
+                }
+            }
+
+            if (due == null)
+            {
+                return;
             }
 
             var staggerLeft = 0.0;
             var staggerRight = 0.0;
-            for (var i = 0; i < emptiedYard.Count; i++)
+            for (var i = 0; i < due.Count; i++)
             {
-                var (t, isFree) = emptiedYard[i];
-                t.TreatEscaping = true;
+                var (t, isFree) = due[i];
                 if (isFree)
                 {
+                    t.DroveOutAfterTreat = true;
                     StartExit(t, false);
                     Emit(SimEventKind.TrainDeparted, t.Id);
                 }
@@ -653,14 +776,9 @@ namespace CatExpress.Core.Sim
                     t.RouteDistance = landingDistance;
                     t.MergeAt = _layout.MergeAt(t.Route, t.Length);
                 }
-            }
 
-            DisarmBoosters();
-            ConsumeBooster(ref _treatBoosters, ref _freeTreat);
-            _stuckSince = -1;
-            _hintTrain = -1;
-            Emit(SimEventKind.TreatUsed, st.Index, -1, pulled);
-            return true;
+                AnnounceUnlocks(t);
+            }
         }
 
         int PullCatsFromYardGroup(List<Train> group, Station st)
@@ -792,7 +910,7 @@ namespace CatExpress.Core.Sim
             for (var i = 0; i < _trains.Count; i++)
             {
                 var t = _trains[i];
-                if (t.State == TrainState.Idle && t.Pass > 0 && t.Color == color && Probe(t, out _))
+                if (t.Pass > 0 && t.Color == color && CanLeaveYard(t))
                 {
                     sum += t.Pass;
                 }
@@ -834,7 +952,7 @@ namespace CatExpress.Core.Sim
             for (var i = 0; i < _trains.Count; i++)
             {
                 var t = _trains[i];
-                if (t.State == TrainState.Idle && Probe(t, out _))
+                if (CanLeaveYard(t))
                 {
                     minFreeCarriages = Math.Min(minFreeCarriages, t.LoopCost);
                 }
@@ -893,7 +1011,7 @@ namespace CatExpress.Core.Sim
             for (var i = 0; i < _trains.Count; i++)
             {
                 var t = _trains[i];
-                if (t.State != TrainState.Idle || !Probe(t, out _) || load + t.LoopCost > Cap)
+                if (!CanLeaveYard(t) || load + t.LoopCost > Cap)
                 {
                     continue;
                 }
@@ -1120,6 +1238,8 @@ namespace CatExpress.Core.Sim
             Ticks++;
             var step = _layout.YardSpeed * Dt;
             var lstep = _layout.LoopSpeed * Dt;
+
+            SendOutTreatTrains();
 
             for (var n = 0; n < _trains.Count; n++)
             {
@@ -1433,7 +1553,8 @@ namespace CatExpress.Core.Sim
             for (var i = 0; i < _trains.Count; i++)
             {
                 var t = _trains[i];
-                if (t.State == TrainState.Exit || t.State == TrainState.Emerge || t.State == TrainState.Depot)
+                if (t.State == TrainState.Exit || t.State == TrainState.Emerge || t.State == TrainState.Depot ||
+                    t.WaitingForTreatCats)
                 {
                     return false;
                 }
@@ -1453,7 +1574,7 @@ namespace CatExpress.Core.Sim
             for (var i = 0; i < _trains.Count; i++)
             {
                 var t = _trains[i];
-                if (t.State == TrainState.Idle && Probe(t, out _) && load + t.LoopCost <= Cap)
+                if (CanLeaveYard(t) && load + t.LoopCost <= Cap)
                 {
                     return false;
                 }

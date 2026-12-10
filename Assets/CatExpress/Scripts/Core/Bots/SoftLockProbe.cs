@@ -155,7 +155,7 @@ namespace CatExpress.Core.Bots
                 var legal = new List<Train>();
                 for (var i = 0; i < idle.Count; i++)
                 {
-                    if (sim.Probe(idle[i], out _) && load + idle[i].Carriages <= sim.Cap)
+                    if (sim.CanLeaveYard(idle[i]) && load + idle[i].Carriages <= sim.Cap)
                     {
                         legal.Add(idle[i]);
                     }

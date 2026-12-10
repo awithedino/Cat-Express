@@ -34,7 +34,7 @@ namespace CatExpress.Tests
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             var controller = Object.FindObjectOfType<GameController>();
-            Assert.That(controller.LevelCount, Is.EqualTo(20));
+            Assert.That(controller.LevelCount, Is.EqualTo(35));
             var hud = Object.FindObjectOfType<GameHud>();
             var usedPortals = new HashSet<int>();
             for (var level = 0; level < controller.LevelCount; level++)
@@ -226,12 +226,20 @@ namespace CatExpress.Tests
             Assert.That(Object.FindObjectOfType<BoardView>().TryGetStation(treatStationIndex, out var treatStation), Is.True);
             var stationPos = Camera.main.WorldToScreenPoint(treatStation.transform.position);
             controller.TapScreenPoint(stationPos);
+            // The fish drops first; the Treat is applied when it lands.
+            Assert.That(sim.TreatBoosters, Is.EqualTo(1));
+            for (var i = 0; i < 30 && controller.IsTreatDropping; i++)
+                controller.AdvanceFrame(0.1);
             Assert.That(sim.TreatArmed, Is.False);
             Assert.That(sim.TreatBoosters, Is.Zero);
 
             FindButton("Crane").onClick.Invoke();
             Assert.That(TapCarriage(controller, train), Is.EqualTo(TapResult.CraneLifted));
             Assert.That(sim.CraneBoosters, Is.Zero);
+            var board = Object.FindObjectOfType<BoardView>();
+            for (var i = 0; i < 30 && board.IsCraneAnimating; i++)
+                controller.AdvanceFrame(0.25);
+            Assert.That(board.IsCraneAnimating, Is.False, "Crane carry animation should finish.");
             var before = sim.Ticks;
             controller.AdvanceFrame(1);
             Assert.That(sim.Ticks - before, Is.EqualTo(3));

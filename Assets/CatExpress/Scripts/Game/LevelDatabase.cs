@@ -24,9 +24,13 @@ namespace CatExpress.Game
             return file;
         }
 
-        public LevelDocument Load(int index)
+        public LevelDocument Load(int index) => LoadAsset(LevelAssetAt(index));
+
+        public static LevelDocument LoadAsset(TextAsset file)
         {
-            var file = LevelAssetAt(index);
+            if (file == null)
+                throw new InvalidOperationException("Missing level asset.");
+
             var issues = new List<ValidationIssue>();
             var document = LevelReader.Read(file.text, issues);
             if (document != null)

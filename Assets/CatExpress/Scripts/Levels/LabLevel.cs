@@ -168,6 +168,16 @@ namespace CatExpress.Levels
             }
 
             Document.Def.Trains.RemoveAt(index);
+
+            // A padlock whose key is gone would leave the draft invalid.
+            foreach (var other in Document.Def.Trains)
+            {
+                if (other.LockedBy == trainId)
+                {
+                    other.LockedBy = TrainDef.NoKey;
+                }
+            }
+
             MarkPlayableEdit();
             return null;
         }

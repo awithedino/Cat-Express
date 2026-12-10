@@ -41,6 +41,8 @@ namespace CatExpress.Game
         private TrainCarView trainCarPrefab;
         [SerializeField, Tooltip("One rigid engine model that spans both slots of a two-cell engine. Used only by levels with engineCells 2.")]
         private TrainCarView longEnginePrefab;
+        [SerializeField, Tooltip("Key and padlock pair shown on a locked train and its key train.")]
+        private LockKeyView lockKeyPrefab;
         [SerializeField, Tooltip("Reusable station platform prefab.")]
         private StationView stationPrefab;
         [SerializeField, Tooltip("Mesh marker used for an airborne passenger.")]
@@ -76,10 +78,12 @@ namespace CatExpress.Game
         [SerializeField, Range(0.25f, 3f), Tooltip("Travel distance (in car spacings) over which carriages smoothly pack closer and couplers fade out on escape.")]
         private float escapedPackDistanceInCars = 1.25f;
         [Header("Booster Highlighting")]
-        [SerializeField, Tooltip("Primary outline colour for Crane-qualified trains and Treat-qualified stations.")]
+        [SerializeField, Tooltip("Primary outline colour for Crane-qualified trains.")]
         private Color boosterHighlightColor = Color.white;
-        [SerializeField, Tooltip("Peak pulse outline colour when a booster is armed.")]
+        [SerializeField, Tooltip("Peak pulse outline colour for Crane-qualified trains.")]
         private Color boosterHighlightPulseColor = new Color(0.95f, 0.98f, 1f, 1f);
+        [SerializeField, Tooltip("Outline colour for Treat-qualified stations. Only the width pulses.")]
+        private Color stationHighlightColor = new Color(1f, 0.824f, 0.247f, 1f);
         [SerializeField, Range(0.005f, 0.08f), Tooltip("Outline extrusion width on qualified trains while Crane is armed.")]
         private float trainOutlineHighlightWidth = 0.028f;
         [SerializeField, Range(0.005f, 0.08f), Tooltip("Outline extrusion width on qualified stations while Treat is armed.")]
@@ -97,10 +101,15 @@ namespace CatExpress.Game
         [Header("Crane Visual")]
         [SerializeField, Tooltip("Animated Spine hand prefab that grabs and lifts a train when Crane is used.")]
         private CraneHandVisual craneHandPrefab;
-        [SerializeField, Min(0.2f), Tooltip("Seconds for the Crane hand to lift a train from the yard and set it down on the upper loop.")]
-        private float craneCarryDuration = 0.85f;
+        [SerializeField, Min(0.2f), Tooltip("Seconds for the Crane hand to carry the grabbed train from the yard to above its upper loop spot.")]
+        private float craneCarryDuration = 0.55f;
+        [SerializeField, Min(0.05f), Tooltip("Seconds to drop the lifted train onto the upper loop rail once the Out release clip begins.")]
+        private float craneDropDuration = 0.22f;
         [SerializeField, Min(0.1f), Tooltip("Height above the upper loop rail while the Crane hand carries and hovers a lifted train before setting it down.")]
         private float craneHoverHeight = 0.85f;
+        [Header("Treat Visual")]
+        [SerializeField, Tooltip("Fish that drops onto the station a Treat serves.")]
+        private TreatDropView treatDropPrefab;
         [SerializeField, Tooltip("Size of the raised grass plateau under the station loop.")]
         private PlateauSettings plateauSettings = new PlateauSettings();
         [SerializeField, Tooltip("Trees, bushes, rocks, grass and flowers around the board.")]
@@ -122,6 +131,7 @@ namespace CatExpress.Game
         private readonly Dictionary<(int Train, int Car), int> carHopTicks = new Dictionary<(int Train, int Car), int>();
         private readonly HashSet<(int Train, int Car)> poppedLids = new HashSet<(int Train, int Car)>();
         private readonly List<PassengerView> hopping = new List<PassengerView>();
+        private readonly List<LockKeyView> lockPairs = new List<LockKeyView>();
         private readonly List<Flyer> expiredHops = new List<Flyer>();
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         private static readonly int ShadowColor = Shader.PropertyToID("_SColor");
@@ -187,7 +197,9 @@ namespace CatExpress.Game
         {
             public CraneHandVisual Hand;
             public float Elapsed;
+            public float GrabDuration;
             public float CarryDuration;
+            public float DropElapsed;
             public bool Releasing;
         }
 
@@ -198,6 +210,8 @@ namespace CatExpress.Game
         private Mesh tunnelPlugMesh;
         private Material tunnelInteriorMaterial;
         private Simulation lastSimulation;
+        private TreatDropView treatDrop;
+        private int treatReleaseTick;
         private Mesh dimQuadMesh;
         private MaterialPropertyBlock dimBlock;
         private int tutorialHighlightTrainId = -1;
@@ -301,8 +315,10 @@ namespace CatExpress.Game
             prevTrains.Clear();
             craneCarries.Clear();
             craneCarryKeys.Clear();
+            treatDrop = null;
             glow = null;
             LoopSign = null;
+            lockPairs.Clear();
             hopping.Clear();
             hopOrigins.Clear();
             carHopTicks.Clear();
@@ -311,6 +327,19 @@ namespace CatExpress.Game
 
         /// <summary>Raised once per newly emptied carriage when its cap begins popping off (world position, car scale).</summary>
         public event Action<Vector3, float> LidPopped;
+
+        /// <summary>Raised when a flying key reaches its padlock.</summary>
+        public event Action LockOpened;
+
+        /// <summary>Shakes the padlock of a locked train.</summary>
+        public void JiggleLock(int trainId)
+        {
+            foreach (var pair in lockPairs)
+            {
+                if (pair.LockedTrainId == trainId)
+                    pair.Jiggle();
+            }
+        }
 
         /// <summary>The engine of a train while it is drawn; false while it is hidden or unknown.</summary>
         public bool TryGetEngine(int trainId, out Transform engine)
@@ -484,8 +513,58 @@ namespace CatExpress.Game
                 rollingStock.Add(train.Id, (train, views, links, root, new float[views.Length]));
             }
 
+            BuildLockPairs(simulation);
             CaptureTick(simulation);
             Draw(simulation);
+        }
+
+        private void BuildLockPairs(Simulation simulation)
+        {
+            Transform group = null;
+            foreach (var train in simulation.Trains)
+            {
+                if (train.Def.LockedBy == TrainDef.NoKey)
+                    continue;
+
+                if (lockKeyPrefab == null)
+                    throw new InvalidOperationException("BoardView.lockKeyPrefab is not set.");
+
+                if (group == null)
+                    group = Group("Locks", attempt);
+
+                var pair = Instantiate(lockKeyPrefab, group);
+                pair.name = $"Lock{train.Id}";
+                var zone = drawZone;
+                drawZone = yardZone;
+                pair.Bind(train.Id, train.Def.LockedBy, Px(layout.Car));
+                drawZone = zone;
+                lockPairs.Add(pair);
+            }
+        }
+
+        // Driven by the simulation's state, so every way a key train can leave opens the padlock.
+        private void DrawLockPairs(Simulation simulation)
+        {
+            foreach (var pair in lockPairs)
+            {
+                if (!rollingStock.TryGetValue(pair.LockedTrainId, out var locked) ||
+                    !rollingStock.TryGetValue(pair.KeyTrainId, out var keyStock))
+                    continue;
+
+                if (locked.Train.State != TrainState.Idle)
+                {
+                    pair.SnapOpen();
+                }
+                else if (simulation.IsLocked(locked.Train))
+                {
+                    pair.Follow(locked.Cars[0].transform.position, keyStock.Cars[0].transform.position);
+                }
+                else if (!pair.Opened)
+                {
+                    var animate = Application.isPlaying && !(AppFlow.IsSessionActive && AppFlow.ReducedMotion);
+                    pair.Open(animate, () => LockOpened?.Invoke());
+                }
+            }
         }
 
         public void CaptureTick(Simulation simulation)
@@ -525,6 +604,8 @@ namespace CatExpress.Game
             foreach (var train in simulation.Trains)
                 DrawTrain(train, simulation, outlineColor, trainWidth, alpha);
 
+            DrawLockPairs(simulation);
+
             foreach (var station in simulation.Stations)
             {
                 var closed = station.State == StationState.Closed;
@@ -535,11 +616,11 @@ namespace CatExpress.Game
                 var color = closed ? surfaceColors[2] : palette[station.Color];
                 var qualified = tutorialHighlightStationIndex >= 0
                     ? station.Index == tutorialHighlightStationIndex && station.State == StationState.Open
-                    : simulation.TreatArmed && simulation.CanTreatStation(station.Index);
+                    : simulation.TreatArmed && IsTreatTarget(simulation, station.Index);
                 if (!closed)
                     stations[station.Index].SetEmblem(station.Color);
                 stations[station.Index].Draw(color, closed ? 0 : station.Required, station.Have,
-                    qualified, outlineColor, stationWidth, false, done, doneProgress);
+                    qualified, stationHighlightColor, stationWidth, false, done, doneProgress);
             }
 
             CaptureHops(simulation);
@@ -597,7 +678,7 @@ namespace CatExpress.Game
             {
                 foreach (var station in lastSimulation.Stations)
                 {
-                    if (!lastSimulation.CanTreatStation(station.Index) || station.Index >= stations.Length)
+                    if (!IsTreatTarget(lastSimulation, station.Index) || station.Index >= stations.Length)
                         continue;
 
                     var view = stations[station.Index];
@@ -699,12 +780,24 @@ namespace CatExpress.Game
             var craneExtraLiftY = 0f;
             if (craneCarried)
             {
-                var progress = Mathf.Clamp01(craneCarry.Elapsed / Mathf.Max(0.05f, craneCarry.CarryDuration));
-                craneMoveT = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((progress - 0.18f) / 0.64f));
-                var liftUpT = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(progress / 0.22f));
-                var setDownT = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((progress - 0.80f) / 0.20f));
-                craneExtraLiftY = craneHoverHeight * liftUpT * (1f - setDownT) +
-                    Mathf.Sin(craneMoveT * Mathf.PI) * 0.35f * (1f - setDownT);
+                if (craneCarry.Releasing)
+                {
+                    craneMoveT = 1f;
+                    var dropT = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(craneCarry.DropElapsed / Mathf.Max(0.05f, craneDropDuration)));
+                    craneExtraLiftY = craneHoverHeight * (1f - dropT);
+                }
+                else if (craneCarry.Elapsed < craneCarry.GrabDuration)
+                {
+                    craneMoveT = 0f;
+                    craneExtraLiftY = 0f;
+                }
+                else
+                {
+                    var travelT = Mathf.Clamp01((craneCarry.Elapsed - craneCarry.GrabDuration) / Mathf.Max(0.05f, craneCarry.CarryDuration));
+                    craneMoveT = Mathf.SmoothStep(0f, 1f, travelT);
+                    var liftUpT = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(travelT / 0.30f));
+                    craneExtraLiftY = craneHoverHeight * liftUpT + Mathf.Sin(craneMoveT * Mathf.PI) * 0.30f;
+                }
             }
 
             var exitingYard = train.State == TrainState.Idle || (train.State == TrainState.Exit && !train.Lifted);
@@ -714,7 +807,7 @@ namespace CatExpress.Game
             else if (placingOnRail)
                 packBlend = placeEase;
             else if (!parked && train.State == TrainState.Exit)
-                packBlend = train.TreatEscaping ? 1f : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((float)(routeDist / (spacing * escapedPackDistanceInCars))));
+                packBlend = train.TreatEscaping && !train.DroveOutAfterTreat ? 1f :Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((float)(routeDist / (spacing * escapedPackDistanceInCars))));
             else if (train.State == TrainState.Emerge || train.State == TrainState.Loop || train.State == TrainState.Depot)
                 packBlend = 1f;
 
@@ -945,6 +1038,7 @@ namespace CatExpress.Game
                 yardCenter /= views.Length;
 
             CraneHandVisual hand = null;
+            var grabDuration = 0f;
             if (craneHandPrefab != null)
             {
                 hand = Instantiate(craneHandPrefab, attempt);
@@ -954,14 +1048,16 @@ namespace CatExpress.Game
                     foreach (var t in hand.GetComponentsInChildren<Transform>(true))
                         t.gameObject.hideFlags |= HideFlags.DontSave;
                 }
-                hand.BeginGrab(yardCenter, Camera.main);
+                grabDuration = hand.BeginGrab(yardCenter, Camera.main);
             }
 
             craneCarries[trainId] = new CraneCarryState
             {
                 Hand = hand,
                 Elapsed = 0f,
+                GrabDuration = grabDuration,
                 CarryDuration = craneCarryDuration,
+                DropElapsed = 0f,
                 Releasing = false
             };
         }
@@ -985,25 +1081,29 @@ namespace CatExpress.Game
 
                 if (state.Releasing)
                 {
+                    state.DropElapsed += dt;
                     if (state.Hand == null)
-                        craneCarries.Remove(id);
+                    {
+                        if (state.DropElapsed >= craneDropDuration)
+                            craneCarries.Remove(id);
+                    }
                     else
+                    {
                         state.Hand.TickRelease(dt);
+                    }
                     continue;
                 }
 
                 state.Elapsed += dt;
-                if (state.Elapsed >= state.CarryDuration)
+                if (state.Elapsed >= state.GrabDuration + state.CarryDuration)
                 {
-                    if (state.Hand == null)
-                    {
-                        craneCarries.Remove(id);
-                        continue;
-                    }
-
                     state.Releasing = true;
-                    var capturedId = id;
-                    state.Hand.Release(_ => RemoveCraneCarry(capturedId));
+                    state.DropElapsed = 0f;
+                    if (state.Hand != null)
+                    {
+                        var capturedId = id;
+                        state.Hand.Release(_ => RemoveCraneCarry(capturedId));
+                    }
                 }
             }
 
@@ -1019,6 +1119,59 @@ namespace CatExpress.Game
             if (state.Hand != null)
                 ObjectDiscard.Of(state.Hand.gameObject);
         }
+
+        /// <summary>True while the Treat fish is still on its way and the Treat has not been applied.</summary>
+        public bool IsTreatDropping => treatDrop != null && !treatDrop.Released;
+
+        /// <summary>Station the falling fish is heading for, or -1 when none is falling.</summary>
+        public int TreatDropStation => IsTreatDropping ? treatDrop.StationIndex : -1;
+
+        /// <summary>Starts the fish over a station, replacing one that is still fading.</summary>
+        public void StartTreatDrop(int stationIndex)
+        {
+            if (treatDropPrefab == null)
+                throw new InvalidOperationException("BoardView.treatDropPrefab is not set.");
+            if (attempt == null || !TryGetStation(stationIndex, out var station))
+                return;
+
+            CancelTreatDrop();
+            treatDrop = Instantiate(treatDropPrefab, attempt);
+            treatDrop.name = "TreatDrop";
+            if ((attempt.gameObject.hideFlags & HideFlags.DontSave) != 0)
+                treatDrop.gameObject.hideFlags |= HideFlags.DontSave;
+            treatDrop.Begin(stationIndex, station.DeckCentre, station.DeckWidth, Camera.main,
+                AppFlow.IsSessionActive && AppFlow.ReducedMotion);
+        }
+
+        /// <summary>Advances the fish. Returns true only on the call where it releases the Treat.</summary>
+        public bool TickTreatDrop(double seconds, Simulation simulation)
+        {
+            if (treatDrop == null || simulation == null)
+                return false;
+
+            var catsLanded = treatDrop.Released && simulation.Ticks >= treatReleaseTick + simulation.Tuning.HopTicks;
+            var released = treatDrop.Advance((float)Math.Max(0.0, seconds), catsLanded);
+            if (released)
+                treatReleaseTick = simulation.Ticks;
+            else if (treatDrop.Done)
+                CancelTreatDrop();
+            return released;
+        }
+
+        public void CancelTreatDrop()
+        {
+            if (treatDrop == null)
+                return;
+
+            treatDrop.gameObject.SetActive(false);
+            ObjectDiscard.Of(treatDrop.gameObject);
+            treatDrop = null;
+        }
+
+        // While the fish falls, only its station stays highlighted.
+        private bool IsTreatTarget(Simulation simulation, int stationIndex) => IsTreatDropping
+            ? stationIndex == treatDrop.StationIndex
+            : simulation.CanTreatStation(stationIndex);
 
         private float YardSouthWeight(Point2 point) => ComputeYardSouthWeight(point, layout, level);
 

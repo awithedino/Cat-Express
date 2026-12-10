@@ -85,23 +85,23 @@ namespace CatExpress.Tests
         public IEnumerator ReturningBootShowsHomeAndFinalWinReturnsToCompletedMenu()
         {
             var save = new MemorySave();
-            save.Save(new SaveData { hasLaunched = true, currentLevelId = "lvl-0026" });
+            save.Save(new SaveData { hasLaunched = true, currentLevelId = "lvl-0052" });
             UseSave(save);
             yield return OpenScene("Boot");
             yield return WaitForScene("MainMenu");
             AssertCoverClear(FindCover());
-            Assert.That(Part<TMP_Text>(Find<HomeTabView>(), "levelNumber").text, Is.EqualTo("20"));
+            Assert.That(Part<TMP_Text>(Find<HomeTabView>(), "levelNumber").text, Is.EqualTo("35"));
             ButtonNamed("PlayButton").onClick.Invoke();
             yield return WaitForScene("Game");
             var game = Object.FindObjectOfType<GameController>();
-            Assert.That(game.CurrentSimulation.Level.Id, Is.EqualTo("lvl-0026"));
+            Assert.That(game.CurrentSimulation.Level.Id, Is.EqualTo("lvl-0052"));
             yield return WinAndShowResult(game);
             Assert.That(save.Load().playlistCompleted, Is.True);
             Assert.That(ButtonNamed("Action").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Home"));
             ButtonNamed("Action").onClick.Invoke();
             yield return WaitForScene("MainMenu");
             Assert.That(ButtonNamed("PlayButton").GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Replay"));
-            Assert.That(Part<TMP_Text>(Find<HomeTabView>(), "levelNumber").text, Is.EqualTo("20"));
+            Assert.That(Part<TMP_Text>(Find<HomeTabView>(), "levelNumber").text, Is.EqualTo("35"));
         }
 
         [UnityTest]
@@ -403,14 +403,31 @@ namespace CatExpress.Tests
                 }
             }
 
+            var board = Find<BoardView>();
+            deadline = Time.realtimeSinceStartup + SceneTimeout;
+            while (board.IsCraneAnimating && Time.realtimeSinceStartup < deadline)
+            {
+                game.AdvanceFrame(0.2);
+                yield return null;
+            }
+            Assert.That(board.IsCraneAnimating, Is.False);
+
             ButtonNamed("Crane").onClick.Invoke();
             var secondCell = secondTrain.Def.Cells[game.CurrentSimulation.Level.EngineCells];
             var secondCenter = game.CurrentSimulation.Layout.CellCentre(secondCell.X, secondCell.Y);
-            var secondPoint = Camera.main.WorldToScreenPoint(Find<BoardView>().YardPoint(secondCenter.X, secondCenter.Y));
+            var secondPoint = Camera.main.WorldToScreenPoint(board.YardPoint(secondCenter.X, secondCenter.Y));
             Assert.That(game.TapScreenPoint(secondPoint), Is.EqualTo(TapResult.CraneLifted));
             Assert.That(AppFlow.Economy.Crane, Is.EqualTo(0));
             var hud2 = Find<GameHud>();
             Assert.That(Part<TMP_Text>(hud2, "craneLabel").text, Is.EqualTo("+"));
+
+            deadline = Time.realtimeSinceStartup + SceneTimeout;
+            while (board.IsCraneAnimating && Time.realtimeSinceStartup < deadline)
+            {
+                game.AdvanceFrame(0.2);
+                yield return null;
+            }
+            Assert.That(board.IsCraneAnimating, Is.False);
 
             // Tapping 0-stock Crane opens BoosterPurchasePopup and buys +1 with coins.
             var coinsBeforeBuy = AppFlow.Economy.Coins;

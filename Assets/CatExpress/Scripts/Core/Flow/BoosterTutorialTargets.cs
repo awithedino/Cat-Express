@@ -16,7 +16,7 @@ namespace CatExpress.Core.Flow
             for (var i = 0; i < sim.Trains.Count; i++)
             {
                 var t = sim.Trains[i];
-                if (t.State != TrainState.Idle || sim.Load + t.LoopCost > sim.Cap)
+                if (t.State != TrainState.Idle || t.WaitingForTreatCats || sim.IsLocked(t) || sim.Load + t.LoopCost > sim.Cap)
                     continue;
 
                 if (firstFittingAny < 0)
@@ -47,14 +47,14 @@ namespace CatExpress.Core.Flow
             for (var i = 0; i < sim.Stations.Count; i++)
             {
                 var st = sim.Stations[i];
-                if (st.State != StationState.Open || st.Need <= 0)
+                if (st.State != StationState.Open || st.Need <= 0 || sim.IsTreatBlockedByLocks(i))
                     continue;
 
                 var hasMatchingTrain = false;
                 for (var t = 0; t < sim.Trains.Count; t++)
                 {
                     var train = sim.Trains[t];
-                    if (train.Color != st.Color || train.Pass <= 0)
+                    if (train.Color != st.Color || train.Pass <= 0 || sim.IsLocked(train))
                         continue;
 
                     if (train.State == TrainState.Idle && !sim.Probe(train, out _))

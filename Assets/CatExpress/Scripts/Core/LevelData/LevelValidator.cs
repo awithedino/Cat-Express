@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace CatExpress.Core.LevelData
 {
     /// <summary>
-    /// The semantic rules for a level (docs/LEVEL_DATA_DESIGN.md section 6.2, rules V0 to V8).
+    /// The semantic rules for a level (docs/LEVEL_DATA_DESIGN.md section 6.2, rules V0 to V8 and V14).
     /// It works on a <see cref="LevelDef"/>, so it needs no JSON. Rules V5 (cats per carriage) and V7 (lock colours)
     /// belong to elements that are not built yet and are added with them (plan M6).
     /// </summary>
@@ -25,6 +25,7 @@ namespace CatExpress.Core.LevelData
             var engineCellsValid = def.EngineCells >= LevelDef.DefaultEngineCells && def.EngineCells <= LevelDef.MaxEngineCells;
             CheckRanges(def, issues, engineCellsValid);                 // V1
             CheckCellsAndPaths(def, issues, engineCellsValid);          // V2, V3
+            CheckLocks(def, issues);                                    // V14
             if (stage >= LevelStage.Coloured)
             {
                 CheckColours(def, issues);                              // V4
@@ -133,6 +134,56 @@ namespace CatExpress.Core.LevelData
                         r.Add(new ValidationIssue("V3", path + "[" + j + "]",
                             "cell " + c + " does not touch the previous cell " + t.Cells[j - 1]));
                     }
+                }
+            }
+        }
+
+        private static void CheckLocks(LevelDef d, List<ValidationIssue> r)
+        {
+            var keyOf = new Dictionary<int, int>();
+            foreach (var t in d.Trains)
+            {
+                keyOf[t.Id] = t.LockedBy;
+            }
+
+            var usedKeys = new HashSet<int>();
+            for (var i = 0; i < d.Trains.Count; i++)
+            {
+                var t = d.Trains[i];
+                if (t.LockedBy == TrainDef.NoKey)
+                {
+                    continue;
+                }
+
+                var path = "trains[" + i + "].lockedBy";
+                if (t.LockedBy == t.Id)
+                {
+                    r.Add(new ValidationIssue("V14", path, "train " + t.Id + " cannot hold its own key"));
+                    continue;
+                }
+
+                if (!keyOf.ContainsKey(t.LockedBy))
+                {
+                    r.Add(new ValidationIssue("V14", path, "key train " + t.LockedBy + " does not exist"));
+                    continue;
+                }
+
+                if (!usedKeys.Add(t.LockedBy))
+                {
+                    r.Add(new ValidationIssue("V14", path, "key train " + t.LockedBy + " already opens another lock"));
+                }
+
+                // Follow the keys: coming back to this train within the train count means a cycle.
+                var next = t.LockedBy;
+                for (var step = 0; step < d.Trains.Count && next != TrainDef.NoKey; step++)
+                {
+                    if (next == t.Id)
+                    {
+                        r.Add(new ValidationIssue("V14", path, "the locks form a cycle, so train " + t.Id + " could never leave"));
+                        break;
+                    }
+
+                    next = keyOf.TryGetValue(next, out var after) ? after : TrainDef.NoKey;
                 }
             }
         }

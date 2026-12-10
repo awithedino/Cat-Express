@@ -40,6 +40,7 @@ namespace CatExpress.Game
 
         private const int TicksPerFrame = 3;
         private const int MinReviveSlots = 3;
+        private const string LockedTreatMessage = "Locked trains hold those cats.";
         private LevelDocument document;
         private ReplayBot autoplay;
 #if UNITY_EDITOR
@@ -77,6 +78,7 @@ namespace CatExpress.Game
         private int allowedTrainId = -1;
         private int allowedStationIndex = -1;
         private BoosterType? allowedTutorialBooster;
+        private LevelDocument debugDocument;
 
         public Simulation CurrentSimulation { get; private set; }
         public int LevelIndex => levelIndex;
@@ -90,9 +92,13 @@ namespace CatExpress.Game
         public event Action<Simulation> TickCompleted;
         public event Action<BoosterType, bool> BoosterArmedChanged;
         public event Action<int, int> AutoplayTapped;
+        /// <summary>Raised with the station index when the Treat fish starts falling, before the Treat is applied.</summary>
+        public event Action<int> TreatDropStarted;
 
         private bool IsCraneAnimating => board != null && board.IsCraneAnimating;
-        private bool Frozen => pendingExit != null || IsPaused || TutorialHold || previewingOutcome || IsCraneAnimating;
+        public bool IsTreatDropping => board != null && board.IsTreatDropping;
+        private bool Frozen => pendingExit != null || IsPaused || TutorialHold || previewingOutcome || IsCraneAnimating ||
+            IsTreatDropping;
         private bool CanOpenSettings => CurrentSimulation != null && !CurrentSimulation.Ended &&
             !Frozen && !AppFlow.IsTransitioning && !hud.ResultVisible && !hud.SettingsOpen && !hud.HasOpenPopup;
 
@@ -155,6 +161,7 @@ namespace CatExpress.Game
 
         public void LoadLevel(int index)
         {
+            debugDocument = null;
 #if UNITY_EDITOR
             var next = LevelLabPlaySession.LoadOverride(gameObject.scene.path);
             labPlay = next == null ? null : new LevelLabPlaySession(next.Def.Trains.Count);
@@ -164,6 +171,11 @@ namespace CatExpress.Game
 #else
             var next = database.Load(index);
 #endif
+            LoadDocument(next, index);
+        }
+
+        private void LoadDocument(LevelDocument next, int index)
+        {
             document = next;
             levelIndex = index;
             accumulated = 0;
@@ -259,7 +271,13 @@ namespace CatExpress.Game
             }
         }
 
-        public void Restart() => LoadLevel(levelIndex);
+        public void Restart()
+        {
+            if (debugDocument != null)
+                LoadDocument(debugDocument, levelIndex);
+            else
+                LoadLevel(levelIndex);
+        }
 
         private void RestartWithTransition()
         {
@@ -329,6 +347,12 @@ namespace CatExpress.Game
             if (appSession && CurrentSimulation.Won && levelIndex + 1 == LevelCount)
             {
                 GoHome();
+                return;
+            }
+
+            if (!CurrentSimulation.Won && debugDocument != null)
+            {
+                Restart();
                 return;
             }
 
@@ -426,11 +450,13 @@ namespace CatExpress.Game
                     if (tapPolicy == TutorialTaps.OnlyStation && stationIndex != allowedStationIndex)
                         return TapResult.Ignored;
 
-                    if (sim.UseTreat(stationIndex))
+                    if (sim.CanUseTreat && sim.CanTreatStation(stationIndex))
                     {
-                        attemptInteracted = true;
-                        DrainEvents();
-                        RefreshHud();
+                        StartTreatDrop(stationIndex);
+                    }
+                    else if (sim.IsTreatBlockedByLocks(stationIndex))
+                    {
+                        ShowFeedback(LockedTreatMessage);
                     }
                 }
                 else if (tapPolicy == TutorialTaps.Any)
@@ -559,15 +585,54 @@ namespace CatExpress.Game
             }
 
             idleSeconds = 0;
+            var autoStation = CurrentSimulation.AutoTreatStationIndex();
+            if (autoStation >= 0 && CurrentSimulation.CanTreatStation(autoStation))
+            {
+                // With one open station Treat fires without arming, so the fish drops there first.
+                if (CurrentSimulation.CraneArmed)
+                {
+                    CurrentSimulation.ArmCrane();
+                    DrainEvents();
+                    RefreshHud();
+                    BoosterArmedChanged?.Invoke(BoosterType.Crane, CurrentSimulation.CraneArmed);
+                }
+
+                StartTreatDrop(autoStation);
+                return;
+            }
+
             var wasCraneArmed = CurrentSimulation.CraneArmed;
             var wasTreatArmed = CurrentSimulation.TreatArmed;
-            CurrentSimulation.ArmTreat();
+            // With one open station Treat fires at once, so a refusal for locked cats shows up here.
+            var refusedByLocks = !CurrentSimulation.ArmTreat() && AnyStationBlockedByLocks(CurrentSimulation);
             DrainEvents();
             RefreshHud();
+            if (refusedByLocks)
+                ShowFeedback(LockedTreatMessage);
             if (wasCraneArmed != CurrentSimulation.CraneArmed)
                 BoosterArmedChanged?.Invoke(BoosterType.Crane, CurrentSimulation.CraneArmed);
             if (wasTreatArmed != CurrentSimulation.TreatArmed)
                 BoosterArmedChanged?.Invoke(BoosterType.Treat, CurrentSimulation.TreatArmed);
+        }
+
+        // The Treat itself is applied when the fish lands; until then nothing is spent and the board holds still.
+        private void StartTreatDrop(int stationIndex)
+        {
+            idleSeconds = 0;
+            board.StartTreatDrop(stationIndex);
+            if (board.IsTreatDropping)
+                TreatDropStarted?.Invoke(stationIndex);
+        }
+
+        private static bool AnyStationBlockedByLocks(Simulation sim)
+        {
+            for (var i = 0; i < sim.Stations.Count; i++)
+            {
+                if (sim.IsTreatBlockedByLocks(i))
+                    return true;
+            }
+
+            return false;
         }
 
         private void OpenCoinShop()
@@ -675,6 +740,8 @@ namespace CatExpress.Game
 
         public string LevelIdAt(int index) => database.LevelIdAt(index);
 
+        public string CurrentLevelId => document != null ? document.Id : null;
+
         public bool IsAutoplaying => autoplay != null;
 
         /// <summary>Debug jump: plays this level outside the app session, so no heart, booster or progress changes. Returns a refusal text, or null.</summary>
@@ -686,6 +753,43 @@ namespace CatExpress.Game
 
             appSession = false;
             LoadLevel(Mathf.Clamp(index, 0, LevelCount - 1));
+            return null;
+        }
+
+        /// <summary>Debug jump: loads a standalone serialized level asset outside the app session with ready checks. Returns a refusal text, or null.</summary>
+        public string DebugLoadAsset(TextAsset file)
+        {
+            var refusal = DebugRefusal();
+            if (refusal != null)
+                return refusal;
+            if (file == null)
+                return "Missing trial level asset.";
+
+            LevelDocument loaded;
+            try
+            {
+                loaded = LevelDatabase.LoadAsset(file);
+            }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+
+            appSession = false;
+            debugDocument = loaded;
+            LoadDocument(loaded, levelIndex);
+            return null;
+        }
+
+        /// <summary>Debug restart: reloads the active trial asset if one is open, or reloads the current playlist index.</summary>
+        public string DebugRestart()
+        {
+            var refusal = DebugRefusal();
+            if (refusal != null)
+                return refusal;
+
+            appSession = false;
+            Restart();
             return null;
         }
 
@@ -759,6 +863,25 @@ namespace CatExpress.Game
                 RefreshHud();
                 return;
             }
+
+            if (IsTreatDropping)
+            {
+                var station = board.TreatDropStation;
+                if (board.TickTreatDrop(seconds, CurrentSimulation))
+                {
+                    if (CurrentSimulation.UseTreat(station))
+                        DrainEvents();
+                    else
+                        board.CancelTreatDrop();
+                }
+
+                board.Draw(CurrentSimulation, Mathf.Clamp01((float)(accumulated / Simulation.Dt)));
+                RefreshHud();
+                return;
+            }
+
+            // After release the fish waits for the cats and fades, including on the frames after a win.
+            board.TickTreatDrop(seconds, CurrentSimulation);
 
             if (feedbackRemaining > 0)
             {

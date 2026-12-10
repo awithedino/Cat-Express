@@ -120,6 +120,7 @@
       "properties": {
         "id": { "type": "integer", "minimum": 0 },
         "color": { "type": "integer", "minimum": 0, "maximum": 4, "description": "Needed from the coloured stage." },
+        "lockedBy": { "type": "integer", "minimum": 0, "description": "Id of the key train. This train cannot leave while that train is parked. Omitted when the train has no padlock." },
         "cells": {
           "type": "array",
           "minItems": 2,

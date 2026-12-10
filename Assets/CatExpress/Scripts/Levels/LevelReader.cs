@@ -184,6 +184,7 @@ namespace CatExpress.Levels
                 {
                     Id = t.Int("id", true) ?? -1,
                     Color = t.Int("color") ?? -1,
+                    LockedBy = t.Int("lockedBy") ?? TrainDef.NoKey,
                 };
                 var cells = t.Arr("cells", true);
                 if (cells != null)

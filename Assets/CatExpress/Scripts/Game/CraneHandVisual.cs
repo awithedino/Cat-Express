@@ -18,9 +18,9 @@ namespace CatExpress.Game
         [SerializeField, Tooltip("Animation clip played when releasing the train.")]
         private string outClipName = "Out";
         [SerializeField, Min(0.1f), Tooltip("Playback speed multiplier for the grab-in clip.")]
-        private float inTimeScale = 1.8f;
+        private float inTimeScale = 2.0f;
         [SerializeField, Min(0.1f), Tooltip("Playback speed multiplier for the release-out clip.")]
-        private float outTimeScale = 2.0f;
+        private float outTimeScale = 1.8f;
         [SerializeField, Tooltip("World-space offset from the lifted train centre.")]
         private Vector3 worldOffset = Vector3.zero;
         [SerializeField, Min(0f), Tooltip("Distance to pull the hand toward the orthographic camera so it renders cleanly in front of 3D trains without shifting screen position.")]
@@ -39,8 +39,8 @@ namespace CatExpress.Game
         /// <summary>True once <see cref="Release"/> has been triggered and the out clip is playing.</summary>
         public bool IsReleasing { get; private set; }
 
-        /// <summary>Initializes the Spine rig, aligns it to the target train, and starts the grab-in animation.</summary>
-        public void BeginGrab(Vector3 targetWorldPosition, Camera viewCamera)
+        /// <summary>Initializes the Spine rig, aligns it to the target train, starts the grab-in animation, and returns its duration in seconds.</summary>
+        public float BeginGrab(Vector3 targetWorldPosition, Camera viewCamera)
         {
             ClearReleaseSubscription();
             IsReleasing = false;
@@ -50,13 +50,14 @@ namespace CatExpress.Game
             transform.localScale = Vector3.one * handScale;
             Follow(targetWorldPosition, viewCamera);
 
+            const float fallbackInSeconds = 0.5f;
             if (skeletonAnimation == null)
-                return;
+                return fallbackInSeconds;
 
             skeletonAnimation.Initialize(false);
             var state = skeletonAnimation.AnimationState;
             if (state == null)
-                return;
+                return fallbackInSeconds;
 
             state.ClearTracks();
             skeletonAnimation.Skeleton?.SetToSetupPose();
@@ -67,7 +68,10 @@ namespace CatExpress.Game
                 entry.TimeScale = inTimeScale;
                 state.Update(0f);
                 state.Apply(skeletonAnimation.Skeleton);
+                return entry.Animation != null ? entry.Animation.Duration / Mathf.Max(0.1f, inTimeScale) : fallbackInSeconds;
             }
+
+            return fallbackInSeconds;
         }
 
         /// <summary>Keeps the hand positioned above the lifted train and oriented toward the camera.</summary>

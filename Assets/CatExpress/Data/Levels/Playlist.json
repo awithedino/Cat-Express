@@ -20,6 +20,21 @@
     { "id": "lvl-0024", "section": "core" },
     { "id": "lvl-0025", "section": "core" },
     { "id": "lvl-0035", "section": "core" },
-    { "id": "lvl-0026", "section": "core", "boss": true }
+    { "id": "lvl-0026", "section": "core", "boss": true },
+    { "id": "lvl-0038", "section": "core" },
+    { "id": "lvl-0039", "section": "core", "introduces": "cocoa" },
+    { "id": "lvl-0040", "section": "core" },
+    { "id": "lvl-0041", "section": "core" },
+    { "id": "lvl-0042", "section": "core", "hard": true },
+    { "id": "lvl-0043", "section": "core" },
+    { "id": "lvl-0044", "section": "core" },
+    { "id": "lvl-0045", "section": "core" },
+    { "id": "lvl-0046", "section": "core" },
+    { "id": "lvl-0047", "section": "core", "boss": true },
+    { "id": "lvl-0048", "section": "core" },
+    { "id": "lvl-0049", "section": "core" },
+    { "id": "lvl-0050", "section": "core" },
+    { "id": "lvl-0051", "section": "core" },
+    { "id": "lvl-0052", "section": "core", "hard": true }
   ]
 }

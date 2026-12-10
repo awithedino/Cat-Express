@@ -65,7 +65,15 @@ namespace CatExpress.Levels
                     cells.Add(new JArray(c.X, c.Y));
                 }
 
-                trains.Add(new JObject { { "id", t.Id }, { "color", t.Color }, { "cells", cells } });
+                var train = new JObject { { "id", t.Id }, { "color", t.Color }, { "cells", cells } };
+
+                // Only when set, so hashes stored before locks existed stay valid (design section 6.3).
+                if (t.LockedBy != TrainDef.NoKey)
+                {
+                    train["lockedBy"] = t.LockedBy;
+                }
+
+                trains.Add(train);
             }
 
             var timetable = new JArray();

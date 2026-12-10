@@ -19,6 +19,75 @@ namespace CatExpress.Tests
             return level;
         }
 
+        private static void TickUntilTreatTrainsLeave(Simulation sim)
+        {
+            for (var i = 0; i < sim.Tuning.HopTicks + sim.Tuning.TreatSettleTicks; i++) sim.Tick();
+        }
+
+        private static bool Departed(Simulation sim, int trainId)
+        {
+            var departed = false;
+            while (sim.TryDequeueEvent(out var e))
+                departed |= e.Kind == SimEventKind.TrainDeparted && e.Subject == trainId;
+            return departed;
+        }
+
+        [Test]
+        public void Treat_EmptiedParkedTrainWaitsForItsCatsToLandBeforeLeaving()
+        {
+            var level = MakeLevel(cap: 4,
+                (0, 0, new[] { 0, 0, 1, 0, 2, 0, 3, 0, 4, 0 })); // 3 carriages, colour 0
+            level.Timetable.Add(new TimetableEntry { Color = 0, Count = 3 });
+            var sim = new Simulation(level, ReferenceLayout.ComputePaired(level), craneBoosters: 1, treatBoosters: 1);
+            var train = sim.Trains[0];
+
+            Assert.That(sim.UseTreat(0), Is.True);
+            Assert.That(train.State, Is.EqualTo(TrainState.Idle));
+            Assert.That(train.WaitingForTreatCats, Is.True);
+            Assert.That(Departed(sim, train.Id), Is.False);
+            Assert.That(sim.Tap(train.Id), Is.EqualTo(TapResult.Ignored));
+            Assert.That(sim.CanCraneLift(train), Is.False);
+            Assert.That(sim.CanLeaveYard(train), Is.False);
+            Assert.That(sim.RequestHint(), Is.EqualTo(-1));
+
+            for (var i = 0; i < sim.Tuning.HopTicks; i++) sim.Tick();
+            Assert.That(sim.Flyers, Is.Empty, "Every cat has landed.");
+            Assert.That(sim.IsStuck(), Is.False, "A waiting train is still progress.");
+
+            for (var i = 0; i < sim.Tuning.TreatSettleTicks - 1; i++) sim.Tick();
+            Assert.That(train.WaitingForTreatCats, Is.True);
+            Assert.That(sim.Ended, Is.False);
+
+            sim.Tick();
+            Assert.That(train.State, Is.EqualTo(TrainState.Exit));
+            Assert.That(train.DroveOutAfterTreat, Is.True);
+            Assert.That(Departed(sim, train.Id), Is.True);
+        }
+
+        [Test]
+        public void Treat_WaitingTrainStillBlocks_AndASecondTreatDoesNotRestartItsWait()
+        {
+            var level = new LevelDef { Id = "lvl-9107", W = 5, H = 4, Cap = 8, EngineCells = 2 };
+            level.Trains.Add(TestLevels.Train(0, 0, 0, 0, 0, 1, 0, 2)); // 1 car, colour 0, blocks row 1
+            level.Trains.Add(TestLevels.Train(1, 1, 1, 1, 2, 1, 3, 1)); // 1 car, colour 1, behind train 0
+            level.Trains.Add(TestLevels.Train(2, 2, 0, 3, 1, 3, 2, 3)); // 1 car, colour 2
+            level.Timetable.Add(new TimetableEntry { Color = 0, Count = 1 });
+            level.Timetable.Add(new TimetableEntry { Color = 2, Count = 1 });
+            var sim = new Simulation(level, ReferenceLayout.ComputePaired(level), treatBoosters: 2);
+
+            Assert.That(sim.UseTreat(0), Is.True);
+            Assert.That(sim.Tap(1), Is.EqualTo(TapResult.Blocked));
+            for (var i = 0; i < 10; i++) sim.Tick();
+            Assert.That(sim.UseTreat(1), Is.True);
+
+            for (var i = 10; i < sim.Tuning.HopTicks + sim.Tuning.TreatSettleTicks; i++) sim.Tick();
+            Assert.That(sim.Trains[0].State, Is.Not.EqualTo(TrainState.Idle));
+            Assert.That(sim.Trains[2].WaitingForTreatCats, Is.True, "The second Treat's train has its own wait.");
+            Assert.That(sim.Tap(1), Is.EqualTo(TapResult.Departed));
+            for (var i = 0; i < 10; i++) sim.Tick();
+            Assert.That(sim.Trains[2].State, Is.Not.EqualTo(TrainState.Idle));
+        }
+
         [Test]
         public void StationBell_FlipsMismatchedStationToCirclingTrainColour_AndConservesCats()
         {
@@ -209,14 +278,17 @@ namespace CatExpress.Tests
             Assert.That(sim.Trains[1].Pass, Is.Zero);
             Assert.That(sim.Trains[1].LoopCost, Is.Zero);
             Assert.That(sim.Trains[1].TreatEscaping, Is.True);
-            Assert.That(sim.Trains[1].State, Is.EqualTo(TrainState.Exit));
-            Assert.That(sim.Trains[1].Lifted, Is.True);
-            Assert.That(sim.Trains[1].PlacingOnRail, Is.True);
+            Assert.That(sim.Trains[1].WaitingForTreatCats, Is.True);
             Assert.That(sim.Load, Is.Zero, "Treat-emptied trains must not add to loop Load.");
             Assert.That(sim.Trains[0].Pass, Is.EqualTo(1));
             Assert.That(sim.Trains[0].State, Is.EqualTo(TrainState.Idle));
             Assert.That(sim.Stations[0].Need, Is.Zero);
             Assert.That(sim.Flyers.Count, Is.EqualTo(3));
+
+            TickUntilTreatTrainsLeave(sim);
+            Assert.That(sim.Trains[1].State, Is.EqualTo(TrainState.Exit));
+            Assert.That(sim.Trains[1].Lifted, Is.True);
+            Assert.That(sim.Trains[1].PlacingOnRail, Is.True);
 
             for (var i = 0; i < 400 && (sim.Trains[1].State != TrainState.Gone || sim.Trains[2].State != TrainState.Gone); i++) sim.Tick();
             Assert.That(sim.Trains[1].State, Is.EqualTo(TrainState.Gone));
@@ -235,6 +307,8 @@ namespace CatExpress.Tests
             Assert.That(sim.ArmTreat(), Is.True);
             Assert.That(sim.TreatArmed, Is.False, "Single open station should auto-fire without arming.");
             Assert.That(sim.TreatBoosters, Is.Zero);
+            Assert.That(sim.Trains[0].WaitingForTreatCats, Is.True);
+            TickUntilTreatTrainsLeave(sim);
             Assert.That(sim.Trains[0].State, Is.EqualTo(TrainState.Exit));
             Assert.That(sim.Trains[0].Lifted, Is.False);
             Assert.That(sim.Trains[0].TreatEscaping, Is.True);
@@ -280,6 +354,7 @@ namespace CatExpress.Tests
 
             var sim = new Simulation(level, ReferenceLayout.ComputePaired(level), treatBoosters: 1);
             Assert.That(sim.UseTreat(0), Is.True);
+            TickUntilTreatTrainsLeave(sim);
             Assert.That(sim.Trains[1].PlacingOnRail, Is.True);
             Assert.That(sim.Trains[2].PlacingOnRail, Is.True);
             Assert.That(sim.Trains[1].RouteDistance, Is.Not.EqualTo(sim.Trains[2].RouteDistance).Within(1.0));
@@ -317,6 +392,7 @@ namespace CatExpress.Tests
 
             Assert.That(sim.UseTreat(0), Is.True);
             Assert.That(sim.Load, Is.EqualTo(4));
+            TickUntilTreatTrainsLeave(sim);
             Assert.That(sim.Trains[2].State, Is.EqualTo(TrainState.Exit));
 
             var sawDepot = false;

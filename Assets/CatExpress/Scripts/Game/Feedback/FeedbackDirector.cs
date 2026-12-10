@@ -66,6 +66,7 @@ namespace CatExpress.Game.Feedback
             controller.EventDispatched += OnEvent;
             controller.TickCompleted += OnTick;
             board.LidPopped += OnLidPopped;
+            board.LockOpened += OnLockOpened;
         }
 
         private void OnDisable()
@@ -73,6 +74,7 @@ namespace CatExpress.Game.Feedback
             controller.EventDispatched -= OnEvent;
             controller.TickCompleted -= OnTick;
             board.LidPopped -= OnLidPopped;
+            board.LockOpened -= OnLockOpened;
             ResetAttempt();
             current = null;
         }
@@ -103,6 +105,12 @@ namespace CatExpress.Game.Feedback
 
             steam.PopBurst(position, carScale, 5);
             sparkles.Emit(position, 6);
+        }
+
+        private void OnLockOpened()
+        {
+            if (!AppFlow.IsSessionActive || AppFlow.SoundEnabled)
+                audioPlayer.Play(CueKeys.LockOpen);
         }
 
         private void OnEvent(SimEvent e)
@@ -138,6 +146,9 @@ namespace CatExpress.Game.Feedback
 
             if (motion && (visuals & FeedbackVisuals.WiggleTrain) != 0)
                 wiggler.Wiggle(request.TrainId, 1f);
+
+            if (motion && (visuals & FeedbackVisuals.JiggleLock) != 0)
+                board.JiggleLock(request.TrainId);
 
             if (motion && (visuals & FeedbackVisuals.WiggleBlocker) != 0)
                 wiggler.Wiggle(request.BlockerId, config.BlockerWiggleStrength);
