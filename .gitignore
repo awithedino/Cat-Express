@@ -117,3 +117,14 @@ InitTestScene*.unity*
 /[Ll]ocal[Ss]cratch/
 /.agents/
 /.vscode/
+
+# Local-only files
+/CLAUDE.md
+/AGENTS.md
+/PROJECT.md
+/.claude/
+/Docs/*
+!/Docs/reference/
+/Docs/reference/*
+!/Docs/reference/*.schema.json
+/Tools/**/*.md
